@@ -1,0 +1,85 @@
+{
+ "status": "ok",
+ "results": [
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "score": 0.98,
+   "recordings": [
+    {
+     "id": "00000000-0000-4000-8000-000000000002",
+     "title": "Example Song",
+     "duration": 200.4,
+     "artists": [
+      {
+       "id": "00000000-0000-4000-8000-000000000003",
+       "name": "First Singer",
+       "joinphrase": " & "
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000004",
+       "name": "Second Singer"
+      }
+     ],
+     "releasegroups": [
+      {
+       "id": "00000000-0000-4000-8000-000000000005",
+       "title": "Example Album",
+       "type": "Album",
+       "artists": [
+        {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "name": "First Singer"
+        }
+       ],
+       "releases": [
+        {
+         "id": "00000000-0000-4000-8000-000000000007",
+         "country": "US",
+         "date": {
+          "year": 2011,
+          "month": 5
+         },
+         "medium_count": 2,
+         "mediums": [
+          {
+           "format": "CD",
+           "position": 2,
+           "track_count": 9,
+           "tracks": [
+            {
+             "id": "00000000-0000-4000-8000-000000000008",
+             "position": 4
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000006",
+         "country": "IN",
+         "date": {
+          "year": 2009
+         },
+         "medium_count": 2,
+         "mediums": [
+          {
+           "format": "CD",
+           "position": 2,
+           "track_count": 9,
+           "tracks": [
+            {
+             "id": "00000000-0000-4000-8000-000000000009",
+             "position": 4
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
