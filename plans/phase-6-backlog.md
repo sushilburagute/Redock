@@ -77,7 +77,7 @@ These features have only been used on made-up music.
 
 | # | What | PR |
 | --- | --- | --- |
-| C25 | Keep finished video copies when a change stops, so nothing is converted twice | PRNUMBER |
+| C25 | Keep finished video copies when a change stops, so nothing is converted twice | [#24](https://github.com/sushilburagute/Redock/pull/24) |
 
 ## D. Ideas for later
 
