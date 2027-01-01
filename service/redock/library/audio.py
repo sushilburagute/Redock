@@ -95,7 +95,9 @@ def _read_mp3(path: Path) -> AudioFile:
         album=text("TALB"),
         album_artist=text("TPE2"),
         composer=text("TCOM"),
-        genre=", ".join(tags["TCON"].genres) if tags is not None and "TCON" in tags else "",
+        # Loading already turned numbers into names. `.genres` would do it a second time
+        # and read a genre called "(4) Friends" as number 4.
+        genre=", ".join(filter(None, tags["TCON"].text)) if tags and "TCON" in tags else "",
         year=_year(text("TDRC", "TYER", "TDOR")),
         track_number=_number(text("TRCK")),
         disc_number=_number(text("TPOS")),
@@ -140,7 +142,7 @@ def _read_flac(path: Path) -> AudioFile:
     return AudioFile(
         audio_hash=f"flac:{info.md5_signature:032x}"
         if info.md5_signature
-        else f"file:{_hash_range(path, 0, path.stat().st_size)}",
+        else _flac_audio_hash(path),
         title=_joined(tags.get("title")),
         artist=_joined(tags.get("artist")),
         album=_joined(tags.get("album")),
@@ -192,13 +194,6 @@ def _year(text: str) -> int:
 # --- Audio hashes -----------------------------------------------------------------
 
 
-def _hash_range(path: Path, start: int, end: int) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as file:
-        _feed(digest, file, start, end)
-    return digest.hexdigest()
-
-
 def _feed(digest: Any, file: IO[bytes], start: int, end: int) -> None:
     file.seek(start)
     left = end - start
@@ -225,6 +220,27 @@ def _mp3_audio_hash(path: Path) -> str:
         digest = hashlib.sha256()
         _feed(digest, file, start, end)
     return f"mp3:{digest.hexdigest()}"
+
+
+def _flac_audio_hash(path: Path) -> str:
+    """Hash everything after the metadata, for files whose encoder left out the checksum."""
+    with open(path, "rb") as file:
+        header = file.read(10)
+        position = 4
+        if header[:3] == b"ID3":
+            for shift, byte in zip((21, 14, 7, 0), header[6:10], strict=True):
+                position += (byte & 0x7F) << shift
+            position += 10
+        last = False
+        while not last:
+            file.seek(position)
+            block = file.read(4)
+            last = not block or bool(block[0] & 0x80)
+            position += 4 + int.from_bytes(block[1:], "big")
+        end = _before_trailing_tags(file, position, path.stat().st_size)
+        digest = hashlib.sha256()
+        _feed(digest, file, position, end)
+    return f"flac-frames:{digest.hexdigest()}"
 
 
 def _before_trailing_tags(file: IO[bytes], start: int, end: int) -> int:
