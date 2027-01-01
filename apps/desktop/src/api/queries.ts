@@ -59,6 +59,11 @@ export function useComparison() {
   })
 }
 
+export function useSaveSupportFile() {
+  const { api } = useConnection()
+  return useMutation({ mutationFn: (path: string) => unwrap(api.POST('/api/v1/support', { body: { path } })) })
+}
+
 /** The service's log, read again every few seconds while someone looks at it. */
 export function useLog() {
   const { api } = useConnection()
@@ -171,6 +176,8 @@ export function useBatch(id: number | null) {
     queryKey: ['batch', id, at],
     enabled: at !== null && id !== null,
     placeholderData: (previous: BatchDetail | undefined) => (previous?.id === id ? previous : undefined),
+    // Its next steps depend on what's connected, and go away as the owner does them.
+    refetchInterval: (query) => (query.state.data?.steps.length ? 2500 : false),
     queryFn: () => unwrap(api.GET('/api/v1/batches/{batch_id}', { params: { path: { batch_id: id ?? 0 } } })),
   })
 }

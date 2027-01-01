@@ -39,6 +39,8 @@ class IPodStatus(BaseModel):
     """Songs another program removed from the iPod since Redock last looked."""
     interrupted: bool
     """A write was cut off. The owner has to choose which library to keep."""
+    safe_to_unplug: bool
+    """Only after Redock ejected it, and until an iPod is seen again."""
 
 
 class MatchStatus(BaseModel):
@@ -178,6 +180,7 @@ def _ipod(redock: Redock, device_id: str, songs: int) -> IPodStatus | None:
             problem=redock.ipod.problem,
             interrupted=redock.ipod.interrupted,
             lost_songs=redock.ipod.lost_songs(),
+            safe_to_unplug=redock.ipod.ejected,
         )
     synced = (
         redock.db.read()
@@ -204,4 +207,5 @@ def _ipod(redock: Redock, device_id: str, songs: int) -> IPodStatus | None:
         problem=redock.ipod.problem,
         interrupted=redock.ipod.interrupted,
         lost_songs=redock.ipod.lost_songs(),
+        safe_to_unplug=redock.ipod.ejected,
     )

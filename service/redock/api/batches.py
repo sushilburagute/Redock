@@ -13,8 +13,10 @@ from pydantic import BaseModel
 
 from redock.api.common import App
 from redock.batches.device import SPARE_BYTES as IPOD_SPARE_BYTES
-from redock.batches.service import NotAllowedError, size_on_ipod
+from redock.batches.service import CAN_CONTINUE, NotAllowedError, size_on_ipod
 from redock.batches.store import Batch, BatchStatus, Item, ItemKind, Side, Source
+from redock.platform.processes import conflicting_apps
+from redock.recovery import next_steps
 from redock.status import JobInfo, job_info
 
 router = APIRouter()
@@ -85,6 +87,8 @@ class BatchDetail(BatchSummary):
     """What has to stay free on the iPod after songs are added."""
     overlaps: list[int]
     """Other open changes that touch one of the same songs."""
+    steps: list[str]
+    """What to do next, in order, if this stopped partway. They change as things are fixed."""
 
 
 class Selection(BaseModel):
@@ -202,6 +206,9 @@ def _detail(app: App, batch_id: int) -> BatchDetail:
         ],
         overlaps=app.batches.store.overlapping(batch_id),
         spare_bytes=IPOD_SPARE_BYTES,
+        steps=next_steps(app, batch, items, conflicting_apps())
+        if batch.status in CAN_CONTINUE
+        else [],
     )
 
 

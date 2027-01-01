@@ -20,6 +20,8 @@ NAME = "redock.log"
 MOST_LINES = 2_000
 SLOW_SECONDS = 3.0
 _KEYS = re.compile(r"(Bearer\s+|token=|key=|sig=)[\w.~+/=-]+", re.I)
+# The number in every iPod starts with Apple's own 000A27. Windows puts it in drive names.
+_SERIALS = re.compile(r"000A27[0-9A-F]{10}|(?<=serial)([\w ]{0,12}[:=]\s*)['\"]?\w+", re.I)
 
 log = logging.getLogger(__name__)
 
@@ -82,10 +84,11 @@ def read_log(data_dir: Path, lines: int = MOST_LINES) -> str:
 
 
 def redact(text: str) -> str:
-    """Take out keys, and the part of a path that names the owner."""
+    """Take out keys, serial numbers, and the part of a path that names the owner."""
     home = str(Path.home())
     for written in (home.replace("\\", "\\\\"), home, home.replace("\\", "/")):
         text = re.sub(re.escape(written), "~", text, flags=re.I)
+    text = _SERIALS.sub(lambda found: f"{found[1] or ''}(serial number)", text)
     return _KEYS.sub(r"\1…", text)
 
 

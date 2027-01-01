@@ -1463,6 +1463,44 @@
         }
       }
     },
+    "/api/v1/support": {
+      "post": {
+        "summary": "Save Support File",
+        "operationId": "save_support_file",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportFolder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportFile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/videos": {
       "get": {
         "summary": "Get Videos",
@@ -2345,6 +2383,13 @@
             },
             "type": "array",
             "title": "Overlaps"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
           }
         },
         "type": "object",
@@ -2363,7 +2408,8 @@
           "removals",
           "contents",
           "spare_bytes",
-          "overlaps"
+          "overlaps",
+          "steps"
         ],
         "title": "BatchDetail"
       },
@@ -2967,6 +3013,10 @@
           "interrupted": {
             "type": "boolean",
             "title": "Interrupted"
+          },
+          "safe_to_unplug": {
+            "type": "boolean",
+            "title": "Safe To Unplug"
           }
         },
         "type": "object",
@@ -2984,7 +3034,8 @@
           "last_synced",
           "problem",
           "lost_songs",
-          "interrupted"
+          "interrupted",
+          "safe_to_unplug"
         ],
         "title": "IPodStatus"
       },
@@ -4376,6 +4427,32 @@
           "examples"
         ],
         "title": "StylePreview"
+      },
+      "SupportFile": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "SupportFile"
+      },
+      "SupportFolder": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "SupportFolder"
       },
       "TagEdit": {
         "properties": {

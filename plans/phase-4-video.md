@@ -16,7 +16,15 @@ Changed while building:
 - Redock guesses the kind, show, season and episode from the file's name and length. You can correct them.
 - Assistants can't propose videos. There is no MCP tool for it.
 
-**Lane B hasn't been started.**
+**Lane B is built.** Every failure in its list is tested on simulated iPods, and says what to do next.
+
+- The steps are worked out from how things are now, so each one goes away once it's done.
+- An interrupted change is announced on every page, because nothing goes on until the owner decides.
+- "Safe to unplug" used to stay true after one eject, even if the iPod was connected again and pulled out. The service now decides, and only says so after an eject that worked.
+- Finished video copies are kept when a change stops, so they aren't converted again.
+- The support file leaves out serial numbers, keys, and the names of folders and the iPod. Song names stay in the log, and the page says so.
+
+**Next is lane C**, the two-week trial. It needs the owner, and parts A and B of the backlog first.
 
 ## Lanes
 

@@ -704,6 +704,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Support File */
+        post: operations["save_support_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/videos": {
         parameters: {
             query?: never;
@@ -1206,6 +1223,8 @@ export interface components {
             spare_bytes: number;
             /** Overlaps */
             overlaps: number[];
+            /** Steps */
+            steps: string[];
         };
         /** BatchList */
         BatchList: {
@@ -1419,6 +1438,8 @@ export interface components {
             lost_songs: number;
             /** Interrupted */
             interrupted: boolean;
+            /** Safe To Unplug */
+            safe_to_unplug: boolean;
         };
         /** ImageInfo */
         ImageInfo: {
@@ -1908,6 +1929,16 @@ export interface components {
             songs: number;
             /** Examples */
             examples: components["schemas"]["Example"][];
+        };
+        /** SupportFile */
+        SupportFile: {
+            /** Path */
+            path: string;
+        };
+        /** SupportFolder */
+        SupportFolder: {
+            /** Path */
+            path: string;
         };
         /** TagEdit */
         TagEdit: {
@@ -3398,6 +3429,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_support_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportFolder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportFile"];
+                };
             };
             /** @description Validation Error */
             422: {

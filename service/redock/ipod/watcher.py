@@ -38,6 +38,7 @@ class IPodWatcher:
         self._reading = False
         self._problem: str | None = None
         self._journal: str | None = None
+        self._ejected = False
         self._thread: threading.Thread | None = None
 
     @property
@@ -54,6 +55,12 @@ class IPodWatcher:
     def problem(self) -> str | None:
         with self._lock:
             return self._problem
+
+    @property
+    def ejected(self) -> bool:
+        """Redock ejected the iPod and hasn't seen one since. Only then can it be unplugged."""
+        with self._lock:
+            return self._ejected
 
     @property
     def interrupted(self) -> bool:
@@ -162,6 +169,7 @@ class IPodWatcher:
                 self._set(device=device, problem=device.problem if device else None)
                 if device is None:
                     return False
+                self._set(ejected=False)
                 library = self._gateway.load(device.device_id)
                 if not expect_changes:
                     self._notice_lost_songs(library)
@@ -195,7 +203,7 @@ class IPodWatcher:
                 raise EngineError("No iPod is connected.")
             self._gateway.load(self.device.device_id)
             self._gateway.eject()
-            self._set(device=None, problem=None)
+            self._set(device=None, problem=None, ejected=True)
 
     def relink(self) -> None:
         """Pair songs again, after a scan or a new read."""

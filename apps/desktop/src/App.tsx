@@ -16,6 +16,7 @@ import { ClaudePage } from './features/claude/ClaudePage'
 import { DuplicatesPage } from './features/duplicates/DuplicatesPage'
 import { IntakePage } from './features/intake/IntakePage'
 import { IPodPage } from './features/ipod/IPodPage'
+import { RecoveryBanner } from './features/recovery/RecoveryBanner'
 import { Introduction } from './features/intro/Introduction'
 import { CoverFlowPage } from './features/coverflow/CoverFlowPage'
 import { AnalyticsPage } from './features/analytics/AnalyticsPage'
@@ -107,6 +108,7 @@ function Shell() {
               <WarningCircle weight="fill" className="shrink-0" />{status.error.message}
             </p>
           )}
+          <RecoveryBanner />
           <Mishap key={route}><Current /></Mishap>
         </div>
       </div>
