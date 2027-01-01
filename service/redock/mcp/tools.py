@@ -16,11 +16,12 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from redock.batches.propose import MAX_ITEMS
-from redock.batches.store import Batch
+from redock.batches.store import Batch, Item
 from redock.core import Redock
 from redock.library.audio import read_artwork
 from redock.matching.text import fold
 from redock.songs import Song, search, tag_problems
+from redock.spotify.matching import SpotifySong
 from redock.status import read_status
 
 INSTRUCTIONS = """\
@@ -96,6 +97,31 @@ class TagEdit(BaseModel):
     track_number: int | None = None
     disc_number: int | None = None
     compilation: bool | None = None
+
+
+class DuplicateChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    keep: Annotated[str, Field(pattern=r"^m[0-9]{1,18}$")]
+    remove: Annotated[
+        list[Annotated[str, Field(pattern=r"^m[0-9]{1,18}$")]],
+        Field(min_length=1, max_length=20),
+    ]
+
+
+class SpotifyItem(BaseModel):
+    """One song as Spotify describes it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    uri: Annotated[str, Field(pattern=r"^spotify:(track|local):\S{1,300}$")]
+    title: Annotated[str, Field(max_length=500)]
+    artist: Annotated[str, Field(max_length=500, description="All artists, comma separated.")]
+    album: Annotated[str, Field(max_length=500)] = ""
+    duration_ms: Annotated[int, Field(ge=0)] = 0
+
+    def as_song(self) -> SpotifySong:
+        return SpotifySong(**self.model_dump())
 
 
 def build_mcp(redock: Redock) -> MCPServer:
@@ -437,10 +463,7 @@ def build_mcp(redock: Redock) -> MCPServer:
                         "title": item.title,
                         "kind": item.kind,
                         "ticked": item.selected,
-                        "changes": {
-                            name: "new cover" if name == "cover" else [item.before[name], value]
-                            for name, value in item.after.items()
-                        },
+                        "changes": _changes(item),
                         **({"problem": item.message} if item.message else {}),
                     }
                     for item in items[offset : offset + limit]
@@ -462,7 +485,168 @@ def build_mcp(redock: Redock) -> MCPServer:
             }
         )
 
+    @proposes
+    def propose_trash(
+        title: Annotated[str, Field(max_length=120)],
+        groups: Annotated[list[DuplicateChoice], Field(min_length=1, max_length=100)],
+    ) -> str:
+        """Suggest removing duplicates: one library song to keep and the copies to remove.
+
+        Use find_duplicates first, and say why each kept song is the better one. Removed
+        files go to Redock's trash, and playlists get the kept song instead.
+        """
+        return proposed(
+            lambda: redock.batches.propose.remove_duplicates(
+                title,
+                "claude",
+                [(_number(g.keep), [_number(i) for i in g.remove]) for g in groups],
+            )
+        )
+
+    @reads
+    def list_playlists() -> str:
+        """The user's playlists, with how many songs each has."""
+        return _reply(
+            {
+                "playlists": [
+                    {
+                        "id": p.id,
+                        "name": p.name,
+                        "songs": len(p.songs),
+                        "on_ipod": p.device_playlist_id is not None,
+                        **({"spotify": p.spotify_uri} if p.spotify_uri else {}),
+                        **({"not_matched": len(p.unmatched)} if p.unmatched else {}),
+                    }
+                    for p in redock.batches.playlists.all()
+                ]
+            }
+        )
+
+    @reads
+    def get_playlist(playlist_id: str, offset: Offset = 0, limit: Limit = 100) -> str:
+        """The songs of one playlist, in order, and any Spotify songs that didn't match."""
+        playlist = redock.batches.playlists.get(playlist_id)
+        if playlist is None:
+            raise ToolError("There is no playlist with that ID.")
+        songs = [
+            {
+                "id": f"m{s.track_id}" if s.track_id is not None else f"i{s.device_track_id}",
+                "title": s.title,
+                "artist": s.artist,
+            }
+            for s in playlist.songs
+        ]
+        reply = {
+            "name": playlist.name,
+            **_page(songs, offset, limit),
+            "songs": songs[offset : offset + limit],
+        }
+        if playlist.unmatched and offset == 0:
+            reply["not_matched"] = [
+                {
+                    "title": u["title"],
+                    "artist": u["artist"],
+                    "state": "check in Redock" if u["track_id"] is not None else "missing",
+                }
+                for u in playlist.unmatched
+            ]
+        return _reply(reply)
+
+    @reads
+    def match_songs(
+        songs: Annotated[list[SpotifyItem], Field(min_length=1, max_length=200)],
+    ) -> str:
+        """See which songs of a list the user already has, without changing anything.
+
+        "check" means Redock found something close but isn't sure.
+        """
+        found = redock.playlists.match([song.as_song() for song in songs])
+        return _reply(
+            {
+                "songs": [
+                    {
+                        "title": m.song.title,
+                        "result": m.verdict,
+                        **({"id": f"m{m.track_id}"} if m.track_id is not None else {}),
+                        **({"why": m.why} if m.why else {}),
+                    }
+                    for m in found
+                ]
+            }
+        )
+
+    @proposes
+    def propose_playlist(
+        name: Annotated[str, Field(max_length=200)],
+        ids: Annotated[list[str], Field(max_length=2000, description="Song IDs, in order.")],
+        playlist_id: Annotated[
+            str, Field(description="To change a playlist. Empty makes a new one.")
+        ] = "",
+    ) -> str:
+        """Suggest a playlist. When changing one, list every song it should end up with."""
+        propose = redock.batches.propose
+        verb = "Change" if playlist_id else "Make"
+        return proposed(
+            lambda: propose.playlist(
+                f"{verb} the playlist {name}",
+                "claude",
+                playlist_id or None,
+                name,
+                propose.entries(ids),
+            )
+        )
+
+    @proposes
+    def propose_spotify_playlist(
+        uri: Annotated[str, Field(description="Like spotify:playlist:37i9dQ….")],
+        name: Annotated[str, Field(max_length=200)],
+        songs: Annotated[list[SpotifyItem], Field(min_length=1, max_length=2000)],
+        complete: Annotated[
+            bool, Field(description="False if any song of the playlist couldn't be read.")
+        ],
+    ) -> str:
+        """Suggest a copy of a Spotify playlist, made from songs the user has.
+
+        First read the whole playlist with the Spotify tools, every page, in order. Call
+        this again later to bring the copy up to date: songs the user added by hand stay.
+        Uncertain songs are left for the user to settle in Redock, and the rest are listed
+        as missing. Never claim Redock can download them.
+        """
+        try:
+            made = redock.playlists.follow_spotify(
+                "claude", uri, name, [song.as_song() for song in songs], complete=complete
+            )
+        except ValueError as error:
+            raise ToolError(str(error)) from error
+        return _reply(
+            {
+                "batch_id": made.batch.id if made.batch else None,
+                "matched": made.matched,
+                "to_check_in_redock": made.check,
+                "missing": made.missing,
+                "next": "Nothing has changed yet. Ask the user to review this in Redock."
+                if made.batch
+                else "The copy already has these songs, so there is nothing to approve.",
+            }
+        )
+
     return server
+
+
+def _changes(item: Item) -> dict[str, Any]:
+    if item.kind == "playlist":
+        return {
+            "songs": [len(c.get("songs", [])) for c in (item.before, item.after)],
+            "deleted": not item.after,
+        }
+    return {
+        name: "new cover" if name == "cover" else [item.before.get(name), value]
+        for name, value in item.after.items()
+    }
+
+
+def _number(song_id: str) -> int:
+    return int(song_id[1:])
 
 
 def _is_master(song_id: str) -> bool:

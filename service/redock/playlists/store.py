@@ -3,7 +3,7 @@
 import json
 import time
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from redock.db.database import Database
@@ -24,6 +24,9 @@ class Entry:
     def as_dict(self) -> dict[str, Any]:
         return {name: getattr(self, name) for name in self.__slots__}
 
+    def from_spotify(self, uri: str) -> "Entry":
+        return replace(self, spotify_uri=uri)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Playlist:
@@ -34,6 +37,8 @@ class Playlist:
     device_playlist_id: str | None
     device_songs: list[int]
     songs: tuple[Entry, ...]
+    unmatched: list[dict[str, Any]]
+    """Songs of the Spotify playlist that aren't in this copy."""
 
     def content(self) -> Content:
         return {
@@ -42,6 +47,7 @@ class Playlist:
             "spotify_uri": self.spotify_uri,
             "device_playlist_id": self.device_playlist_id,
             "device_songs": self.device_songs,
+            "unmatched": self.unmatched,
         }
 
 
@@ -91,6 +97,14 @@ class PlaylistStore:
             device_playlist_id=row["device_playlist_id"],
             device_songs=json.loads(row["device_songs"]),
             songs=tuple(Entry(**dict(song)) for song in songs),
+            unmatched=[
+                dict(song)
+                for song in db.execute(
+                    "SELECT uri, position, title, artist, album, duration_ms, track_id "
+                    "FROM spotify_unmatched WHERE playlist_id = ? ORDER BY position",
+                    (row["id"],),
+                )
+            ],
         )
 
     def put(self, playlist_id: str, content: Content) -> None:
@@ -112,6 +126,19 @@ class PlaylistStore:
                     content.get("device_playlist_id"),
                     json.dumps(content.get("device_songs", [])),
                 ),
+            )
+            db.execute("DELETE FROM spotify_unmatched WHERE playlist_id = ?", (playlist_id,))
+            db.executemany(
+                "INSERT OR IGNORE INTO spotify_unmatched (playlist_id, uri, position, title, "
+                "artist, album, duration_ms, track_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        playlist_id,
+                        *(song[name] for name in ("uri", "position", "title", "artist")),
+                        *(song[name] for name in ("album", "duration_ms", "track_id")),
+                    )
+                    for song in content.get("unmatched", [])
+                ],
             )
             db.execute("DELETE FROM playlist_song WHERE playlist_id = ?", (playlist_id,))
             db.executemany(

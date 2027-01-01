@@ -9,7 +9,10 @@ import pytest
 
 from redock.batches.store import Batch
 from redock.engine.contract import DevicePlaylist
+from redock.playlists.service import Followed
 from redock.playlists.store import Playlist
+from redock.sample.music import write_mp3
+from redock.spotify.matching import SpotifySong
 from tests.test_batches import World, cut_power
 
 MIX, OLD = 2**62, 2**62 + 1
@@ -224,3 +227,99 @@ def test_nonsense_groups_are_refused(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         world.redock.batches.propose.remove_duplicates("x", "you", [(kept, removed)])
+
+
+# --- Following a Spotify playlist, and exporting ----------------------------------------
+
+URI = "spotify:playlist:37i9dQZF1DX0000000"
+
+
+def spotify(title: str, seconds: int, artist: str = "Artist") -> SpotifySong:
+    return SpotifySong(
+        uri=f"spotify:track:{title.replace(' ', '')}",
+        title=title,
+        artist=artist,
+        duration_ms=seconds * 1000,
+    )
+
+
+SONGS = [
+    spotify("Both one", 185),
+    spotify("Nowhere", 100),
+    spotify("Both two", 240),  # the length is wrong, so it needs a look
+    spotify("Library only", 195),
+]
+
+
+def follow(world: World, songs: list[SpotifySong], *, complete: bool = True) -> Followed:
+    made = world.redock.playlists.follow_spotify("claude", URI, "Gym", songs, complete=complete)
+    if made.batch:
+        world.redock.batches.approve(made.batch.id)
+        assert world.status(made.batch) == "applied", world.messages(made.batch)
+    return made
+
+
+def test_a_spotify_playlist_is_made_from_songs_the_owner_has(world: World) -> None:
+    made = follow(world, SONGS)
+    assert (made.matched, made.check, made.missing) == (2, 1, 1)
+    assert dict(world.ipod()[1])["Gym"] == ["Both one", "Library only"]
+    gym = named(world, "Gym")
+    assert [u["title"] for u in gym.unmatched] == ["Nowhere", "Both two"]
+    again = follow(world, SONGS)
+    assert again.batch is None
+
+
+def test_an_answer_is_remembered_and_used(world: World) -> None:
+    follow(world, SONGS)
+    gym = named(world, "Gym")
+    two = number(world, "Both two")
+    batch = world.redock.playlists.answer(gym.id, SONGS[2].uri, two)
+    assert batch
+    world.redock.batches.approve(batch.id)
+    assert playlists(world)["Gym"] == ["Both one", "Library only", "Both two"]
+    assert [u["title"] for u in named(world, "Gym").unmatched] == ["Nowhere"]
+    follow(world, SONGS)
+    assert playlists(world)["Gym"] == ["Both one", "Both two", "Library only"]
+    assert world.redock.playlists.answer(gym.id, SONGS[1].uri, None) is None
+
+
+def test_updating_keeps_songs_added_by_hand(world: World) -> None:
+    follow(world, SONGS)
+    gym, propose = named(world, "Gym"), world.redock.batches.propose
+    mine = propose.entries([world.songs()["Library edit"]])
+    batch = propose.playlist("x", "you", gym.id, "Gym", [*gym.songs, *mine])
+    world.redock.batches.approve(batch.id)
+    follow(world, [SONGS[3]])
+    assert playlists(world)["Gym"] == ["Library only", "Library edit"]
+
+
+def test_a_playlist_claude_could_not_fully_read_loses_nothing(world: World) -> None:
+    follow(world, SONGS)
+    follow(world, [SONGS[3]], complete=False)
+    assert sorted(playlists(world)["Gym"]) == ["Both one", "Library only"]
+
+
+def test_export_uses_relative_paths_and_replaces_only_its_own_file(
+    world: World, tmp_path: Path
+) -> None:
+    folder = world.music / "Playlists"
+    folder.mkdir()
+    (folder / "Mix.m3u8").write_text("#EXTM3U\nsomeone else's\n")
+    mix = named(world, "Mix")
+    for _ in range(2):
+        written = world.redock.playlists.export(mix.id, folder)
+        assert written.name == "Mix (2).m3u8"
+    lines = written.read_text(encoding="utf-8").splitlines()
+    assert lines[3:5] == ["#EXTINF:185,Artist - Both one", "..\\Both one.mp3"]
+    assert (folder / lines[4]).resolve() == (world.music / "Both one.mp3").resolve()
+    assert (folder / "Mix.m3u8").read_text() == "#EXTM3U\nsomeone else's\n"
+    with pytest.raises(ValueError, match="doesn't exist"):
+        world.redock.playlists.export(mix.id, tmp_path / "nowhere")
+
+
+def test_songs_kept_apart_stop_being_listed(world: World) -> None:
+    write_mp3(world.music / "copy.mp3", audio="Both one", title="Both one", artist="Artist")
+    world.redock.scan()
+    (group,) = world.redock.duplicates()
+    world.redock.keep_apart(list(group.song_ids))
+    assert world.redock.duplicates() == []

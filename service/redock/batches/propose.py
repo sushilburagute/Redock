@@ -201,6 +201,7 @@ class Proposals:
         songs: Sequence[Entry],
         *,
         spotify_uri: str | None = None,
+        unmatched: list[dict[str, Any]] | None = None,
     ) -> Batch:
         """Create a playlist, or change one. Songs the iPod lacks are added to it too."""
         name = " ".join(name.split())
@@ -215,6 +216,8 @@ class Proposals:
         item = self._playlist_item(
             playlist_id or uuid.uuid4().hex, before, name, songs, spotify_uri=spotify_uri
         )
+        if unmatched is not None:
+            item.after["unmatched"] = unmatched
         if same_content(item.before, item.after):
             raise ValueError("The playlist is already like that.")
         items = [item]
