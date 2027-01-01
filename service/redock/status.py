@@ -32,6 +32,8 @@ class IPodStatus(BaseModel):
     free_bytes: int
     last_read: int | None
     problem: str | None
+    interrupted: bool
+    """A write was cut off. The owner has to choose which library to keep."""
 
 
 class MatchStatus(BaseModel):
@@ -159,6 +161,7 @@ def _ipod(redock: Redock, device_id: str, songs: int) -> IPodStatus | None:
             free_bytes=0,
             last_read=None,
             problem=redock.ipod.problem,
+            interrupted=redock.ipod.interrupted,
         )
     return IPodStatus(
         connected=device is not None,
@@ -172,4 +175,5 @@ def _ipod(redock: Redock, device_id: str, songs: int) -> IPodStatus | None:
         free_bytes=device.free_bytes if device else 0,
         last_read=remembered["last_read"] if remembered else None,
         problem=redock.ipod.problem,
+        interrupted=redock.ipod.interrupted,
     )

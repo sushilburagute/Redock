@@ -122,9 +122,6 @@ class Batches:
             self._check_ready(self.store.items(batch_id, selected_only=True))
             return self._start(batch_id, "original", recover=True)
 
-    def busy(self) -> bool:
-        return any(job.kind == "batch" for job in self._jobs.active())
-
     def _require(
         self, batch_id: int, allowed: set[BatchStatus] | frozenset[BatchStatus], otherwise: str
     ) -> Batch:

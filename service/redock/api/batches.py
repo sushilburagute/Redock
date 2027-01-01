@@ -13,7 +13,6 @@ from pydantic import BaseModel
 from redock.api.common import App
 from redock.batches.service import NotAllowedError
 from redock.batches.store import Batch, BatchStatus, Item, ItemKind, Side, Source
-from redock.engine.contract import EngineError
 from redock.status import JobInfo, job_info
 
 router = APIRouter()
@@ -238,13 +237,3 @@ def get_image(image_id: str, app: App) -> FileResponse:
     with open(path, "rb") as file:
         kind = "image/png" if file.read(4) == b"\x89PNG" else "image/jpeg"
     return FileResponse(path, media_type=kind)
-
-
-@router.post("/device/eject", status_code=204)
-def eject_ipod(app: App) -> None:
-    if app.batches.busy():
-        raise HTTPException(409, "Redock is still writing to the iPod. Wait until it's done.")
-    try:
-        app.ipod.eject()
-    except EngineError as error:
-        raise HTTPException(409, str(error)) from error

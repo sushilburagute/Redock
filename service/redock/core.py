@@ -8,6 +8,7 @@ from redock.batches.service import Batches
 from redock.config import Config
 from redock.db.database import Database
 from redock.engine.contract import EngineGateway
+from redock.ipod.backups import Backups
 from redock.ipod.watcher import IPodWatcher
 from redock.jobs.runner import Job, JobContext, JobRunner
 from redock.library.artwork import Artwork
@@ -52,6 +53,9 @@ class Redock:
             library_changed=self._after_batch,
             conflicting_apps=conflicting_apps,
         )
+        self.backups = Backups(
+            self.db, gateway, self.ipod, self.library, self.jobs, conflicting_apps
+        )
         self._duplicates_lock = threading.Lock()
         self._duplicates: tuple[object, list[DuplicateGroup]] | None = None
         if not self.db.setting(CLAUDE_TOKEN):
@@ -89,6 +93,10 @@ class Redock:
             return message
 
         return self.jobs.start("scan", work)
+
+    def using_ipod(self) -> bool:
+        """Whether a job is writing to the iPod, or reading all of it."""
+        return any(job.kind in ("batch", "backup", "restore") for job in self.jobs.active())
 
     def _after_batch(self) -> None:
         self.ipod.relink()

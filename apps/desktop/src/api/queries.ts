@@ -190,6 +190,38 @@ export function useBatchActions() {
   }
 }
 
+export function useBackups() {
+  const { api } = useConnection()
+  const status = useStatus().data
+  const working = status?.jobs.filter((job) => job.kind === 'backup' || job.kind === 'restore').map((job) => job.id).join()
+  return useQuery({
+    queryKey: ['backups', working, status?.ipod?.connected],
+    placeholderData: keepPreviousData,
+    queryFn: () => unwrap(api.GET('/api/v1/backups')),
+  })
+}
+
+export function useBackupActions() {
+  const { api } = useConnection()
+  const client = useQueryClient()
+  const onSettled = async () => {
+    await client.invalidateQueries({ queryKey: ['status'] })
+    await client.invalidateQueries({ queryKey: ['backups'] })
+  }
+  return {
+    chooseFolder: useMutation({ mutationFn: (path: string) => unwrap(api.PUT('/api/v1/backups/folder', { body: { path } })), onSettled }),
+    backUp: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/backups')), onSettled }),
+    restore: useMutation({
+      mutationFn: (id: string) => unwrap(api.POST('/api/v1/backups/{backup_id}/restore', { params: { path: { backup_id: id } } })),
+      onSettled,
+    }),
+    recover: useMutation({
+      mutationFn: (keep_current: boolean) => unwrap(api.POST('/api/v1/device/recover', { body: { keep_current } })),
+      onSettled,
+    }),
+  }
+}
+
 export function useClaudeConnection() {
   const { api } = useConnection()
   return useQuery({ queryKey: ['claude'], queryFn: () => unwrap(api.GET('/api/v1/claude')) })

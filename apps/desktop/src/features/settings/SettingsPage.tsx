@@ -1,4 +1,4 @@
-import { useStatus } from '../../api/queries'
+import { useActions, useStatus } from '../../api/queries'
 import { FolderPicker } from '../../components/FolderPicker'
 import { Page } from '../../components/Page'
 import { ago } from '../../lib/format'
@@ -13,6 +13,7 @@ const FINISHES: { id: Finish; label: string }[] = [
 export function SettingsPage() {
   const status = useStatus().data
   const finish = useFinish()
+  const { chooseLibrary } = useActions()
   const library = status?.library
   return (
     <Page title="Settings">
@@ -25,7 +26,7 @@ export function SettingsPage() {
               <span className="block text-sm text-ink-soft">{library.last_scan ? `Scanned ${ago(library.last_scan)}` : 'Not scanned yet'}</span>
             </p>
           )}
-          <FolderPicker label="Choose another folder" current={library?.path} />
+          <FolderPicker label="Choose another folder" name="Music folder" current={library?.path} busy={chooseLibrary.isPending} error={chooseLibrary.error} onChoose={(path) => chooseLibrary.mutate(path)} />
         </section>
         <fieldset>
           <legend className="text-lg font-semibold">Finish</legend>
