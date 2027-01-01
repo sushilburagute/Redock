@@ -176,8 +176,12 @@ def _detail(app: App, batch_id: int) -> BatchDetail:
                 else None,
                 title=item.title,
                 artist=item.artist,
-                before={} if item.kind == "playlist" else item.before,
-                after={} if item.kind == "playlist" else item.after,
+                before={} if item.kind in ("playlist", "add_song") else item.before,
+                after={"to": item.path, "convert": item.after["convert"]}
+                if item.kind == "add_song"
+                else {}
+                if item.kind == "playlist"
+                else item.after,
                 playlist=_playlist_change(item) if item.kind == "playlist" else None,
                 selected=item.selected,
                 library=item.library_state,

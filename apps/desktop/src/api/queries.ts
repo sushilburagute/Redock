@@ -279,6 +279,33 @@ export function useDuplicateActions() {
   }
 }
 
+export function useIntake() {
+  const { api } = useConnection()
+  const status = useStatus().data
+  const working = status?.jobs.some((job) => job.kind === 'intake')
+  return useQuery({
+    queryKey: ['intake', working, status?.library?.online],
+    enabled: status !== undefined,
+    placeholderData: keepPreviousData,
+    queryFn: () => unwrap(api.GET('/api/v1/intake')),
+  })
+}
+
+export function useIntakeActions() {
+  const { api } = useConnection()
+  const client = useQueryClient()
+  const onSettled = async () => {
+    await client.invalidateQueries({ queryKey: ['status'] })
+    await client.invalidateQueries({ queryKey: ['intake'] })
+  }
+  return {
+    check: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/intake/check')), onSettled }),
+    chooseFolder: useMutation({ mutationFn: (path: string) => unwrap(api.PUT('/api/v1/intake/folder', { body: { path } })), onSettled }),
+    add: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/batch', { body: { sources } })), onSettled }),
+    setAside: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/set-aside', { body: { sources } })), onSettled }),
+  }
+}
+
 export function useClaudeConnection() {
   const { api } = useConnection()
   return useQuery({ queryKey: ['claude'], queryFn: () => unwrap(api.GET('/api/v1/claude')) })

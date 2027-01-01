@@ -129,6 +129,26 @@ class Library:
         except UnreadableAudioError as error:
             self._save(row["root_id"], found, None, str(error), set())
 
+    def take_in(self, relative: str) -> int:
+        """List a song that Redock just put in the library. Returns its ID."""
+        root = self.root()
+        assert root is not None
+        path = root.path / relative
+        stat = path.stat()
+        self._save(
+            root.id,
+            FoundFile(relative, stat.st_size, stat.st_mtime_ns),
+            read_audio(path),
+            None,
+            set(),
+        )
+        row = (
+            self._db.read()
+            .execute("SELECT id FROM track WHERE root_id = ? AND path = ?", (root.id, relative))
+            .fetchone()
+        )
+        return int(row["id"])
+
     def forget(self, track_id: int) -> None:
         """Stop listing a song that Redock just moved to its trash."""
         with self._db.write() as db:

@@ -162,7 +162,7 @@ const KIND_WORDS: Partial<Record<BatchItem['kind'], [change: string, now: string
 function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggle: (selected: boolean) => void }) {
   const songs = useSongs().data
   const song = songs?.find((candidate) => candidate.id === item.song_id)
-  const words = item.playlist ? describePlaylist(item.playlist) : KIND_WORDS[item.kind]
+  const words = item.playlist ? describePlaylist(item.playlist) : item.kind === 'add_song' ? addingWords(item) : KIND_WORDS[item.kind]
   const fields = Object.keys(item.after)
   const rows = words ? 1 : fields.length
   const name = item.title || 'No title'
@@ -200,6 +200,12 @@ function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggl
     </tbody>
   )
 }
+
+const addingWords = (item: BatchItem): [string, string, string] => [
+  'Add',
+  'In the folder for new music',
+  `${String(item.after.to)}${item.after.convert ? ', converted to MP3' : ''}`,
+]
 
 function describePlaylist({ name_before, name_after, added, removed, songs_before, songs_after, reordered, to_check, missing }: NonNullable<BatchItem['playlist']>): [string, string, string] {
   if (!name_after) return ['Delete', songCount(songs_before), 'Deleted here and on the iPod']

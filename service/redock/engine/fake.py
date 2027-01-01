@@ -4,6 +4,7 @@ import contextlib
 import hashlib
 import itertools
 import random
+import re
 import threading
 import time
 from collections.abc import Sequence
@@ -428,6 +429,10 @@ def _read_new_file(item: NewFile, track_id: int) -> DeviceTrack:
     def tag(name: str) -> str:
         return str((tags.get(name) or [""])[0])
 
+    def number(name: str) -> int:
+        found = re.match(r"\d{1,4}", tag(name))
+        return int(found[0]) if found else 0
+
     kind = MediaKind.MOVIE if suffix in VIDEO_SUFFIXES else MediaKind.MUSIC
     length = getattr(getattr(opened, "info", None), "length", 0.0)
     return DeviceTrack(
@@ -437,6 +442,9 @@ def _read_new_file(item: NewFile, track_id: int) -> DeviceTrack:
         album=tag("album"),
         album_artist=tag("albumartist"),
         genre=tag("genre"),
+        year=number("date"),
+        track_number=number("tracknumber"),
+        disc_number=number("discnumber"),
         duration_ms=int(length * 1000),
         size_bytes=item.path.stat().st_size,
         kind=item.video.kind if item.video else kind,

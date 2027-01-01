@@ -7,6 +7,7 @@ import { TopBar } from './components/TopBar'
 import { ChangesPage } from './features/changes/ChangesPage'
 import { ClaudePage } from './features/claude/ClaudePage'
 import { DuplicatesPage } from './features/duplicates/DuplicatesPage'
+import { IntakePage } from './features/intake/IntakePage'
 import { IPodPage } from './features/ipod/IPodPage'
 import { LibraryPage } from './features/library/LibraryPage'
 import { PlaylistsPage } from './features/playlists/PlaylistsPage'
@@ -17,6 +18,7 @@ import { useRoute, type Route } from './lib/route'
 
 const PAGES: Record<Route, () => React.ReactNode> = {
   library: LibraryPage,
+  add: IntakePage,
   ipod: IPodPage,
   playlists: PlaylistsPage,
   changes: ChangesPage,
