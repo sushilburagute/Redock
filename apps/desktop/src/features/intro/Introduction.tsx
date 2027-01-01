@@ -24,9 +24,9 @@ const SLIDES: { title: string; text: string; picture: () => ReactNode }[] = [
     picture: Organize,
   },
   {
-    title: 'Ask Claude, if you like',
-    text: 'Claude can answer questions about your library and suggest changes, but it can’t approve them. This is optional. Connect it any time from the sidebar.',
-    picture: AskClaude,
+    title: 'Ask an assistant, if you like',
+    text: 'Claude or Codex can answer questions about your library and suggest changes, but can’t approve them. This is optional. Connect it any time from the sidebar.',
+    picture: AskAssistant,
   },
 ]
 
@@ -150,13 +150,13 @@ function Organize() {
   )
 }
 
-function AskClaude() {
+function AskAssistant() {
   return (
     <div className="space-y-3">
       <p className="ml-auto w-fit max-w-[85%] rounded-lg bg-surface-4 px-3 py-2 type-ui text-fg">Which soundtracks are split into several albums?</p>
       <p className="max-w-[92%] type-body">Three are. I’ve suggested one album artist for each.</p>
       <div className="flex items-center gap-3 rounded-md border border-line bg-surface-1 px-3 py-2.5">
-        <span className="flex-1 type-ui text-fg">3 changes from Claude</span>
+        <span className="flex-1 type-ui text-fg">3 changes from your assistant</span>
         <span className="type-meta text-fg-tertiary">Waiting for you</span>
       </div>
     </div>

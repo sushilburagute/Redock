@@ -182,7 +182,7 @@ Rules:
 - Images, audio and live updates can't send a token header. They use short-lived signed links, or the interface loads them with `fetch`.
 - Only the Tauri app's own origin is allowed.
 - Only one copy of the service can run.
-- **Claude token:** created once, stored in Redock's settings and copied into the T3 Code MCP setup. You can replace it at any time.
+- **Claude token:** created once, stored in Redock's settings and copied into each assistant's MCP setup ([how](../docs/mcp.md)). Claude and Codex share it, so a proposal is labelled "an assistant". You can replace it at any time.
 
 **Limit:** Claude in T3 Code can also run commands on your PC, so it could edit your music, Redock's database or even click the interface. The token split can't prevent that.
 

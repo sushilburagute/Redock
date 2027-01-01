@@ -44,7 +44,7 @@ export function TagsPage() {
   return (
     <Page
       title="Tag problems"
-      intro="What’s missing or inconsistent in your library. You can ask Claude about any of these."
+      intro="What’s missing or inconsistent in your library. You can ask an assistant about any of these."
       actions={<Button variant="secondary" onClick={() => go('settings', 'tags')}>Tidy by rules</Button>}
     >
       <div className="grid min-h-0 flex-1 mt-1 grid-cols-[13rem_minmax(0,1fr)] border-t border-line-subtle">

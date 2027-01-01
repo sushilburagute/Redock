@@ -67,15 +67,19 @@ test('the iPod page shows each kind of difference', async ({ page }) => {
   await expect(page.getByRole('cell', { name: 'Empty' }).first()).toBeVisible()
 })
 
-test('duplicates, tag problems and Claude’s details load', async ({ page }) => {
+test('duplicates, tag problems and the assistants’ details load', async ({ page }) => {
   await open(page, 'duplicates')
   await expect(page.getByRole('button', { name: /^Play / }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Tag problems' }).click()
   await page.getByRole('button', { name: /No artwork/ }).click()
   await expect(page.getByRole('option').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Connect Claude' }).click()
+  await page.getByRole('button', { name: 'Connect an assistant' }).click()
   await expect(page.getByLabel('Address', { exact: true })).toHaveText(/127\.0\.0\.1:\d+\/mcp/)
-  await expect(page.getByLabel('Authorization header', { exact: true })).toContainText('••••')
+  await expect(page.getByLabel('Header value', { exact: true })).toContainText('Bearer ••••')
+  await page.getByRole('tab', { name: 'Claude Code' }).click()
+  await expect(page.getByLabel('Command', { exact: true })).toHaveText(/^claude mcp add .*\/mcp --header "Authorization: Bearer •+"$/)
+  await page.getByRole('tab', { name: 'Codex' }).click()
+  await expect(page.getByLabel('Lines', { exact: true })).toContainText('[mcp_servers.redock]')
 })
 
 test('a folder that isn’t there is explained', async ({ page }) => {
@@ -393,6 +397,36 @@ test('the volume is kept, and pointing at the summary tells more', async ({ page
   await expect(page.getByRole('slider', { name: 'Volume' })).toHaveValue('0.4')
   await page.getByRole('button', { name: /songs match/ }).hover()
   await expect(page.getByText('Changes to review')).toBeVisible()
+})
+
+test('the equalizer changes the sound that is playing, and is kept', async ({ page }) => {
+  // Notes every filter the page makes, since what reaches the speakers can't be seen.
+  await page.addInitScript(() => {
+    const made: BiquadFilterNode[] = []
+    const Real = window.BiquadFilterNode
+    window.BiquadFilterNode = class extends Real { constructor(...args: ConstructorParameters<typeof Real>) { super(...args); made.push(this) } }
+    Object.assign(window, { heard: () => made.map((filter) => Math.round(filter.gain.value)) })
+  })
+  const heard = () => page.evaluate(() => (window as unknown as { heard: () => number[] }).heard())
+  await open(page)
+  await page.getByRole('searchbox').fill('barometer')
+  await page.getByRole('option', { name: /Barometer/ }).first().dblclick()
+  await expect.poll(heard).toEqual(Array(10).fill(0))
+  await page.getByRole('button', { name: 'Equalizer, off' }).click()
+  await page.getByRole('combobox', { name: 'Preset' }).click()
+  await page.getByRole('option', { name: 'More bass' }).click()
+  await expect.poll(heard).toEqual([6, 5, 4, 2, 0, 0, 0, 0, 0, 0])
+  const lowest = page.getByRole('slider', { name: '31 hertz' })
+  await lowest.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(lowest).toHaveValue('5.5')
+  await expect(page.getByRole('combobox', { name: 'Preset' })).toHaveText('Your own')
+  await page.getByRole('checkbox', { name: 'Equalizer' }).uncheck()
+  await expect.poll(heard).toEqual(Array(10).fill(0))
+  await page.getByRole('checkbox', { name: 'Equalizer' }).check()
+  await page.reload()
+  await page.getByRole('button', { name: 'Equalizer, on' }).click()
+  await expect(lowest).toHaveValue('5.5')
 })
 
 test('a sync is previewed, says whether it fits, and can be deleted', async ({ page }) => {

@@ -5,6 +5,7 @@ import { useMedia, useWaveform } from '../api/queries'
 import { listenTo, setVolume, toggleMuted, useVolume } from '../lib/sound'
 import { length } from '../lib/format'
 import { Cover } from './Cover'
+import { EqualizerButton } from './EqualizerButton'
 import { PlayerContext, usePlayer, type PlayerControls } from './playerContext'
 import { Button } from './ui/button'
 import { Visualizer } from './Visualizer'
@@ -154,6 +155,7 @@ export function PlayerBar() {
           </>
         )}
       </div>
+      <EqualizerButton />
       <Volume />
     </section>
   )

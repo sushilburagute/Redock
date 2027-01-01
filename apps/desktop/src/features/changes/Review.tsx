@@ -110,7 +110,7 @@ export function Review({ batch: saved, order = [], waiting: waitingForIPod = 0, 
 }
 
 function describe(batch: BatchDetail): string {
-  const who = batch.source === 'claude' ? 'Claude suggested this' : 'You made this'
+  const who = batch.source === 'claude' ? 'An assistant suggested this' : 'You made this'
   const when = ago(batch.created)
   const undecided = batch.status === 'proposed' ? batch.contents.filter((item) => item.kind === 'ipod_edit' && !item.selected).length : 0
   const gaps = undecided && batch.contents.some((item) => item.kind === 'ipod_add' || item.kind === 'ipod_remove') ? ` Songs that would lose a tag or leave the iPod aren’t ticked.` : ''

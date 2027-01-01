@@ -25,7 +25,7 @@ const ORGANIZE: Place[] = [
   { route: 'tags', label: 'Tag problems', icon: Tag },
 ]
 const TOOLS: Place[] = [
-  { route: 'claude', label: 'Connect Claude', icon: PlugsConnected },
+  { route: 'claude', label: 'Connect an assistant', icon: PlugsConnected },
   { route: 'settings', label: 'Settings', icon: GearSix },
 ]
 

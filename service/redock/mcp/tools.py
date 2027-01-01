@@ -1,4 +1,4 @@
-"""Claude's tools: most read, a few propose.
+"""Claude's tools: most read, a few propose. Codex and other assistants get the same ones.
 
 A proposal changes nothing until the owner approves it in Redock. Nothing here can approve,
 apply, undo, restore, eject or change a setting, and a test keeps it that way. Results are
