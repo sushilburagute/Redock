@@ -26,7 +26,8 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: 'pnpm exec vite --port 1421',
+      // A production build, like the app's. React's development mode is several times slower.
+      command: 'pnpm exec vite build --mode test --outDir dist-e2e && pnpm exec vite preview --outDir dist-e2e --port 1421 --strictPort',
       env: { VITE_REDOCK_TOKEN: token, VITE_REDOCK_PORT: String(port) },
       port: 1421,
     },

@@ -4,7 +4,8 @@ An open-source desktop app for organizing and syncing an iPod Classic (6th gen),
 as a built-in helper. Claude can explore the library and propose changes. Only you can approve
 them, in Redock.
 
-**Status:** early development. It can't write to an iPod yet.
+**Status:** early development. It can edit tags and sync music once you approve a change, and undo
+it. That is proven on simulated iPods only, so don't rely on it for a real one yet.
 
 - [Plans](plans/README.md)
 - [Rules for contributors and agents](CLAUDE.md)

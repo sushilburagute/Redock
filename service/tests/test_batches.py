@@ -474,6 +474,21 @@ def test_sync_settles_everything_and_never_ticks_removals(world: World) -> None:
     assert len(world.redock.songs.compare().only_on_ipod) == 2
 
 
+def test_sync_leaves_a_tag_the_library_lacks_for_the_owner_to_decide(world: World) -> None:
+    connected = world.gateway._connected
+    assert connected
+    one, two, *rest = connected.tracks
+    changed = (replace(one, year=1999), replace(two, genre="Old"), *rest)
+    world.gateway.change_outside(replace(connected, tracks=changed))
+    world.redock.ipod.look()
+    batch = world.redock.batches.propose.sync("Sync", "you")
+    edits = [i for i in world.redock.batches.store.items(batch.id) if i.kind == "ipod_edit"]
+    assert [(i.title, i.after, i.selected) for i in edits] == [
+        ("Both one", {"year": 0}, False),
+        ("Both two", {"genre": "Pop"}, True),
+    ]
+
+
 def test_overlapping_batches_are_noticed(world: World) -> None:
     first = edit(world, "Both one", genre="Rock")
     second = edit(world, "Both one", genre="Jazz")

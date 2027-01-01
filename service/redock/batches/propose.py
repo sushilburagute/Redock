@@ -75,6 +75,8 @@ class Proposals:
                     artist=row["artist"],
                     before={name: on_ipod[name] for name in names},
                     after={name: row[name] for name in names},
+                    # Filling a gap in the library from here would lose what the iPod has.
+                    selected=all(row[name] or not on_ipod[name] for name in names),
                     library_state="none",
                     ipod_state="original",
                 )

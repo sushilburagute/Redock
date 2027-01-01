@@ -147,7 +147,17 @@ export function useBatchActions() {
     select: useMutation({
       mutationFn: ({ id, items, selected }: { id: number; items: number[] | null; selected: boolean }) =>
         unwrap(api.PATCH('/api/v1/batches/{batch_id}/items', { ...path(id), body: { item_ids: items, selected } })),
+      // The tick moves at once. If the service refuses, the real state comes back.
+      onMutate: ({ id, items, selected }) => {
+        client.setQueriesData({ queryKey: ['batch', id] }, (batch: BatchDetail | undefined) => {
+          if (!batch) return batch
+          const contents = batch.contents.map((item) => (!items || items.includes(item.id) ? { ...item, selected } : item))
+          const ticked = contents.filter((item) => item.selected)
+          return { ...batch, contents, selected: ticked.length, removals: ticked.filter((item) => item.kind === 'ipod_remove').length }
+        })
+      },
       onSuccess: show,
+      onError: (_error, { id }) => client.invalidateQueries({ queryKey: ['batch', id] }),
     }),
     decide: useMutation({
       mutationFn: async ({ id, action }: { id: number; action: 'approve' | 'reject' | 'continue' | 'undo' }) => {

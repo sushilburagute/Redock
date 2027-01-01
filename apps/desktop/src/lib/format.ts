@@ -11,6 +11,7 @@ export const number = (value: number) => value.toLocaleString()
 export const songs = (n: number) => `${number(n)} ${n === 1 ? 'song' : 'songs'}`
 
 export function gigabytes(bytes: number): string {
+  if (bytes < 1e9) return `${Math.ceil(bytes / 1e6).toLocaleString()} MB`
   return `${(bytes / 1e9).toLocaleString(undefined, { maximumFractionDigits: bytes < 1e10 ? 1 : 0 })} GB`
 }
 

@@ -108,7 +108,7 @@ function Review({ batch }: { batch: BatchDetail }) {
         <table className="narrow w-full table-fixed text-left">
           <thead className="sticky top-0 z-10 bg-face text-sm text-ink-soft shadow-[0_1px_0_var(--line)]">
             <tr>
-              <th className="w-11 py-1.5 pl-6">
+              <th className="w-13 py-1.5 pl-6">
                 {open && (
                   <input
                     type="checkbox"
@@ -122,7 +122,7 @@ function Review({ batch }: { batch: BatchDetail }) {
               </th>
               <th className="w-[30%] font-normal">Song</th>
               <th className="w-28 font-normal">Change</th>
-              <th className="font-normal">Now</th>
+              <th className="font-normal">{open ? 'Now' : 'Before'}</th>
               <th className="font-normal">After</th>
             </tr>
           </thead>
@@ -139,9 +139,11 @@ function Review({ batch }: { batch: BatchDetail }) {
 function describe(batch: BatchDetail): string {
   const who = batch.source === 'claude' ? 'Claude suggested this' : 'You made this'
   const when = ago(batch.created)
+  const undecided = batch.status === 'proposed' ? batch.contents.filter((item) => item.kind === 'ipod_edit' && !item.selected).length : 0
+  const gaps = undecided && batch.contents.some((item) => item.kind === 'ipod_add' || item.kind === 'ipod_remove') ? ` Songs that would lose a tag or leave the iPod aren’t ticked.` : ''
   const adding = batch.contents.filter((item) => item.selected && item.kind === 'ipod_add')
   const copying = adding.length ? ` ${songCount(adding.length)} to copy to the iPod, ${gigabytes(adding.reduce((sum, item) => sum + item.size, 0))}.` : ''
-  return `${who} ${when}.${copying}`
+  return `${who} ${when}.${copying}${gaps}`
 }
 
 const KIND_WORDS: Partial<Record<BatchItem['kind'], [change: string, now: string, after: string]>> = {
