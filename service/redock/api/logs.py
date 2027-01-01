@@ -1,12 +1,14 @@
-"""The log, for the owner to read and copy from Settings."""
+"""The log and the support file, for the owner to get from Settings."""
 
 import logging
+from pathlib import Path
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from redock.api.common import App
 from redock.logs import read_log, redact, system_details
+from redock.support import write_support_file
 
 router = APIRouter()
 log = logging.getLogger("redock.interface")
@@ -35,6 +37,22 @@ def get_log(app: App) -> Log:
         details=details,
         folder=redact(str(app.config.data_dir / "logs")),
     )
+
+
+class SupportFolder(BaseModel):
+    path: str
+
+
+class SupportFile(BaseModel):
+    path: str
+
+
+@router.post("/support", status_code=201)
+def save_support_file(choice: SupportFolder, app: App) -> SupportFile:
+    try:
+        return SupportFile(path=str(write_support_file(app, Path(choice.path))))
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @router.post("/logs", status_code=204)

@@ -174,7 +174,8 @@ class DeviceChanges:
                 if adding and not cancel.is_set():
                     current = self._add(adding, returning, target, current, progress, cancel)
             finally:
-                self._converter.clear()
+                # Videos take long to make, so those that weren't sent wait for the next try.
+                self._converter.clear(keep=[item for item in items if not item.settled(target)])
         if returning and not cancel.is_set():
             current = self._give_back(returning, target, current, progress, cancel)
         if playlists and not cancel.is_set():

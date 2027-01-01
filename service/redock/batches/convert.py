@@ -5,6 +5,8 @@ folder, which is sent instead and then deleted. Videos always get a copy, becaus
 where the title the owner chose is written.
 """
 
+import hashlib
+import json
 import logging
 import os
 import shutil
@@ -59,6 +61,12 @@ def converted_size(duration_ms: int) -> int:
     return duration_ms * MP3_KBPS // 8
 
 
+def _video_name(item: Item) -> str:
+    """Differs with anything that changes the copy, since item numbers can be used again."""
+    made_from = json.dumps([item.video, item.title, item.size, item.mtime_ns], sort_keys=True)
+    return f"{hashlib.sha256(made_from.encode()).hexdigest()[:24]}.m4v"
+
+
 class Converter:
     def __init__(self, folder: Path, ffmpeg: Callable[[], Path | None]) -> None:
         self._folder = folder
@@ -69,11 +77,22 @@ class Converter:
 
     def free(self) -> int:
         """Room for copies on this PC."""
-        self._folder.mkdir(parents=True, exist_ok=True)
-        return shutil.disk_usage(self._folder).free
+        return shutil.disk_usage(self._folder.parent).free
 
-    def clear(self) -> None:
-        shutil.rmtree(self._folder, ignore_errors=True)
+    def has_video(self, item: Item) -> bool:
+        """Whether a finished copy is left from before this change was interrupted."""
+        return (self._folder / _video_name(item)).is_file()
+
+    def clear(self, keep: Sequence[Item] = ()) -> None:
+        """Delete every copy, except finished videos that are still to be sent."""
+        names = {_video_name(item) for item in keep if item.video}
+        if not self._folder.is_dir():
+            return
+        for path in self._folder.iterdir():
+            if path.name not in names:
+                path.unlink(missing_ok=True)
+        if not names:
+            shutil.rmtree(self._folder, ignore_errors=True)
 
     def convert(
         self,
@@ -156,10 +175,14 @@ class Converter:
         ffmpeg, ffprobe, video = self._ffmpeg(), find_ffprobe(), item.video
         if ffmpeg is None or ffprobe is None or video is None:
             raise ItemProblem("Install FFmpeg, then restart Redock and try again.")
-        target = self._folder / f"{item.id}.m4v"
+        target = self._folder / _video_name(item)
+        if target.is_file():
+            return target
+        # Only a finished copy gets the real name, so one cut short is never taken for it.
+        unfinished = target.with_name(f"unfinished {target.name}")
         make(
             path,
-            target,
+            unfinished,
             Facts(**video["facts"]),
             video["quality"],
             title=item.title,
@@ -169,6 +192,7 @@ class Converter:
             progress=show,
             cancel=cancel,
         )
+        unfinished.replace(target)
         return target
 
     def _one(self, item: Item, path: Path) -> Path:

@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -458,6 +458,45 @@ test('videos are described, converted and put on the iPod, then taken off', asyn
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Undo 2 videos' }).click()
   await expect(page.getByText('Everything was put back as it was.')).toBeVisible({ timeout: 30_000 })
+})
+
+test('an interrupted change is announced everywhere, with steps that go away', async ({ page }) => {
+  // The made-up iPod never fails, so the service's own answers are changed on their way here.
+  let steps = ['Connect your iPod with its cable, and wait until Redock shows it.', 'Choose Continue to finish, or Undo to take it all back.']
+  let id = 0
+  await page.route(/\/api\/v1\/batches(\/\d+)?$/, async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    for (const batch of body.batches ?? [body]) if (batch.id === id) Object.assign(batch, { status: 'needs_recovery', message: 'Redock stopped in the middle of this.', ...(batch.contents && { steps }) })
+    await route.fulfill({ response, json: body })
+  })
+  await open(page, 'ipod')
+  const made = page.waitForResponse((response) => response.url().endsWith('/batches/sync'))
+  await page.getByRole('button', { name: 'Review a sync' }).click()
+  id = (await (await made).json()).id
+  await page.goto('/#settings/logs')
+  await page.reload()
+  await expect(page.getByText('was interrupted. Nothing more happens until you decide.')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'See what to do' }).click()
+  const next = page.getByRole('region', { name: 'What to do next' })
+  await expect(next.getByRole('listitem')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled()
+  steps = steps.slice(1)
+  await expect(next.getByRole('listitem')).toHaveCount(0)
+  await expect(next).toContainText('Choose Continue')
+})
+
+test('a support file is saved where the owner says', async ({ page }) => {
+  await open(page, 'settings/logs')
+  const folder = mkdtempSync(join(tmpdir(), 'redock-support-'))
+  await page.getByLabel('Folder for the support file').fill(join(folder, 'nowhere'))
+  await page.getByRole('button', { name: 'Save a support file' }).click()
+  await expect(page.getByRole('alert')).toContainText("doesn't exist")
+  await page.getByLabel('Folder for the support file').fill(folder)
+  await page.getByRole('button', { name: 'Save a support file' }).click()
+  await expect(page.getByText(/^Saved as /)).toBeVisible()
+  const [name] = readdirSync(folder)
+  expect(readFileSync(join(folder, name ?? ''), 'utf8')).toContain('--- Log ---')
 })
 
 test('a sync is previewed, says whether it fits, and can be deleted', async ({ page }) => {

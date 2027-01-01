@@ -19,10 +19,10 @@ Already proven on January 1, 2027: an added album plays, a changed title and cov
 - [ ] **A5 Plays.** Let one song play to the end and check that Redock counts it. No real play has been counted yet.
 - [ ] **A6 Old plays.** Bring back the 63 plays from the database copy Redock saved before iTunes emptied the iPod. Redock can't do this yet. That copy is set aside in the `kept` folder of Redock's own data, because Redock only keeps the last 10.
 - [ ] **A7 Tidy up.** Remove the `Redock test` song and folder from the library. Redock can do it now: “Remove from library” in the song's menu, then Approve. An emptied folder goes too.
+- [ ] **A8 Send videos.** Start with one short clip, then a film and a TV episode. Check that the sound stays in time and that each is in the right menu. The four videos that were lost can come back this way. Their files are on the SSD.
+- [ ] **A9 Interrupt a sync on purpose,** with test songs: pull the cable halfway, follow the steps Redock shows, and check the iPod. Then eject, and check that "Safe to unplug" appears only then.
 
 **Done when:** the iPod holds the songs it had before, a new comparison shows nothing unexpected, and the owner has checked it by hand.
-
-The four videos can come back now, from the Videos page. Their files are on the SSD.
 
 ## B. On the real library
 
@@ -67,11 +67,17 @@ These features have only been used on made-up music.
 | C22 | Cover Flow at full speed | Very fast scrolling can drop a few frames | Redesign |
 | C23 | Easier to read small text | The faintest text has about 3:1 contrast. 4.5:1 is the usual advice | Redesign |
 | C24 | Stop a conversion halfway | Stop, or closing Redock, waits for the songs being converted to finish. Closing it during very long songs can leave the change marked as interrupted | Redesign |
-| C25 | Keep finished video copies when a change stops | If the iPod is unplugged during a long conversion, every video is converted again | Phase 4 |
 | C26 | Covers for videos | Videos arrive without a picture in the iPod's menus | Phase 4 |
 | C27 | Say which assistant suggested a change | Claude and Codex share one key, so Redock can only say "an assistant". Separate keys would also allow removing one | Assistants |
+| C28 | Check the support file for anything private | It was only tested with made-up names. Read a real one before sending it to anyone | Phase 4 |
 
 **Suggested first:** C1, C14, C12 and C18.
+
+**Done:**
+
+| # | What | PR |
+| --- | --- | --- |
+| C25 | Keep finished video copies when a change stops, so nothing is converted twice | PRNUMBER |
 
 ## D. Ideas for later
 

@@ -1,5 +1,4 @@
 import { ArrowsClockwise, DeviceMobile, Eject, HardDrives } from '@phosphor-icons/react'
-import { useState } from 'react'
 import { useActions, useBatchActions, useStatus } from '../api/queries'
 import type { Status } from '../api/client'
 import { cn } from '../lib/cn'
@@ -90,10 +89,9 @@ function LibrarySide({ status: { library, jobs, last_scan_problem } }: { status:
 function IPodSide({ status: { ipod, jobs } }: { status: Status }) {
   const { readIPod } = useActions()
   const { eject } = useBatchActions()
-  const [ejected, setEjected] = useState(false)
   const busy = ipod?.reading || jobs.some((job) => job.kind === 'batch')
   const lost = ipod?.connected && ipod.lost_songs > 0
-  const detail = ejected && !ipod?.connected ? 'Safe to unplug'
+  const detail = ipod?.safe_to_unplug ? 'Safe to unplug'
     : eject.error && ipod?.connected ? eject.error.message
     : ipod?.problem ?? (
       lost ? `${songs(ipod.lost_songs)} removed by another program`
@@ -105,9 +103,9 @@ function IPodSide({ status: { ipod, jobs } }: { status: Status }) {
     <div className="flex min-w-0 items-center justify-end gap-1.5 pr-1.5">
       {!busy && <Button variant="ghost" size="xs" title={ipod?.connected ? 'Read again' : 'Look for iPod'} onClick={() => readIPod.mutate()}><ArrowsClockwise size={12} weight="bold" /><span className={WORDS}>{ipod?.connected ? 'Read again' : 'Look for iPod'}</span></Button>}
       {!busy && ipod?.connected && (
-        <Button variant="ghost" size="xs" title="Eject" onClick={() => eject.mutate(undefined, { onSuccess: () => setEjected(true) })}><Eject size={12} weight="bold" /><span className={WORDS}>Eject</span></Button>
+        <Button variant="ghost" size="xs" title="Eject" onClick={() => eject.mutate()}><Eject size={12} weight="bold" /><span className={WORDS}>Eject</span></Button>
       )}
-      <Dot state={ipod?.problem || eject.error ? 'bad' : lost ? 'warning' : ipod?.connected ? 'good' : 'off'} />
+      <Dot state={ipod?.problem || eject.error ? 'bad' : lost ? 'warning' : ipod?.connected || ipod?.safe_to_unplug ? 'good' : 'off'} />
       <DeviceMobile size={14} className="shrink-0" />
       <span className="max-w-40 shrink-0 truncate font-ui text-fg-secondary" title={ipod?.name}>{ipod?.name || 'iPod'}</span>
       <span className={cn('truncate', ipod?.problem || eject.error ? 'text-danger' : lost && 'text-warning')} title={detail}>{detail}</span>

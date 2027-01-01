@@ -118,6 +118,7 @@ class Batches:
         )
         self._lock = threading.Lock()
         self.store.interrupted()
+        self._clear_copies()
 
     def select(self, batch_id: int, item_ids: list[int] | None, selected: bool) -> None:
         with self._lock:
@@ -140,6 +141,7 @@ class Batches:
             )
             self.store.delete(batch_id)
             shutil.rmtree(self._undo_folder / str(batch_id), ignore_errors=True)
+            self._clear_copies()
             log.info("Change %d was deleted from the history", batch_id)
 
     def approve(self, batch_id: int) -> Job:
@@ -190,7 +192,7 @@ class Batches:
         """Refuse before anything starts, if it clearly can't finish."""
         films = [item for item in items if item.video]
         items = [item for item in items if not item.video]
-        if sum(map(size_on_ipod, films)) + SPARE_BYTES > self._converter.free() and films:
+        if self.short_for_videos(films) > 0:
             raise NotAllowedError(
                 "This PC is too full to prepare these videos. Free some space, or untick some."
             )
@@ -217,6 +219,28 @@ class Batches:
             largest = max((item.size for item in items), default=0)
             if largest * 2 > shutil.disk_usage(root.path).free:
                 raise NotAllowedError("Your music drive is full. Free some space first.")
+
+    def short_for_videos(self, items: list[Item]) -> int:
+        """How many bytes this PC lacks for preparing the videos among these."""
+        films = [i for i in items if i.video and not self._converter.has_video(i)]
+        if not films:
+            return 0
+        return sum(map(size_on_ipod, films)) + SPARE_BYTES - self._converter.free()
+
+    def _clear_copies(self) -> None:
+        """Delete video copies that no unfinished change needs any more."""
+        batches = self.store.all()
+        if any(batch.status in ("applying", "undoing") for batch in batches):
+            return  # that one clears up when it ends
+        self._converter.clear(
+            keep=[
+                item
+                for batch in batches
+                if batch.status in CAN_CONTINUE and batch.target == "changed"
+                for item in self.store.items(batch.id, selected_only=True)
+                if item.video and not item.settled("changed")
+            ]
+        )
 
     def _check_fits(self, items: list[Item]) -> None:
         """The same sums as the preview, in case the iPod filled up after it was shown."""
@@ -301,6 +325,7 @@ class Batches:
         if status == "undone":
             shutil.rmtree(self._undo_folder / str(batch_id), ignore_errors=True)
         self._clear_old()
+        self._clear_copies()
         return message
 
     def _library_side(self, items: list[Item], target: Target, job: JobContext) -> None:

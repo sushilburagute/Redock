@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/check'
 import { Dialog, DialogActions } from '../../components/ui/dialog'
 import { Tooltip } from '../../components/ui/tooltip'
+import { NextSteps } from '../recovery/NextSteps'
 import { cn } from '../../lib/cn'
 import { ago, gigabytes, number, songs as songCount, videos as videoCount } from '../../lib/format'
 import { go } from '../../lib/route'
@@ -261,6 +262,7 @@ function Decision({ batch, settling, order, waiting, fits, onClose }: { batch: B
         {working && job ? <div className="rounded-md border border-line bg-surface-2 p-3"><BatchProgress job={job} onStop={() => cancel.mutate(job.id)} /></div> : (
           <Alert tone={tone}>{problem?.message ?? (batch.message || OUTCOME[batch.status] || STATUS[batch.status])}</Alert>
         )}
+        {!working && <NextSteps steps={batch.steps} />}
       </div>
       {confirming === 'approve' && (
         <Dialog title={`Remove ${songCount(batch.removals)}?`} onClose={() => setConfirming(null)}>

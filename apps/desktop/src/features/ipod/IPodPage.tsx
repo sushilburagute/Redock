@@ -10,7 +10,7 @@ import { FIELD_NAMES, TagText } from '../../components/TagText'
 import { Alert } from '../../components/Alert'
 import { Overview } from './Overview'
 import { Backups } from './Backups'
-import { Interrupted } from './Interrupted'
+import { Interrupted } from '../recovery/Interrupted'
 import { songs as songCount } from '../../lib/format'
 import { review } from '../../lib/review'
 
