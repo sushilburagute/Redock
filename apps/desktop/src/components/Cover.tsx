@@ -1,3 +1,4 @@
+import { VinylRecord } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { Song } from '../api/client'
 import { useMedia } from '../api/queries'
@@ -10,8 +11,8 @@ export function Cover({ song, size }: { song: Song | undefined; size: number }) 
   const box = { width: size, height: size }
   if (!source || failed === source) {
     return (
-      <span aria-hidden style={box} className="grid shrink-0 place-items-center rounded-[3px] border border-line bg-face-alt">
-        <span className="size-2/5 rounded-full border border-line" />
+      <span aria-hidden style={box} className="grid shrink-0 place-items-center rounded-[4px] border border-line-subtle bg-surface-2 text-fg-quaternary">
+        <VinylRecord weight="light" size={Math.round(size * 0.45)} />
       </span>
     )
   }
@@ -24,7 +25,7 @@ export function Cover({ song, size }: { song: Song | undefined; size: number }) 
       draggable={false}
       style={box}
       onError={() => setFailed(source)}
-      className="shrink-0 rounded-[3px] bg-face-alt object-cover"
+      className="shrink-0 rounded-[4px] bg-surface-2 object-cover"
     />
   )
 }

@@ -1,83 +1,53 @@
+import { ArrowCounterClockwise, CaretDown, CaretUp, Check, CheckCircle, X } from '@phosphor-icons/react'
 import { useMemo, useRef, useState } from 'react'
-import type { BatchDetail, BatchItem, BatchSummary, Job } from '../../api/client'
+import type { BatchDetail, BatchItem, BatchSummary } from '../../api/client'
 import { useActions, useBatch, useBatchActions, useBatches, useProposedCover, useSongs, useStatus } from '../../api/queries'
-import { Button } from '../../components/Button'
+import { Button } from '../../components/ui/button'
 import { Cover } from '../../components/Cover'
-import { Dialog } from '../../components/Dialog'
-import { Empty, Loading } from '../../components/Page'
+import { Dialog, DialogActions } from '../../components/ui/dialog'
+import { JobProgress } from '../../components/JobProgress'
+import { Empty, Loading, Page, Pane, Toolbar } from '../../components/Page'
+import { Table, TableHead } from '../../components/Table'
 import { FIELD_NAMES, TagText } from '../../components/TagText'
+import { Checkbox } from '../../components/ui/check'
+import { cn } from '../../lib/cn'
+import { Tooltip } from '../../components/ui/tooltip'
+import { Alert } from '../../components/Alert'
+import { ChangeLog } from './ChangeLog'
+import { NEEDS_YOU, STATUS, toneOf } from './status'
 import { ago, gigabytes, number, songs as songCount } from '../../lib/format'
 import { go, useRoute } from '../../lib/route'
 
-const STATUS: Record<BatchSummary['status'], string> = {
-  proposed: 'To review',
-  rejected: 'Rejected',
-  applying: 'Applying',
-  applied: 'Applied',
-  partial: 'Partly applied',
-  waiting_for_ipod: 'Waiting for iPod',
-  needs_recovery: 'Interrupted',
-  undoing: 'Undoing',
-  undone: 'Undone',
-  undo_partial: 'Partly undone',
-}
-const NEEDS_YOU = new Set<BatchSummary['status']>(['proposed', 'partial', 'waiting_for_ipod', 'needs_recovery', 'undo_partial'])
-
 export function ChangesPage() {
   const batches = useBatches()
-  const { sendWaiting } = useBatchActions()
   const { detail } = useRoute()
   const chosen = detail ?? batches.data?.find((batch) => NEEDS_YOU.has(batch.status))?.id ?? batches.data?.[0]?.id ?? null
   const batch = useBatch(chosen)
 
-  if (batches.error) return <Frame><Empty title="Your changes couldn’t be loaded">{batches.error.message}</Empty></Frame>
-  if (!batches.data) return <Frame><Loading>Loading changes</Loading></Frame>
+  if (batches.error) return <Page title="Changes"><Empty wrong title="Your changes couldn’t be loaded">{batches.error.message}</Empty></Page>
+  if (!batches.data) return <Page title="Changes"><Loading>Loading changes</Loading></Page>
   if (!batches.data.length) {
     return (
-      <Frame>
-        <Empty title="No changes yet" action={<Button quiet onClick={() => go('library')}>Go to your library</Button>}>
+      <Page title="Changes">
+        <Empty title="No changes yet" action={<Button variant="secondary" onClick={() => go('library')}>Go to your library</Button>}>
           Choose songs in your library and edit their tags, or ask Claude to suggest something. Every change waits here for you to approve it, and you can undo it later.
         </Empty>
-      </Frame>
+      </Page>
     )
   }
   return (
-    <Frame>
-      <div className="grid min-h-0 flex-1 grid-cols-[17rem_minmax(0,1fr)]">
-        <nav aria-label="Changes" className="scroll-area border-r border-line py-2">
-          {batches.data.filter((item) => item.status === 'waiting_for_ipod').length > 1 && (
-            <div className="border-b border-line px-4 pt-1 pb-3">
-              <Button quiet disabled={sendWaiting.isPending} onClick={() => sendWaiting.mutate()}>Send all waiting to iPod</Button>
-            </div>
-          )}
-          {batches.data.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={item.id === chosen}
-              onClick={() => go('changes', item.id)}
-              className={`block w-full px-4 py-2 text-left -outline-offset-2 ${item.id === chosen ? 'bg-lit-dim' : 'hover:bg-face-alt'}`}
-            >
-              <span className={`line-clamp-2 leading-snug ${NEEDS_YOU.has(item.status) ? 'font-semibold' : ''}`}>{item.title}</span>
-              <span className={`text-sm ${NEEDS_YOU.has(item.status) && item.status !== 'proposed' ? 'text-hold' : 'text-ink-soft'}`}>
-                {STATUS[item.status]}, {ago(item.finished ?? item.created)}
-              </span>
-            </button>
-          ))}
-        </nav>
-        {batch.error ? <Empty title="This change couldn’t be loaded">{batch.error.message}</Empty> : batch.data ? <Review key={batch.data.id} batch={batch.data} /> : <Loading>Loading this change</Loading>}
+    <Pane>
+      <div className="grid min-h-0 flex-1 grid-cols-[17rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] @min-[64rem]:grid-cols-[21rem_minmax(0,1fr)]">
+        <ChangeLog batches={batches.data} chosen={chosen} onChoose={(id) => go('changes', id)} />
+        {batch.error ? <Empty wrong title="This change couldn’t be loaded">{batch.error.message}</Empty> : batch.data ? <Review key={batch.data.id} batch={batch.data} order={batches.data.map((item) => item.id)} waiting={batches.data.filter((item) => item.status === 'waiting_for_ipod').length} /> : <Loading>Loading this change</Loading>}
       </div>
-    </Frame>
+    </Pane>
   )
-}
-
-function Frame({ children }: { children: React.ReactNode }) {
-  return <main className="mx-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-face">{children}</main>
 }
 
 type Filter = 'all' | 'ticked' | 'unticked' | 'problems'
 
-function Review({ batch: saved }: { batch: BatchDetail }) {
+function Review({ batch: saved, order, waiting: waitingForIPod }: { batch: BatchDetail; order: number[]; waiting: number }) {
   const { select } = useBatchActions()
   // Ticks show here at once. They give way to the service's answer when the last one is in.
   const [ticks, setTicks] = useState<ReadonlyMap<number, boolean>>(new Map())
@@ -109,53 +79,46 @@ function Review({ batch: saved }: { batch: BatchDetail }) {
   ]
   return (
     <section aria-label={batch.title} className="flex min-h-0 flex-col">
-      <header className="px-6 pt-5 pb-3">
-        <h1 className="wide text-xl leading-tight font-semibold">{batch.title}</h1>
-        <p className="mt-1 text-ink-soft">{describe(batch)}</p>
-        {batch.overlaps.length > 0 && open && (
-          <p role="alert" className="mt-2 border-l-4 border-hold pl-3">
-            Another open change touches some of the same songs. Decide on that one first, or songs may be skipped.
-          </p>
-        )}
-      </header>
+      <Decision batch={batch} settling={ticks.size > 0} order={order} waiting={waitingForIPod} />
+      <div className="space-y-2 px-4 py-3">
+        <p className="max-w-[66ch] type-body text-fg-tertiary">{describe(batch)}</p>
+        {batch.overlaps.length > 0 && open && <Alert tone="warning">Another open change touches some of the same songs. Decide on that one first, or songs may be skipped.</Alert>}
+        {select.error && <Alert tone="error">{select.error.message}</Alert>}
+      </div>
       {filters.length > 1 && (
-        <div role="group" aria-label="Which songs to show" className="flex gap-1 px-5 pb-2">
+        <div role="group" aria-label="Which songs to show" className="flex gap-0.5 px-2.5 pb-2">
           {filters.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={`rounded-md px-2.5 py-0.5 ${filter === id ? 'bg-lit-dim font-semibold' : 'text-ink-soft hover:bg-face-alt'}`}>
+            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn('h-[26px] rounded-md px-2 type-ui transition-colors ease-out', filter === id ? 'bg-surface-3 text-fg' : 'text-fg-tertiary hover:text-fg')}>
               {label}
             </button>
           ))}
         </div>
       )}
-      <div className="scroll-area min-h-0 flex-1 border-t border-line">
-        <table className="narrow w-full table-fixed text-left">
-          <thead className="sticky top-0 z-10 bg-face text-sm text-ink-soft shadow-[0_1px_0_var(--line)]">
+      <div className="scroll-area min-h-0 flex-1 border-t border-line-subtle">
+        <Table>
+          <TableHead>
             <tr>
-              <th className="w-13 py-1.5 pl-6">
+              <th className="w-10">
                 {open && (
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     aria-label="Every song"
                     checked={batch.selected === batch.items}
-                    ref={(box) => { if (box) box.indeterminate = batch.selected > 0 && batch.selected < batch.items }}
+                    some={batch.selected > 0 && batch.selected < batch.items}
                     onChange={(event) => tick(null, event.target.checked)}
-                    className="size-4 accent-lit"
                   />
                 )}
               </th>
-              <th className="w-[30%] font-normal">Song</th>
-              <th className="w-28 font-normal">Change</th>
-              <th className="font-normal">{open ? 'Now' : 'Before'}</th>
-              <th className="font-normal">After</th>
+              <th className="w-[30%]">Song</th>
+              <th className="w-28">Change</th>
+              <th>{open ? 'Now' : 'Before'}</th>
+              <th>After</th>
             </tr>
-          </thead>
+          </TableHead>
           {shown.map((item) => (
             <Row key={item.id} item={item} open={open} onToggle={(selected) => tick([item.id], selected)} />
           ))}
-        </table>
+        </Table>
       </div>
-      {select.error && <p role="alert" className="px-6 py-2 text-hold">{select.error.message}</p>}
-      <Decision batch={batch} settling={ticks.size > 0} />
     </section>
   )
 }
@@ -185,32 +148,32 @@ function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggl
   const rows = words ? 1 : fields.length
   const name = item.title || 'No title'
   return (
-    <tbody className={`border-b border-line [content-visibility:auto] ${item.selected ? '' : 'opacity-55'}`}>
+    <tbody className={`border-b border-line-subtle [content-visibility:auto] ${item.selected ? '' : 'opacity-55'}`}>
       {Array.from({ length: rows }, (_, index) => {
         const field = fields[index] ?? ''
         return (
           <tr key={field || item.kind} className="align-top">
             {index === 0 && (
               <>
-                <td rowSpan={rows} className="py-2 pl-6">
-                  {open && <input type="checkbox" aria-label={name} checked={item.selected} onChange={(event) => onToggle(event.target.checked)} className="mt-0.5 size-4 accent-lit" />}
-                  {!open && item.selected && !item.message && settled(item) && <span role="img" aria-label="Done" className="text-contact">✓</span>}
+                <td rowSpan={rows}>
+                  {open && <Checkbox aria-label={name} checked={item.selected} onChange={(event) => onToggle(event.target.checked)} className="mt-0.5" />}
+                  {!open && item.selected && !item.message && settled(item) && <CheckCircle weight="fill" role="img" aria-label="Done" className="mt-px text-success" />}
                 </td>
-                <td rowSpan={rows} className="py-2 pr-4">
-                  <span className="block truncate font-medium" title={name}>{name}</span>
-                  <span className="block truncate text-sm text-ink-soft">{item.playlist ? 'Playlist' : item.artist || 'No artist'}</span>
-                  {item.kind === 'trash_song' && <span className="block truncate text-sm text-ink-soft" title={String(item.after.kept ?? '')}>Keeping {String(item.after.kept ?? '')}</span>}
-                  {item.message && <span className="block text-sm text-hold">{item.message}</span>}
+                <td rowSpan={rows}>
+                  <span className="block truncate type-ui text-fg" title={name}>{name}</span>
+                  <span className="block truncate type-meta text-fg-tertiary">{item.playlist ? 'Playlist' : item.artist || 'No artist'}</span>
+                  {item.kind === 'trash_song' && <span className="block truncate type-meta text-fg-tertiary" title={String(item.after.kept ?? '')}>Keeping {String(item.after.kept ?? '')}</span>}
+                  {item.message && <span className="block type-meta text-warning">{item.message}</span>}
                 </td>
               </>
             )}
-            <td className={`py-2 pr-3 ${['ipod_remove', 'trash_song'].includes(item.kind) ? 'font-semibold text-hold' : 'text-ink-soft'}`}>{words?.[0] ?? FIELD_NAMES[field] ?? field}</td>
+            <td className={['ipod_remove', 'trash_song'].includes(item.kind) ? 'font-strong text-danger' : 'text-fg-tertiary'}>{words?.[0] ?? FIELD_NAMES[field] ?? field}</td>
             {words ? (
-              <><td className="py-2 pr-4 text-ink-soft">{words[1]}</td><td className="py-2 pr-4">{words[2]}</td></>
+              <><td className="text-fg-tertiary">{words[1]}</td><td>{words[2]}</td></>
             ) : field === 'cover' ? (
-              <><td className="py-2 pr-4"><Cover song={item.before.cover ? song : undefined} size={56} /></td><td className="py-2 pr-4"><NewCover image={String(item.after.cover ?? '')} /></td></>
+              <><td><Cover song={item.before.cover ? song : undefined} size={56} /></td><td><NewCover image={String(item.after.cover ?? '')} /></td></>
             ) : (
-              <><td className="py-2 pr-4 break-words text-ink-soft"><TagText text={item.before[field]} /></td><td className="py-2 pr-4 break-words"><TagText text={item.after[field]} /></td></>
+              <><td className="break-words text-fg-tertiary"><TagText text={item.before[field]} /></td><td className="break-words text-fg"><TagText text={item.after[field]} /></td></>
             )}
           </tr>
         )
@@ -245,11 +208,11 @@ const settled = (item: BatchItem) => item.library !== 'original' && item.ipod !=
 function NewCover({ image }: { image: string }) {
   const address = useProposedCover()
   const source = image ? address(image) : undefined
-  return source ? <img src={source} alt="New cover" className="size-14 rounded-[3px] object-cover" /> : <span className="text-hold">No cover</span>
+  return source ? <img src={source} alt="New cover" className="size-14 rounded-[4px] object-cover" /> : <span className="text-fg-tertiary italic">No cover</span>
 }
 
 /** The one place a change is approved, continued or undone. */
-function Decision({ batch, settling }: { batch: BatchDetail; settling: boolean }) {
+function Decision({ batch, settling, order, waiting }: { batch: BatchDetail; settling: boolean; order: number[]; waiting: number }) {
   const { decide } = useBatchActions()
   const { cancel } = useActions()
   const job = useStatus().data?.jobs.find((item) => item.kind === 'batch')
@@ -262,25 +225,35 @@ function Decision({ batch, settling }: { batch: BatchDetail; settling: boolean }
   const canUndo = batch.can_undo && ['applied', 'partial', 'waiting_for_ipod', 'needs_recovery', 'undo_partial'].includes(batch.status)
   const canContinue = ['partial', 'waiting_for_ipod', 'needs_recovery', 'undo_partial'].includes(batch.status)
 
+  const at = order.indexOf(batch.id)
+  const { sendWaiting } = useBatchActions()
+  const tone = decide.error ? 'error' : ({ good: 'success', ask: 'info', warning: 'warning', bad: 'error', quiet: 'info' } as const)[toneOf(batch.status)]
+
   return (
-    <footer className="flex min-h-16 items-center gap-3 border-t border-line bg-face-alt px-6 py-3">
-      {working && job ? <Working job={job} onStop={() => cancel.mutate(job.id)} /> : (
-        <>
-          <p role={decide.error ? 'alert' : 'status'} className={`mr-auto max-w-[62ch] ${decide.error ? 'text-hold' : ''}`}>
-            {decide.error?.message ?? (batch.message || OUTCOME[batch.status])}
-          </p>
-          {batch.status === 'proposed' && (
-            <>
-              <Button quiet disabled={decide.isPending} onClick={() => act('reject')}>Reject</Button>
-              <Button disabled={!batch.selected || settling || decide.isPending} onClick={() => (batch.removals ? setConfirming('approve') : act('approve'))}>
-                Approve {countOf(batch)}
-              </Button>
-            </>
-          )}
-          {canUndo && <Button quiet disabled={decide.isPending} onClick={() => setConfirming('undo')}>Undo</Button>}
-          {canContinue && <Button disabled={decide.isPending} onClick={() => act('continue')}>{batch.undoing ? 'Continue undoing' : batch.status === 'partial' ? 'Try again' : 'Continue'}</Button>}
-        </>
-      )}
+    <>
+      <Toolbar>
+        <h1 className="mr-auto truncate type-title text-fg" title={batch.title}>{batch.title}</h1>
+        <Tooltip text="Newer change"><Button variant="ghost" size="icon" aria-label="Newer change" disabled={at <= 0} onClick={() => go('changes', order[at - 1])}><CaretUp size={14} weight="bold" /></Button></Tooltip>
+        <Tooltip text="Older change"><Button variant="ghost" size="icon" aria-label="Older change" disabled={at < 0 || at >= order.length - 1} onClick={() => go('changes', order[at + 1])}><CaretDown size={14} weight="bold" /></Button></Tooltip>
+        {!working && (
+          <>
+            {waiting > 1 && batch.status === 'waiting_for_ipod' && <Button variant="secondary" disabled={sendWaiting.isPending} onClick={() => sendWaiting.mutate()}>Send all {number(waiting)} waiting</Button>}
+            {batch.status === 'proposed' && (
+              <>
+                <Button variant="secondary" disabled={decide.isPending} onClick={() => act('reject')}><X size={14} />Reject</Button>
+                <Button disabled={!batch.selected || settling || decide.isPending} onClick={() => (batch.removals ? setConfirming('approve') : act('approve'))}><Check size={14} weight="bold" />Approve {countOf(batch)}</Button>
+              </>
+            )}
+            {canUndo && <Button variant="secondary" disabled={decide.isPending} onClick={() => setConfirming('undo')}><ArrowCounterClockwise size={14} />Undo</Button>}
+            {canContinue && <Button disabled={decide.isPending} onClick={() => act('continue')}>{batch.undoing ? 'Continue undoing' : batch.status === 'partial' ? 'Try again' : 'Continue'}</Button>}
+          </>
+        )}
+      </Toolbar>
+      <div className="px-4 pt-3">
+        {working && job ? <JobProgress job={job} onStop={() => cancel.mutate(job.id)} /> : (
+          <Alert tone={tone}>{decide.error?.message ?? (batch.message || OUTCOME[batch.status] || STATUS[batch.status])}</Alert>
+        )}
+      </div>
       {confirming === 'approve' && (
         <Dialog title={`Remove ${songCount(batch.removals)}?`} onClose={() => setConfirming(null)}>
           <p className="mt-3">
@@ -288,22 +261,22 @@ function Decision({ batch, settling }: { batch: BatchDetail; settling: boolean }
               ? 'The files move to Redock’s trash on your music drive, and leave the iPod. You can undo this until you empty the trash.'
               : 'Each one is copied to your library first. If the copy fails, the song stays on the iPod. You can undo this later.'}
           </p>
-          <div className="mt-6 flex justify-end gap-3">
-            <Button quiet onClick={() => setConfirming(null)}>Go back</Button>
-            <Button onClick={() => act('approve')}>Approve {countOf(batch)}</Button>
-          </div>
+          <DialogActions>
+            <Button variant="secondary" onClick={() => setConfirming(null)}>Go back</Button>
+            <Button variant="danger" onClick={() => act('approve')}>Approve {countOf(batch)}</Button>
+          </DialogActions>
         </Dialog>
       )}
       {confirming === 'undo' && (
         <Dialog title="Undo this change?" onClose={() => setConfirming(null)}>
           <p className="mt-3">Redock puts back every song in “{batch.title}” as it was, in your library and on the iPod. Songs you changed again since are left alone.</p>
-          <div className="mt-6 flex justify-end gap-3">
-            <Button quiet onClick={() => setConfirming(null)}>Keep the change</Button>
+          <DialogActions>
+            <Button variant="secondary" onClick={() => setConfirming(null)}>Keep the change</Button>
             <Button onClick={() => act('undo')}>Undo {countOf(batch)}</Button>
-          </div>
+          </DialogActions>
         </Dialog>
       )}
-    </footer>
+    </>
   )
 }
 
@@ -318,16 +291,4 @@ const OUTCOME: Partial<Record<BatchSummary['status'], string>> = {
   partial: 'Some songs weren’t changed. The reason is beside each one.',
   undone: 'Everything was put back as it was.',
   undo_partial: 'Some songs weren’t put back. The reason is beside each one.',
-}
-
-function Working({ job, onStop }: { job: Job; onStop: () => void }) {
-  return (
-    <>
-      <div className="flex-1">
-        <p role="status">{job.message || 'Starting'}{job.total > 0 && `, ${number(job.done)} of ${number(job.total)}`}</p>
-        <progress value={job.total ? job.done : undefined} max={job.total || undefined} aria-label="Progress" className="mt-1 h-1.5 w-full accent-lit" />
-      </div>
-      <Button quiet onClick={onStop}>Stop</Button>
-    </>
-  )
 }

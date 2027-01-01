@@ -1,29 +1,37 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
+import { cn } from '../lib/cn'
 import { number } from '../lib/format'
 import type { Group } from '../lib/songs'
 import { Cover } from './Cover'
+import { MenuButton } from './SongMenu'
+import { useSongMenu } from './songMenuContext'
 
 /** One level of the drill-down. The first row, `all`, is every group at once. */
-export function ColumnList({ label, all, groups, value, onChange, covers = false }: {
+export function ColumnList({ label, all, faces = false, groups, value, onChange, covers = false }: {
   label: string
-  all: string
+  /** Left out when one group is always chosen. */
+  all?: string
+  /** A round picture beside each name. */
+  faces?: boolean
   groups: Group[]
   value: string | null
   onChange: (key: string | null) => void
   covers?: boolean
 }) {
-  const rowHeight = covers ? 54 : 32
+  const rowHeight = covers ? 48 : faces ? 40 : 30
+  const openMenu = useSongMenu()
+  const first = all === undefined ? 0 : 1
   const scroller = useRef<HTMLDivElement>(null)
   const id = useId()
   // eslint-disable-next-line react-hooks/incompatible-library -- nothing memoized reads it
   const rows = useVirtualizer({
-    count: groups.length + 1,
+    count: groups.length + first,
     getScrollElement: () => scroller.current,
-    estimateSize: (index) => (index === 0 ? 32 : rowHeight),
+    estimateSize: (index) => (index < first ? 30 : rowHeight),
     overscan: 10,
   })
-  const index = value === null ? 0 : groups.findIndex((group) => group.key === value) + 1
+  const index = value === null ? 0 : groups.findIndex((group) => group.key === value) + first
   const indexRef = useRef(index)
   indexRef.current = index
 
@@ -34,11 +42,11 @@ export function ColumnList({ label, all, groups, value, onChange, covers = false
   }, [groups])
 
   const select = (next: number) => {
-    onChange(next === 0 ? null : (groups[next - 1]?.key ?? null))
+    onChange(next < first ? null : (groups[next - first]?.key ?? null))
     rows.scrollToIndex(next)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const last = groups.length
+    const last = groups.length - 1 + first
     const target = { ArrowDown: index + 1, ArrowUp: index - 1, PageDown: index + 12, PageUp: index - 12, Home: 0, End: last }[event.key]
     if (target !== undefined) {
       event.preventDefault()
@@ -54,7 +62,7 @@ export function ColumnList({ label, all, groups, value, onChange, covers = false
     } else if (event.key.length === 1 && /\S/.test(event.key) && !event.ctrlKey && !event.metaKey) {
       const found = groups.findIndex((group, i) => i >= index && group.name.toLowerCase().startsWith(event.key.toLowerCase()))
       const wrapped = found >= 0 ? found : groups.findIndex((group) => group.name.toLowerCase().startsWith(event.key.toLowerCase()))
-      if (wrapped >= 0) select(wrapped + 1)
+      if (wrapped >= 0) select(wrapped + first)
     }
   }
 
@@ -66,11 +74,11 @@ export function ColumnList({ label, all, groups, value, onChange, covers = false
       aria-activedescendant={`${id}-${index}`}
       tabIndex={0}
       onKeyDown={onKeyDown}
-      className="narrow scroll-area group min-h-0 border-r border-line outline-none"
+      className="scroll-area group min-h-0 border-r border-line-subtle p-1.5 outline-none"
     >
       <div style={{ height: rows.getTotalSize() }} className="relative">
         {rows.getVirtualItems().map((row) => {
-          const group = groups[row.index - 1]
+          const group = groups[row.index - first]
           const selected = row.index === index
           return (
             // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- keys are handled by the list
@@ -81,21 +89,28 @@ export function ColumnList({ label, all, groups, value, onChange, covers = false
               tabIndex={-1}
               aria-selected={selected}
               onClick={() => select(row.index)}
+              onContextMenu={(event) => {
+                if (!group) return
+                event.preventDefault()
+                openMenu({ songs: group.songs, name: group.name || (covers ? 'No album' : 'No artist') }, event)
+              }}
               style={{ height: row.size, transform: `translateY(${row.start}px)` }}
-              className={`absolute inset-x-0 top-0 flex items-center gap-2.5 px-4 ${selected ? 'bg-lit-dim group-focus:bg-lit group-focus:text-lit-ink' : 'hover:bg-face-alt'}`}
+              className={cn('absolute inset-x-0 top-0 flex items-center gap-2.5 rounded-md px-2 group/line', selected ? 'bg-surface-3 text-fg group-focus:bg-brand-muted' : 'hover:bg-surface-2')}
             >
               {!group ? (
-                <span className="font-semibold">{all}</span>
+                <span className="type-ui">{all}</span>
               ) : (
                 <>
-                  {covers && <Cover song={group.songs.find((song) => song.has_artwork && song.in_library)} size={42} />}
+                  {faces && <span className="overflow-hidden rounded-full [&>*]:rounded-full"><Cover song={group.songs.find((song) => song.has_artwork && song.in_library)} size={28} /></span>}
+                  {covers && <Cover song={group.songs.find((song) => song.has_artwork && song.in_library)} size={36} />}
                   <span className="min-w-0 flex-1">
-                    <span className={`block truncate ${group.name ? '' : 'text-hold group-focus:text-inherit'}`} title={group.name}>
+                    <span className={cn('block truncate type-ui', !group.name && 'text-fg-tertiary italic')} title={group.name}>
                       {group.name || (covers ? 'No album' : 'No artist')}
                     </span>
-                    {covers && <span className="block truncate text-sm opacity-75">{group.detail}</span>}
+                    {covers && <span className="block truncate type-meta text-fg-tertiary">{group.detail}</span>}
                   </span>
-                  {!covers && <span className="text-sm opacity-75">{number(group.songs.length)}</span>}
+                  {!covers && <span className="type-meta text-fg-tertiary group-hover/line:hidden">{number(group.songs.length)}</span>}
+                  <MenuButton quiet label={group.name} songs={group.songs} name={group.name || (covers ? 'No album' : 'No artist')} className="hidden group-hover/line:inline-flex hover:bg-surface-4" />
                 </>
               )}
             </div>

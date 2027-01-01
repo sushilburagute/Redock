@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Button } from './Button'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
 
 const inApp = '__TAURI_INTERNALS__' in window
 
 /** Uses the Windows folder picker in the app, and a text box in a browser. */
-export function FolderPicker({ label, name, current, busy, error, quiet, onChoose }: {
+export function FolderPicker({ label, name, current, busy, error, quiet = false, onChoose }: {
   label: string
   /** What the folder is for, such as "Music folder". */
   name: string
@@ -23,16 +24,16 @@ export function FolderPicker({ label, name, current, busy, error, quiet, onChoos
   }
 
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex flex-col items-start gap-2">
       {inApp ? (
-        <Button quiet={quiet} onClick={() => void browse()} disabled={busy}>{label}</Button>
+        <Button variant={quiet ? 'secondary' : 'primary'} onClick={() => void browse()} disabled={busy}>{label}</Button>
       ) : (
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); onChoose(typed) }}>
-          <input aria-label={name} value={typed} onChange={(event) => setTyped(event.target.value)} className="w-96 rounded-md border border-edge bg-face px-3 py-1.5 select-text" />
-          <Button quiet={quiet} type="submit" disabled={!typed || busy}>{label}</Button>
+          <Input aria-label={name} value={typed} onChange={(event) => setTyped(event.target.value)} className="w-96" />
+          <Button variant={quiet ? 'secondary' : 'primary'} type="submit" disabled={!typed || busy}>{label}</Button>
         </form>
       )}
-      {error && <p role="alert" className="text-hold">{error.message}</p>}
+      {error && <p role="alert" className="type-body text-danger">{error.message}</p>}
     </div>
   )
 }

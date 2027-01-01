@@ -9,7 +9,7 @@ const song = (over: Partial<Song>): Song => ({
   id: 'm1', in_library: true, on_ipod: true, title: 'Title', artist: 'Artist', album: 'Album',
   album_artist: '', composer: '', genre: '', year: 0, track_number: 0, disc_number: 0,
   compilation: false, duration_ms: 0, bitrate_kbps: 0, size: 0, format: 'mp3', kind: 'music',
-  plays: 0, rating: 0, has_artwork: true, cover: '', path: '', problem: null, missing: [], ...over,
+  plays: 0, last_played: 0, skips: 0, added: 0, rating: 0, has_artwork: true, cover: '', path: '', problem: null, missing: [], ...over,
 })
 
 describe('filterSongs', () => {

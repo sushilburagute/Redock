@@ -1,9 +1,12 @@
-import { useId, type KeyboardEvent, type ReactNode } from 'react'
+import type { Icon } from '@phosphor-icons/react'
+import { Tabs as Primitive } from 'radix-ui'
+import type { ReactNode } from 'react'
 import { number } from '../lib/format'
 
 export interface Tab<T extends string> {
   id: T
   label: string
+  icon?: Icon
   count?: number
 }
 
@@ -15,40 +18,24 @@ export function Tabs<T extends string>({ label, tabs, value, onChange, children 
   onChange: (id: T) => void
   children: ReactNode
 }) {
-  const id = useId()
-  const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
-    if (!step) return
-    event.preventDefault()
-    const next = tabs[(tabs.findIndex((tab) => tab.id === value) + step + tabs.length) % tabs.length]
-    if (!next) return
-    onChange(next.id)
-    document.getElementById(`${id}-${next.id}`)?.focus()
-  }
   return (
-    <>
-      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus sits on the selected tab */}
-      <div role="tablist" aria-label={label} onKeyDown={move} className="flex gap-1 border-b border-line px-5">
+    <Primitive.Root value={value} onValueChange={(next) => onChange(next as T)} className="flex min-h-0 flex-1 flex-col">
+      <Primitive.List aria-label={label} className="flex h-[38px] shrink-0 items-center overflow-x-auto border-b border-line-subtle px-3 @min-[50rem]:gap-0.5 @min-[50rem]:px-2.5">
         {tabs.map((tab) => (
-          <button
+          <Primitive.Trigger
             key={tab.id}
-            id={`${id}-${tab.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab.id === value}
-            aria-controls={`${id}-panel`}
-            tabIndex={tab.id === value ? 0 : -1}
-            onClick={() => onChange(tab.id)}
-            className={`-mb-px border-b-[3px] px-2 pt-1 pb-1.5 ${tab.id === value ? 'border-lit font-semibold' : 'border-transparent text-ink-soft hover:text-ink'}`}
+            value={tab.id}
+            className="flex h-[26px] shrink-0 items-center gap-1 rounded-md px-1 -outline-offset-2 @min-[50rem]:gap-1.5 @min-[50rem]:px-2 type-ui text-fg-tertiary transition-colors ease-out hover:text-fg data-[state=active]:bg-surface-3 data-[state=active]:text-fg"
           >
+            {tab.icon && <tab.icon size={14} weight={tab.id === value ? 'fill' : 'regular'} className="shrink-0" />}
             {tab.label}
-            {tab.count !== undefined && <span className="ml-1.5 font-normal text-ink-soft">{number(tab.count)}</span>}
-          </button>
+            {tab.count !== undefined && <span className="type-meta text-fg-tertiary">{number(tab.count)}</span>}
+          </Primitive.Trigger>
         ))}
-      </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${value}`} className="flex min-h-0 flex-1 flex-col">
+      </Primitive.List>
+      <Primitive.Content value={value} tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none">
         {children}
-      </div>
-    </>
+      </Primitive.Content>
+    </Primitive.Root>
   )
 }

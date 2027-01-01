@@ -1,24 +1,27 @@
 import { useMemo, useState } from 'react'
 import type { Comparison, Song } from '../../api/client'
 import { useActions, useBatchActions, useComparison, useSongs, useStatus } from '../../api/queries'
-import { Button } from '../../components/Button'
+import { Button } from '../../components/ui/button'
 import { Empty, Loading, Page } from '../../components/Page'
+import { Table, TableHead } from '../../components/Table'
 import { SongTable } from '../../components/SongTable'
 import { Tabs } from '../../components/Tabs'
 import { FIELD_NAMES, TagText } from '../../components/TagText'
+import { Alert } from '../../components/Alert'
+import { Overview } from './Overview'
 import { Backups } from './Backups'
 import { Interrupted } from './Interrupted'
-import { ago, gigabytes, songs as songCount } from '../../lib/format'
+import { songs as songCount } from '../../lib/format'
 import { go } from '../../lib/route'
 
-type View = 'different' | 'only_library' | 'only_ipod' | 'everything' | 'backups'
+export type View = 'overview' | 'different' | 'only_library' | 'only_ipod' | 'everything' | 'backups'
 export function IPodPage() {
   const status = useStatus().data
   const songs = useSongs().data
   const found = useComparison().data
   const { readIPod } = useActions()
   const { sync, copy, seenLostSongs } = useBatchActions()
-  const [view, setView] = useState<View>('only_ipod')
+  const [view, setView] = useState<View>('overview')
   const byId = useMemo(() => new Map(songs?.map((song) => [song.id, song])), [songs])
   const pick = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? [])
   const onlyIPod = useMemo(() => pick(found?.only_on_ipod ?? []), [found, byId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -35,6 +38,7 @@ export function IPodPage() {
       <Page title="iPod">
         <Empty
           title={ipod?.problem ? 'Your iPod couldn’t be read' : ipod?.reading ? 'Reading your iPod' : 'Connect your iPod'}
+          wrong={Boolean(ipod?.problem)}
           action={!ipod?.reading && <Button onClick={() => readIPod.mutate()}>Look for iPod</Button>}
         >
           {ipod?.problem ?? 'Plug it in with its cable and wait for it to appear in File Explorer. Redock only reads it. If iTunes opens, close it.'}
@@ -43,28 +47,20 @@ export function IPodPage() {
     )
   }
 
-  const used = ipod.capacity_bytes - ipod.free_bytes
   return (
     <Page
       title={ipod.name}
-      intro={`${ipod.model}${ipod.firmware ? `, version ${ipod.firmware}` : ''}. Read ${ago(ipod.last_read)}. Nothing changes until you approve it.`}
-      actions={ipod.connected && ipod.capacity_bytes > 0 && (
-        <div className="flex shrink-0 items-start gap-6">
-        <Button disabled={sync.isPending} onClick={() => sync.mutate(undefined, { onSuccess: (batch) => go('changes', batch.id) })}>Review a sync</Button>
-        <div className="w-56 pt-2">
-          <div className="h-2.5 overflow-hidden rounded-[2px] bg-face-alt ring-1 ring-line">
-            <div className="h-full bg-ink-soft" style={{ width: `${(used / ipod.capacity_bytes) * 100}%` }} />
-          </div>
-          <p className="mt-1 text-right text-sm text-ink-soft">{gigabytes(ipod.free_bytes)} free of {gigabytes(ipod.capacity_bytes)}</p>
-        </div>
+      actions={ipod.connected && (
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant={view === 'backups' ? 'secondary' : 'primary'} disabled={sync.isPending} onClick={() => sync.mutate(undefined, { onSuccess: (batch) => go('changes', batch.id) })}>Review a sync</Button>
         </div>
       )}
     >
-      {(sync.error ?? copy.error) && <Warning>{(sync.error ?? copy.error)?.message}</Warning>}
+      {(sync.error ?? copy.error) && <Warning tone="error">{(sync.error ?? copy.error)?.message}</Warning>}
       {ipod.lost_songs > 0 && (
         <Warning>
           Another program removed {songCount(ipod.lost_songs)} from this iPod since Redock last read it. That’s usually iTunes syncing. Turn off its syncing first, then use “Review a sync” to put back the ones in your library.{' '}
-          <button type="button" onClick={() => seenLostSongs.mutate()} className="text-lit hover:underline">Dismiss</button>
+          <button type="button" onClick={() => seenLostSongs.mutate()} className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-fg">Dismiss</button>
         </Warning>
       )}
       {status.itunes_opens_by_itself && (
@@ -81,6 +77,7 @@ export function IPodPage() {
         value={view}
         onChange={setView}
         tabs={[
+          { id: 'overview', label: 'Overview' },
           { id: 'only_ipod', label: 'Only on the iPod', count: found.only_on_ipod.length },
           { id: 'only_library', label: 'Only in your library', count: found.only_in_library.length },
           { id: 'different', label: 'Different tags', count: found.different.length },
@@ -89,9 +86,9 @@ export function IPodPage() {
         ]}
       >
         {view === 'only_ipod' && copyable.length > 0 && (
-          <div className="flex items-center gap-4 border-b border-line px-5 py-2.5">
-            <p className="text-ink-soft">Copy these to your library, so you have them in both places. Videos stay where they are for now.</p>
-            <Button quiet className="ml-auto shrink-0" disabled={copy.isPending} onClick={() => copy.mutate(
+          <div className="flex items-center gap-4 border-b border-line-subtle px-4 py-2">
+            <p className="type-body">Copy these to your library, so you have them in both places. Videos stay where they are for now.</p>
+            <Button variant="secondary" className="ml-auto shrink-0" disabled={copy.isPending} onClick={() => copy.mutate(
               { title: `Copy ${songCount(copyable.length)} from the iPod`, songIds: copyable.map((song) => song.id) },
               { onSuccess: (batch) => go('changes', batch.id) },
             )}>
@@ -99,7 +96,7 @@ export function IPodPage() {
             </Button>
           </div>
         )}
-        {view === 'backups' ? <Backups /> : view === 'different' ? (
+        {view === 'overview' ? <Overview ipod={ipod} songs={everything} found={found} onView={setView} /> : view === 'backups' ? <Backups /> : view === 'different' ? (
           <Differences items={found.different} songs={byId} />
         ) : (
           <SongsOr
@@ -112,8 +109,8 @@ export function IPodPage() {
   )
 }
 
-function Warning({ children }: { children: React.ReactNode }) {
-  return <p role="alert" className="mx-6 mb-4 max-w-[80ch] border-l-4 border-hold pl-3">{children}</p>
+function Warning({ tone = 'warning', children }: { tone?: 'warning' | 'error'; children: React.ReactNode }) {
+  return <Alert tone={tone} className="mx-4 mt-3">{children}</Alert>
 }
 
 function SongsOr({ songs, title }: { songs: Song[]; title: string }) {
@@ -123,29 +120,29 @@ function SongsOr({ songs, title }: { songs: Song[]; title: string }) {
 function Differences({ items, songs }: { items: Comparison['different']; songs: Map<string, Song> }) {
   if (!items.length) return <Empty title="Tags are the same on both" />
   return (
-    <div className="scroll-area min-h-0 flex-1 px-6 pb-4">
-      <table className="narrow w-full table-fixed text-left">
-        <thead className="sticky top-0 bg-face text-sm text-ink-soft">
+    <div className="scroll-area min-h-0 flex-1">
+      <Table>
+        <TableHead>
           <tr>
-            <th className="w-[32%] py-2 font-normal">Song</th>
-            <th className="w-[16%] font-normal">Tag</th>
-            <th className="font-normal">In your library</th>
-            <th className="font-normal">On the iPod</th>
+            <th className="w-[32%]">Song</th>
+            <th className="w-[16%]">Tag</th>
+            <th>In your library</th>
+            <th>On the iPod</th>
           </tr>
-        </thead>
+        </TableHead>
         <tbody>
           {items.flatMap((item) =>
             item.fields.map((field, index) => (
               <tr key={`${item.song_id}-${field.field}`} className={index === 0 ? 'border-t border-line' : ''}>
-                <td className="truncate py-1.5 pr-4">{index === 0 && (songs.get(item.song_id)?.title || 'No title')}</td>
-                <td className="pr-4 text-ink-soft">{FIELD_NAMES[field.field] ?? field.field}</td>
-                <td className="truncate pr-4" title={field.library}><TagText text={field.library} /></td>
-                <td className="truncate pr-4" title={field.ipod}><TagText text={field.ipod} /></td>
+                <td className="truncate type-ui text-fg">{index === 0 && (songs.get(item.song_id)?.title || 'No title')}</td>
+                <td className="text-fg-tertiary">{FIELD_NAMES[field.field] ?? field.field}</td>
+                <td className="truncate" title={field.library}><TagText text={field.library} /></td>
+                <td className="truncate" title={field.ipod}><TagText text={field.ipod} /></td>
               </tr>
             )),
           )}
         </tbody>
-      </table>
+      </Table>
     </div>
   )
 }

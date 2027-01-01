@@ -1,32 +1,46 @@
+import { WarningCircle } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { cn } from '../lib/cn'
 
-/** The white face that every screen sits on, with the shell showing around it. */
+/** The framed pane every screen sits in. Its parts scroll; it never does. */
+export function Pane({ children }: { children: ReactNode }) {
+  return <main className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface-1">{children}</main>
+}
+
+/** The slim strip along the top of a pane. */
+export function Toolbar({ children }: { children: ReactNode }) {
+  return <div className="flex h-[42px] shrink-0 items-center gap-2 border-b border-line-subtle px-4">{children}</div>
+}
+
 export function Page({ title, intro, actions, children }: { title: string; intro?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <main className="mx-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-face">
-      <header className="flex items-start justify-between gap-6 px-6 pt-5 pb-4">
-        <div>
-          <h1 className="wide text-2xl leading-tight font-semibold">{title}</h1>
-          {intro && <p className="mt-1 max-w-[68ch] text-ink-soft">{intro}</p>}
-        </div>
+    <Pane>
+      <Toolbar>
+        <h1 className="mr-auto truncate type-title text-fg">{title}</h1>
         {actions}
-      </header>
+      </Toolbar>
+      {intro && <p className="max-w-[calc(66ch+2rem)] px-4 pt-3 pb-2 type-body text-pretty">{intro}</p>}
       {children}
-    </main>
+    </Pane>
   )
 }
 
 /** For screens with nothing to list: says why, and what to do about it. */
-export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+export function Empty({ title, children, action, wrong = false }: { title: string; /** Something failed, rather than there being nothing. */ wrong?: boolean; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-start gap-2 px-6 py-8">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children && <p className="max-w-[60ch] text-ink-soft">{children}</p>}
-      {action && <div className="mt-2">{action}</div>}
+    <div className="flex flex-1 flex-col items-start gap-1 px-4 py-6">
+      <h2 className="flex items-center gap-1.5 type-section text-fg">{wrong && <WarningCircle weight="fill" className="shrink-0 text-danger" />}{title}</h2>
+      {children && <p role={wrong ? 'alert' : undefined} className={cn('max-w-[60ch] type-body', wrong ? 'text-danger' : 'text-fg-tertiary italic')}>{children}</p>}
+      {action && <div className="mt-3">{action}</div>}
     </div>
   )
 }
 
 export function Loading({ children }: { children: string }) {
-  return <p role="status" className="px-6 py-8 text-ink-soft">{children}</p>
+  return <p role="status" className="px-4 py-6 type-body text-fg-tertiary italic">{children}</p>
+}
+
+/** What a decision will do, and the buttons for it, along the bottom of a pane. */
+export function ActionBar({ children }: { children: ReactNode }) {
+  return <footer className="flex min-h-[50px] shrink-0 items-center gap-2 border-t border-line-subtle bg-surface-2 px-4 py-2">{children}</footer>
 }
