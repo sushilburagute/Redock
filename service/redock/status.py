@@ -61,6 +61,11 @@ class Status(BaseModel):
     match: MatchStatus
     jobs: list[JobInfo]
     last_scan_problem: str | None
+    to_review: int
+    """Changes that are waiting for the owner to decide."""
+    waiting_for_ipod: int
+    changes_revision: str
+    """Differs whenever a change was added or moved on."""
     conflicting_apps: list[str]
     """Running programs that could also change the iPod."""
     tools: ToolStatus
@@ -94,6 +99,13 @@ def read_status(redock: Redock) -> Status:
         "SELECT count(*) AS n FROM device_track WHERE device_id = ?", (device_id,)
     ).fetchone()["n"]
 
+    changes = db.execute(
+        "SELECT count(*) AS n, coalesce(max(id), 0) AS newest, "
+        "coalesce(sum(status = 'proposed'), 0) AS to_review, "
+        "coalesce(sum(status = 'waiting_for_ipod'), 0) AS waiting, "
+        "coalesce(group_concat(substr(status, 1, 3) || coalesce(finished, ''), ''), '') "
+        "AS states FROM (SELECT * FROM batch ORDER BY id DESC LIMIT 20)"
+    ).fetchone()
     root = redock.library.root()
     scan = redock.jobs.last("scan")
     return Status(
@@ -116,6 +128,9 @@ def read_status(redock: Redock) -> Status:
         ),
         jobs=[job_info(job) for job in redock.jobs.active()],
         last_scan_problem=scan.message if scan and scan.status == "failed" else None,
+        to_review=changes["to_review"],
+        waiting_for_ipod=changes["waiting"],
+        changes_revision=f"{changes['n']}-{changes['newest']}-{changes['states']}",
         conflicting_apps=conflicting_apps(),
         tools=ToolStatus(
             fpcalc=redock.recognizer.fpcalc is not None,

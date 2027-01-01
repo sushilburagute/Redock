@@ -24,6 +24,7 @@ from iOpenPod.app.services.device_coordinator import (
     DeviceCoordinationError,
     DeviceEjectError,
     DeviceLibraryLoadError,
+    DeviceTrackExportError,
     SyncCleanupCompletedError,
     SyncRecoveryDeclinedError,
     SyncRecoveryRequiredError,
@@ -35,6 +36,7 @@ from PIL import Image
 from storage import (
     DeviceBusyError,
     FilesystemSessionError,
+    HostPath,
     MountInspectionError,
     ReadOnlyFilesystemError,
     StorageCapacityError,
@@ -235,6 +237,22 @@ class IOpenPodGateway:
                 buffer, "JPEG", quality=90
             )
             return buffer.getvalue()
+
+    def copy_from_ipod(self, track_id: int, target: Path) -> None:
+        with self._lock:
+            loaded = self._require_loaded()
+            track = next(
+                (t for t in loaded.active.library.tracks if t.track_id == track_id), None
+            )
+            if track is None:
+                raise EngineError("That song is no longer on the iPod. Reload the iPod.")
+            try:
+                self._coordinator().copy_track_to_host(track, HostPath(target))
+            except DeviceTrackExportError as error:
+                logger.warning("Copying a song failed", exc_info=error)
+                raise EngineError(
+                    f"“{track.title}” couldn't be copied from the iPod. Nothing was changed."
+                ) from error
 
     def preview_edits(self, edits: Sequence[DeviceEdit]) -> EditPreview:
         with self._lock:

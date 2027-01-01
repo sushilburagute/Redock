@@ -32,6 +32,7 @@ from redock.engine.contract import (
     DeletePlaylist,
     DeviceEdit,
     DeviceTrack,
+    EditPlays,
     EditRating,
     EditTags,
     EngineError,
@@ -98,6 +99,10 @@ def build_request(
                 tracks[edit.track_id] = _edit_tags(tracks[edit.track_id], edit)
             case EditRating():
                 tracks[edit.track_id] = replace(tracks[edit.track_id], rating=edit.rating)
+            case EditPlays():
+                tracks[edit.track_id] = replace(
+                    tracks[edit.track_id], play_count=max(0, edit.play_count)
+                )
             case PutPlaylist():
                 _put_playlist(playlists, edit)
             case DeletePlaylist():

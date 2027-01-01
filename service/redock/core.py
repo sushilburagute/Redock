@@ -4,6 +4,7 @@ import logging
 import threading
 from pathlib import Path
 
+from redock.batches.service import Batches
 from redock.config import Config
 from redock.db.database import Database
 from redock.engine.contract import EngineGateway
@@ -14,6 +15,7 @@ from redock.library.recognize import Recognizer
 from redock.library.scan import Library
 from redock.matching.duplicates import Candidate, DuplicateGroup, find_duplicates
 from redock.platform.drives import Drives, WindowsDrives
+from redock.platform.processes import conflicting_apps
 from redock.security import new_token
 from redock.songs import Songs
 
@@ -39,6 +41,17 @@ class Redock:
         self.artwork = Artwork(self.db, self.library, config.data_dir / "covers")
         self.recognizer = Recognizer(self.db, self.library, fpcalc)
         self.ipod = IPodWatcher(self.db, gateway, drives)
+        self.batches = Batches(
+            self.db,
+            self.songs,
+            self.library,
+            gateway,
+            self.jobs,
+            config.data_dir,
+            ipod_changed=self.ipod.changed,
+            library_changed=self._after_batch,
+            conflicting_apps=conflicting_apps,
+        )
         self._duplicates_lock = threading.Lock()
         self._duplicates: tuple[object, list[DuplicateGroup]] | None = None
         if not self.db.setting(CLAUDE_TOKEN):
@@ -76,6 +89,12 @@ class Redock:
             return message
 
         return self.jobs.start("scan", work)
+
+    def _after_batch(self) -> None:
+        self.ipod.relink()
+        root = self.library.root()
+        if root and root.online:
+            self.scan()
 
     def duplicates(self) -> list[DuplicateGroup]:
         """Possible copies. Kept until a song changes, since it takes a few seconds."""

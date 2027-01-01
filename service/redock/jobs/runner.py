@@ -58,11 +58,13 @@ class JobRunner:
         self._next = 1
         self._turns: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
 
-    def start(self, kind: str, work: Callable[[JobContext], str]) -> Job:
+    def start(
+        self, kind: str, work: Callable[[JobContext], str], *, always_new: bool = False
+    ) -> Job:
         """Queue work, or return the job of this kind that is already waiting to run."""
         with self._lock:
             for job in self._jobs.values():
-                if job.kind == kind and job.status == "waiting":
+                if not always_new and job.kind == kind and job.status == "waiting":
                     return job
             job = Job(self._next, kind)
             self._next += 1

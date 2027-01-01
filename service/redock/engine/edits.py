@@ -18,6 +18,7 @@ from redock.engine.contract import (
     DevicePlaylist,
     DeviceTrack,
     EditArtwork,
+    EditPlays,
     EditPreview,
     EditRating,
     EditTags,
@@ -118,6 +119,10 @@ def plan_edits(library: DeviceLibrary, edits: Sequence[DeviceEdit]) -> PlannedEd
                         problems.append(
                             f"The rating for “{track.title}” must be from 0 to 5 stars."
                         )
+            case EditPlays(track_id, play_count):
+                edited.add(track_id)
+                if track := find(track_id):
+                    tracks[track_id] = replace(track, play_count=max(0, play_count))
             case EditArtwork(track_id, image):
                 edited.add(track_id)
                 if track := find(track_id):

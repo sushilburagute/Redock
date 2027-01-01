@@ -31,6 +31,7 @@ from redock.engine.contract import (
     ProgressCallback,
 )
 from redock.engine.edits import PlannedEdits, plan_edits
+from redock.engine.errors import RecoveryNeededError
 
 SUPPORTED_SUFFIXES = {".mp3", ".m4a", ".flac", ".m4v", ".mp4", ".mov"}
 VIDEO_SUFFIXES = {".m4v", ".mp4", ".mov"}
@@ -66,6 +67,8 @@ class FakeGateway:
         self._revision = 0
         self._backups: dict[Path, list[tuple[BackupInfo, DeviceLibrary, dict[int, bytes]]]] = {}
         self.artwork_by_track: dict[int, bytes] = {}
+        self.files: dict[int, bytes] = {}
+        """Songs that can be copied off this iPod, by track."""
         self.next_write: OutcomeStatus | EngineError | None = None
         """Makes the next approved write end this way instead of being saved."""
         if library is not None:
@@ -98,6 +101,11 @@ class FakeGateway:
             library = self._require_connected()
             if library.device.device_id != device_id:
                 raise DeviceGoneError("This iPod is no longer connected. Reconnect it.")
+            if self._journal is not None:
+                raise RecoveryNeededError(
+                    "A change to this iPod was interrupted. Choose how to recover it.",
+                    self._journal[0],
+                )
             if library.device.problem:
                 raise EngineError(library.device.problem)
             self._loaded = library
@@ -107,6 +115,15 @@ class FakeGateway:
         """Return a cover that was set through an edit, if there is one."""
         with self._lock:
             return self.artwork_by_track.get(track_id)
+
+    def copy_from_ipod(self, track_id: int, target: Path) -> None:
+        with self._lock:
+            if track_id not in {track.track_id for track in self._require_loaded().tracks}:
+                raise EngineError("That song is no longer on the iPod. Reload the iPod.")
+            if track_id not in self.files:
+                raise EngineError("That song couldn't be copied from the iPod.")
+            with open(target, "xb") as file:
+                file.write(self.files[track_id])
 
     def preview_edits(self, edits: Sequence[DeviceEdit]) -> EditPreview:
         with self._lock:
@@ -159,6 +176,8 @@ class FakeGateway:
             result = self._commit(library, after, "Adding songs", progress, cancel)
             if result.status is not OutcomeStatus.SAVED:
                 return result
+            for item in files:
+                self.files[added[item.key].track_id] = item.path.read_bytes()
             return replace(result, added={key: t.track_id for key, t in added.items()})
 
     def recover(self, journal: str, *, keep_current: bool) -> Outcome:
