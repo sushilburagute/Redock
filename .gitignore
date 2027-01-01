@@ -1,0 +1,27 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# JavaScript
+node_modules/
+dist/
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+# Rust and Tauri
+target/
+apps/desktop/src-tauri/gen/schemas/
+
+# Local data, never commit
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+.redock-trash/
+.claude/settings.local.json

@@ -1,0 +1,3 @@
+[submodule "vendor/iopenpod"]
+	path = vendor/iopenpod
+	url = https://github.com/TheRealSavi/iOpenPod

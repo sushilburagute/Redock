@@ -1,0 +1,114 @@
+"""Who may call the service.
+
+The interface and Claude hold different tokens for different doors: the interface
+token opens `/api`, Claude's token opens `/mcp`, and neither opens the other. That is
+what makes "only you can approve" true, since approval only exists under `/api`.
+"""
+
+import hashlib
+import hmac
+import secrets
+import time
+from collections.abc import Callable
+
+from starlette.datastructures import Headers, QueryParams
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from redock.config import Config
+
+LINK_LIFETIME_SECONDS = 24 * 60 * 60
+
+
+def new_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+class LinkSigner:
+    """Short-lived links for images and audio, which can't send a token header."""
+
+    def __init__(self) -> None:
+        self._key = secrets.token_bytes(32)
+
+    def sign(self, path: str) -> str:
+        # Rounded up to the next hour, so the same picture keeps the same address and
+        # the browser can cache it.
+        expires = (int(time.time() + LINK_LIFETIME_SECONDS) // 3600 + 1) * 3600
+        return f"{path}?expires={expires}&signature={self._digest(path, expires)}"
+
+    def valid(self, path: str, query: QueryParams) -> bool:
+        expires = query.get("expires", "")
+        if not expires.isascii() or not expires.isdigit() or int(expires) < time.time():
+            return False
+        return hmac.compare_digest(
+            query.get("signature", "").encode(), self._digest(path, int(expires)).encode()
+        )
+
+    def _digest(self, path: str, expires: int) -> str:
+        return hmac.new(self._key, f"{path}\n{expires}".encode(), hashlib.sha256).hexdigest()
+
+
+def _bearer(headers: Headers) -> str:
+    scheme, _, value = headers.get("authorization", "").partition(" ")
+    return value if scheme.lower() == "bearer" else ""
+
+
+def _matches(given: str, expected: str) -> bool:
+    return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
+
+
+class AccessGuard:
+    """Rejects anything that isn't the Redock app or Claude, before any route runs."""
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        config: Config,
+        interface_token: str,
+        claude_token: Callable[[], str],
+        signer: LinkSigner,
+    ) -> None:
+        self._app = app
+        self._config = config
+        self._interface_token = interface_token
+        self._claude_token = claude_token
+        self._signer = signer
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            if scope["type"] == "lifespan":
+                await self._app(scope, receive, send)
+            return
+        refusal = self._refusal(scope)
+        if refusal is None:
+            await self._app(scope, receive, send)
+        else:
+            status, detail = refusal
+            await JSONResponse({"detail": detail}, status)(scope, receive, send)
+
+    def _refusal(self, scope: Scope) -> tuple[int, str] | None:
+        headers = Headers(scope=scope)
+        path: str = scope["path"]
+        # A web page can point its own domain at 127.0.0.1; its Host header gives it away.
+        if headers.get("host", "") not in self._config.hosts:
+            return 403, "Unexpected host."
+        origin = headers.get("origin")
+        if origin is not None and origin not in self._config.origins:
+            return 403, "Unexpected origin."
+        if path == "/mcp" or path.startswith("/mcp/"):
+            if _matches(_bearer(headers), self._claude_token()):
+                return None
+            return 401, "Claude's token is missing or has been replaced."
+        if path.startswith("/api/"):
+            # Preflight requests never carry a token and never reach a route.
+            if scope["method"] == "OPTIONS":
+                return None
+            if _matches(_bearer(headers), self._interface_token):
+                return None
+            if scope["method"] == "GET" and self._signer.valid(
+                path, QueryParams(scope["query_string"])
+            ):
+                return None
+            return 401, "This address only answers the Redock app."
+        return 404, "Not found."

@@ -1,0 +1,74 @@
+[project]
+name = "redock-service"
+version = "0.1.0"
+description = "Redock's local service: the only part that touches the iPod or the music library."
+requires-python = ">=3.12,<3.13"
+license = "GPL-3.0-or-later"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "mcp>=1.23",
+    "mutagen>=1.48.1",
+    "numpy>=2.2,<3",
+    # The engine in vendor/iopenpod. Ranges match its pyproject.toml.
+    "certifi>=2026.7.22",
+    "feedparser>=6.0.12,<7",
+    "keyring>=25.6,<26",
+    "packaging>=26,<27",
+    "pillow>=12.3.0",
+    "py7zr>=1.0,<2",
+    "pycryptodome>=3.20,<4",
+    "scipy>=1.15,<2",
+    "threadpoolctl>=3.6,<4",
+    "tqdm>=4.70.0",
+    "tzdata>=2026.2",
+    "wasmtime>=36,<39",
+    "whenever>=0.11.0,<0.12",
+]
+
+[project.scripts]
+redock-service = "redock.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["redock"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "mypy>=2.3.1,<3",
+    "pytest>=9.1.1,<10",
+    "pytest-xdist>=3.8,<4",
+    "ruff>=0.16.3,<0.17",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+
+[tool.ruff]
+line-length = 96
+target-version = "py312"
+src = [".", "tests"]
+extend-exclude = ["qt_shim"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "C4", "N", "PERF", "PIE", "RET", "RUF", "SIM"]
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["redock"]
+strict = true
+
+# The engine is checked upstream. Redock only checks its own use of it.
+[[tool.mypy.overrides]]
+module = ["iOpenPod.*", "iPodDB.*", "storage.*", "device_registry.*", "PySide6.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
