@@ -60,7 +60,7 @@ Stored in `%LOCALAPPDATA%\Redock\redock.db`.
 | `batch` | id, title, source (`you` or `claude`), status, created, applied |
 | `batch_item` | id, batch id, kind, target, before, after, expected state, selected, step reached, master result, iPod result |
 | `undo_record` | batch item id, stored data path, state after applying |
-| `video` | track id, type, show, season, episode, source path |
+| `video` | source path, size, what FFprobe found, kind, title, artist, show, season, episode |
 | `album_rule` | album key, chosen album artist, choice (composer, first artist, custom, leave) |
 | `playlist`, `playlist_item` | name, order, track id, Spotify URI if any, unmatched song details |
 | `job` | id, kind, status, progress, error |
@@ -142,6 +142,7 @@ Draft, frozen at the end of phase 0. All routes start with `/api/v1`.
 | `GET /reports/{kind}` | Duplicates, missing tags, differences |
 | `GET/POST /batches`, `GET/PATCH /batches/{id}` | List, create, read, untick items |
 | `POST /batches/{id}/approve`, `/reject`, `/undo` | **Interface token only** |
+| `GET /videos`, `POST /videos/check`, `/videos/folders`, `/videos/batch`, `PUT /videos/{id}` | List videos, choose folders, correct details, propose sending |
 | `GET/POST /playlists`, `POST /playlists/{id}/export` | Playlists |
 | `POST /backups`, `POST /backups/{id}/restore` | Manual backup; **interface token only** |
 | `GET /jobs/{id}`, `GET /events` | Progress; live updates by server-sent events |

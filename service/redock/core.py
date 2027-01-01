@@ -24,6 +24,7 @@ from redock.platform.processes import conflicting_apps
 from redock.playlists.service import Playlists
 from redock.security import new_token
 from redock.songs import Songs
+from redock.video.service import Videos
 
 log = logging.getLogger(__name__)
 CLAUDE_TOKEN = "claude_token"
@@ -69,6 +70,7 @@ class Redock:
         self.intake = Intake(
             self.db, self.library, self.recognizer, self.batches.propose, self.jobs
         )
+        self.videos = Videos(self.db, self.songs, drives, self.batches.propose, self.jobs)
         self.cleanup = Cleanup(
             self.db,
             self.songs,

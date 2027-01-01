@@ -335,3 +335,61 @@ def test_duplicates_and_playlists_on_the_real_engine(world: World) -> None:
     assert world.redock.ipod.look()
     assert len(batches.playlists.all()) == 2
     assert gateway.discover()[0].problem is None
+
+
+@pytest.mark.parametrize("cut", [None, "ipod_recorded", "ipod_saved"])
+def test_videos_are_filed_kept_as_made_and_taken_back(
+    world: World, cut: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The engine must accept Redock's copy as it is, and not convert it a second time."""
+    from redock.batches import convert
+    from redock.sample.videos import make_video
+
+    ffmpeg = find_media_tool("ffmpeg")
+    assert ffmpeg
+    folder = world.folder / "videos"
+    for name in ("Signal Hill S01E02 Night Shift.mkv", "Mira Solene - Night Glass.mkv"):
+        picture = "testsrc2=size=854x480:rate=30000/1001"
+        make_video(
+            *(folder / name, Path(str(ffmpeg)), picture, 2),
+            *("-c:v", "libx264", "-preset", "ultrafast", "-c:a", "ac3"),
+        )
+    made: dict[str, bytes] = {}
+    real = convert.make
+
+    def keep(source: Path, target: Path, *rest: Any, **options: Any) -> None:
+        real(source, target, *rest, **options)
+        made[options["title"]] = target.read_bytes()
+
+    monkeypatch.setattr(convert, "make", keep)
+    before = world.songs()
+    world.redock.videos.add_folder(folder)
+    ids = [video.id for video in world.redock.videos.all()]
+    batch = world.redock.videos.send(ids, "screen")
+
+    def checkpoint(name: str) -> None:
+        if name == cut:
+            raise PowerCut
+
+    world.redock.batches.checkpoint = checkpoint
+    if cut:
+        with pytest.raises(PowerCut):
+            world.redock.batches.approve(batch.id)
+        world.redock.db.close()
+        world.start()
+        world.redock.batches.resume(batch.id)
+    else:
+        world.redock.batches.approve(batch.id)
+    world.check(batch, "applied")
+    tracks = world.ipod.gateway.load(world.device_id).tracks
+    sent = {t.title: t for t in tracks if t.title in made}
+    assert {title: t.kind.value for title, t in sent.items()} == {
+        "Night Shift": "tv_show",
+        "Night Glass": "music_video",
+    }
+    assert len([t for t in tracks if t.title in made]) == 2, "none is there twice"
+    for title, track in sent.items():
+        assert (world.ipod.root / track.location).read_bytes() == made[title]
+    world.redock.batches.undo(batch.id)
+    world.check(batch, "undone")
+    assert world.songs() == before

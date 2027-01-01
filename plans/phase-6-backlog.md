@@ -22,7 +22,7 @@ Already proven on January 1, 2027: an added album plays, a changed title and cov
 
 **Done when:** the iPod holds the songs it had before, a new comparison shows nothing unexpected, and the owner has checked it by hand.
 
-The four videos come back in phase 4. Their files are on the SSD.
+The four videos can come back now, from the Videos page. Their files are on the SSD.
 
 ## B. On the real library
 
@@ -67,6 +67,9 @@ These features have only been used on made-up music.
 | C22 | Cover Flow at full speed | Very fast scrolling can drop a few frames | Redesign |
 | C23 | Easier to read small text | The faintest text has about 3:1 contrast. 4.5:1 is the usual advice | Redesign |
 | C24 | Stop a conversion halfway | Stop, or closing Redock, waits for the songs being converted to finish. Closing it during very long songs can leave the change marked as interrupted | Redesign |
+| C25 | Keep finished video copies when a change stops | If the iPod is unplugged during a long conversion, every video is converted again | Phase 4 |
+| C26 | Covers for videos | Videos arrive without a picture in the iPod's menus | Phase 4 |
+| C27 | Say which assistant suggested a change | Claude and Codex share one key, so Redock can only say "an assistant". Separate keys would also allow removing one | Assistants |
 
 **Suggested first:** C1, C14, C12 and C18.
 

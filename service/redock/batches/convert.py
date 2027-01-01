@@ -1,7 +1,8 @@
-"""Makes sure each song is something the iPod can play, before it's sent.
+"""Makes sure each song and video is something the iPod can play, before it's sent.
 
 The library is never changed. A song the iPod can't play gets an MP3 copy in Redock's own
-folder, which is sent instead and then deleted.
+folder, which is sent instead and then deleted. Videos always get a copy, because that is
+where the title the owner chose is written.
 """
 
 import logging
@@ -21,6 +22,8 @@ from redock.batches.store import Item
 from redock.engine.contract import TagChanges
 from redock.intake.model import Candidate, IntakeError
 from redock.library.audio import UnreadableAudioError, read_audio
+from redock.video.convert import StoppedError, VideoError, make
+from redock.video.probe import Facts, find_ffprobe
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +66,11 @@ class Converter:
 
     def available(self) -> bool:
         return self._ffmpeg() is not None
+
+    def free(self) -> int:
+        """Room for copies on this PC."""
+        self._folder.mkdir(parents=True, exist_ok=True)
+        return shutil.disk_usage(self._folder).free
 
     def clear(self) -> None:
         shutil.rmtree(self._folder, ignore_errors=True)
@@ -107,6 +115,61 @@ class Converter:
             "Converted %d of %d songs to MP3", len(ready) - len(songs) + len(todo), len(todo)
         )
         return ready
+
+    def convert_videos(
+        self,
+        videos: Sequence[tuple[Item, Path]],
+        report: Callable[[int, int, str], None],
+        note: Callable[[Item, str], None],
+        cancel: threading.Event,
+    ) -> list[tuple[Item, Path]]:
+        """Make the copy of each video, one at a time: FFmpeg already uses the whole PC.
+
+        Progress is in seconds of video, since one film takes longer than many clips.
+        """
+        ready = []
+        lengths = [(item.video or {})["facts"]["duration_ms"] for item, _ in videos]
+        total, before = sum(lengths) // 1000, 0
+        for (item, path), length in zip(videos, lengths, strict=True):
+            if cancel.is_set():
+                break
+
+            def show(done: int, before: int = before, title: str = item.title) -> None:
+                report(min(total, (before + done) // 1000), total, title)
+
+            show(0)
+            try:
+                ready.append((item, self._video(item, path, show, cancel)))
+            except StoppedError:
+                break
+            except (ItemProblem, VideoError) as problem:
+                log.warning(
+                    "Couldn't convert %r: %s %s", item.title, problem, problem.__cause__ or ""
+                )
+                note(item, str(problem))
+            before += length
+        return ready
+
+    def _video(
+        self, item: Item, path: Path, show: Callable[[int], None], cancel: threading.Event
+    ) -> Path:
+        ffmpeg, ffprobe, video = self._ffmpeg(), find_ffprobe(), item.video
+        if ffmpeg is None or ffprobe is None or video is None:
+            raise ItemProblem("Install FFmpeg, then restart Redock and try again.")
+        target = self._folder / f"{item.id}.m4v"
+        make(
+            path,
+            target,
+            Facts(**video["facts"]),
+            video["quality"],
+            title=item.title,
+            artist=video["details"]["artist"],
+            ffmpeg=ffmpeg,
+            ffprobe=ffprobe,
+            progress=show,
+            cancel=cancel,
+        )
+        return target
 
     def _one(self, item: Item, path: Path) -> Path:
         # Imported here because adding music builds on the file handling in this package.

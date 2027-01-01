@@ -29,12 +29,14 @@ from redock.engine.contract import (
     EditTags,
     EngineError,
     EngineGateway,
+    MediaKind,
     NewFile,
     Outcome,
     OutcomeStatus,
     Progress,
     PutPlaylist,
     RemoveTrack,
+    VideoDetails,
 )
 from redock.engine.errors import RecoveryNeededError
 from redock.jobs.runner import Report
@@ -45,6 +47,7 @@ from redock.playlists.store import PlaylistStore
 
 COPIED_FOLDER = "Copied from iPod"
 ADD_AT_ONCE = 25
+VIDEO_KINDS = frozenset({MediaKind.MOVIE, MediaKind.TV_SHOW, MediaKind.MUSIC_VIDEO})
 SPARE_BYTES = 200_000_000
 """Left free on the iPod, for its own database and temporary files."""
 DATABASE_COPIES = 10
@@ -151,12 +154,20 @@ class DeviceChanges:
         if edits and not cancel.is_set():
             current = self._apply(edits, by_item, target, current, progress, cancel)
         if adding and not cancel.is_set():
+            films = [pair for pair in adding if pair[0].video]
+            adding = [pair for pair in adding if not pair[0].video]
             try:
                 adding = self._converter.convert(
                     adding,
                     lambda done, total, song: report(
                         done, total, "Converting songs to MP3", song
                     ),
+                    self._note,
+                    cancel,
+                )
+                adding += self._converter.convert_videos(
+                    films,
+                    lambda done, total, title: report(done, total, "Preparing videos", title),
                     self._note,
                     cancel,
                 )
@@ -473,6 +484,8 @@ class DeviceChanges:
         self._checkpoint("library_done")
 
     def _source(self, item: Item) -> Path:
+        if item.video:
+            return _video_file(item)
         root = self._library.root()
         if root is None or not root.online:
             raise ItemProblem("Connect the drive with your music first.")
@@ -489,6 +502,13 @@ class DeviceChanges:
         """
         # Remembered, because undoing may come after the file has left the library.
         known = item.ipod_before.get("song")
+        if known is None and item.video:
+            known = [
+                item.title,
+                item.video["details"]["artist"],
+                "",
+                int(item.video["facts"]["duration_ms"]),
+            ]
         if known is None:
             try:
                 audio = read_audio(self._source(item))
@@ -501,6 +521,7 @@ class DeviceChanges:
             track.track_id
             for track in current.tracks
             if track.album == album
+            and (track.kind in VIDEO_KINDS) == bool(item.video)
             and link(
                 [
                     Song(
@@ -585,6 +606,9 @@ class DeviceChanges:
         waiting = [
             adding[start : start + ADD_AT_ONCE] for start in range(0, len(adding), ADD_AT_ONCE)
         ]
+        label = (
+            f"Copying {'videos' if all(i.video for i, _ in adding) else 'songs'} to the iPod"
+        )
         done = shown = 0
         while waiting and not cancel.is_set():
             group = waiting.pop(0)
@@ -607,10 +631,13 @@ class DeviceChanges:
                 # Writing goes over the songs more than once, to check them. Never count back.
                 nonlocal shown
                 shown = so_far = max(shown, before + int(count * share))
-                progress(Progress(so_far, len(adding), "Copying songs to the iPod", latest[0]))
+                progress(Progress(so_far, len(adding), label, latest[0]))
 
             show(Progress(0, 0, ""))
-            files = [NewFile(key=str(item.id), path=path) for item, path in group]
+            files = [
+                NewFile(key=str(item.id), path=path, video=_video_details(item))
+                for item, path in group
+            ]
             outcome = self._write(
                 lambda files=files, show=show: self._gateway.add_files(files, show, cancel)  # type: ignore[misc]
             )
@@ -721,6 +748,31 @@ class DeviceChanges:
     def _note(self, item: Item, message: str) -> None:
         item.message = message
         self._store.save(item, "message")
+
+
+def _video_file(item: Item) -> Path:
+    path = Path((item.video or {})["path"])
+    try:
+        stat = path.stat()
+    except OSError as error:
+        raise ItemProblem(
+            "This video isn't there. Connect its drive, or check for videos again."
+        ) from error
+    if (stat.st_size, stat.st_mtime_ns) != (item.size, item.mtime_ns):
+        raise ItemProblem("This video changed since. Check for videos and send it again.")
+    return path
+
+
+def _video_details(item: Item) -> VideoDetails | None:
+    if not item.video:
+        return None
+    details = item.video["details"]
+    return VideoDetails(
+        kind=MediaKind(details["kind"]),
+        show=details["show"],
+        season=details["season"],
+        episode=details["episode"],
+    )
 
 
 def _adds(item: Item) -> bool:

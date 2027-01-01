@@ -17,7 +17,7 @@ before you rely on it.
 | ![Duplicates, each marked to keep or remove](screenshots/duplicates.png) | ![The history of changes](screenshots/changes.png) |
 | ![The iPod at a glance](screenshots/ipod.png) | ![Analytics](screenshots/analytics.png) |
 | ![Artists, in the light theme](screenshots/library-artists-light.png) | ![The log](screenshots/logs.png) |
-| ![The equalizer](screenshots/equalizer.png) | |
+| ![The equalizer](screenshots/equalizer.png) | ![Videos, ready to convert for the iPod](screenshots/videos.png) |
 
 The music in these pictures is made up.
 

@@ -60,6 +60,12 @@ class Item:
     changed_sha: str = ""
     ipod_before: dict[str, Any] = field(default_factory=dict)
 
+    @property
+    def video(self) -> dict[str, Any] | None:
+        """Where a video comes from and how it's filed. None for a song."""
+        found: dict[str, Any] | None = self.after.get("video") if self.after else None
+        return found
+
     # A side's records are saved before it is touched and cleared once it is back. So a
     # side that says "original" but has records may have changed just before a crash.
 

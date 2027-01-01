@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from redock.api import batches, cleanup, device, intake, logs, playlists
+from redock.api import batches, cleanup, device, intake, logs, playlists, videos
 from redock.api.common import App, Key
 from redock.matching.duplicates import GroupKind
 from redock.songs import Comparison, Song, TagProblem, tag_problems
@@ -20,6 +20,7 @@ router.include_router(cleanup.router)
 router.include_router(batches.router)
 router.include_router(device.router)
 router.include_router(logs.router)
+router.include_router(videos.router)
 AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".flac": "audio/flac"}
 
 

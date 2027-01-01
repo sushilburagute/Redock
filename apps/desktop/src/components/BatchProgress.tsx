@@ -5,7 +5,10 @@ import { secondsLeft, timeLeft } from '../lib/eta'
 import { number } from '../lib/format'
 import { Button } from './ui/button'
 
-/** What a change is doing right now: the step, the song, how far, and how long is left. */
+/**
+ * What a change is doing right now: the step, the song, how far, and how long is left.
+ * Videos are counted in seconds of film, which only means something as a percentage.
+ */
 export function BatchProgress({ job, onStop }: { job: Job; onStop: () => void }) {
   const [now, setNow] = useState(() => Date.now() / 1000)
   useEffect(() => {
@@ -17,7 +20,7 @@ export function BatchProgress({ job, onStop }: { job: Job; onStop: () => void })
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <p role="status" className="truncate type-ui text-fg">{job.message || 'Starting'}</p>
-        {job.total > 0 && <p className="shrink-0 type-meta text-fg-tertiary">{number(job.done)} of {number(job.total)}</p>}
+        {job.total > 0 && <p className="shrink-0 type-meta text-fg-tertiary">{job.message === 'Preparing videos' ? `${Math.floor((job.done / job.total) * 100)}%` : `${number(job.done)} of ${number(job.total)}`}</p>}
       </div>
       <progress value={job.total ? job.done : undefined} max={job.total || undefined} aria-label="Progress" className="mt-2 w-full" />
       <div className="mt-2 flex items-baseline justify-between gap-3 type-meta text-fg-tertiary">

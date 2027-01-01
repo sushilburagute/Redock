@@ -18,6 +18,7 @@ from pathlib import Path
 import uvicorn
 
 from redock.app import build_app
+from redock.batches.service import find_ffmpeg
 from redock.config import DEFAULT_PORT, Config, default_data_dir
 from redock.core import Redock
 from redock.logs import start_logging
@@ -60,6 +61,7 @@ def _sample(config: Config, songs: int) -> Redock:
     """A made-up iPod and music folder. Never looks at a real one."""
     from redock.engine.fake import FakeGateway, sample_library
     from redock.sample.library import write_library
+    from redock.sample.videos import write_videos
 
     device = sample_library(songs)
     folder = config.data_dir / f"music-{songs}"
@@ -67,6 +69,11 @@ def _sample(config: Config, songs: int) -> Redock:
         write_library(folder, device)
     redock = Redock(config, FakeGateway(device))
     redock.library.choose(folder)
+    if ffmpeg := find_ffmpeg():
+        videos = config.data_dir / "videos"
+        if not videos.exists():
+            write_videos(videos, ffmpeg)
+        redock.videos.add_folder(videos)
     return redock
 
 

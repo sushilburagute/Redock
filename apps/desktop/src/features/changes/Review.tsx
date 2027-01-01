@@ -13,7 +13,7 @@ import { Checkbox } from '../../components/ui/check'
 import { Dialog, DialogActions } from '../../components/ui/dialog'
 import { Tooltip } from '../../components/ui/tooltip'
 import { cn } from '../../lib/cn'
-import { ago, gigabytes, number, songs as songCount } from '../../lib/format'
+import { ago, gigabytes, number, songs as songCount, videos as videoCount } from '../../lib/format'
 import { go } from '../../lib/route'
 import { say } from '../../lib/toast'
 import { STATUS, toneOf } from './status'
@@ -94,7 +94,7 @@ export function Review({ batch: saved, order = [], waiting: waitingForIPod = 0, 
                   />
                 )}
               </th>
-              <th className="w-[30%]">Song</th>
+              <th className="w-[30%]">{onlyVideos(batch) ? 'Video' : 'Song'}</th>
               <th className="w-28">Change</th>
               <th>{open ? 'Now' : 'Before'}</th>
               <th>After</th>
@@ -127,7 +127,7 @@ const KIND_WORDS: Partial<Record<BatchItem['kind'], [change: string, now: string
 function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggle: (selected: boolean) => void }) {
   const songs = useSongs().data
   const song = songs?.find((candidate) => candidate.id === item.song_id)
-  const words = item.playlist ? describePlaylist(item.playlist) : item.kind === 'add_song' ? addingWords(item) : item.kind === 'ipod_add' && item.after.convert ? convertingWords(item) : KIND_WORDS[item.kind]
+  const words = item.playlist ? describePlaylist(item.playlist) : item.kind === 'add_song' ? addingWords(item) : item.after.video ? videoWords(item) : item.kind === 'ipod_add' && item.after.convert ? convertingWords(item) : KIND_WORDS[item.kind]
   const fields = Object.keys(item.after)
   const rows = words ? 1 : fields.length
   const name = item.title || 'No title'
@@ -145,7 +145,7 @@ function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggl
                 </td>
                 <td rowSpan={rows}>
                   <span className="block truncate type-ui text-fg" title={name}>{name}</span>
-                  <span className="block truncate type-meta text-fg-tertiary">{item.playlist ? 'Playlist' : item.artist || 'No artist'}</span>
+                  <span className="block truncate type-meta text-fg-tertiary">{item.playlist ? 'Playlist' : item.artist || (item.after.video ? '' : 'No artist')}</span>
                   {item.kind === 'trash_song' && item.after.kept && <span className="block truncate type-meta text-fg-tertiary" title={String(item.after.kept ?? '')}>Keeping {String(item.after.kept ?? '')}</span>}
                   {item.message && <span className="block type-meta text-warning">{item.message}</span>}
                 </td>
@@ -170,6 +170,12 @@ const addingWords = (item: BatchItem): [string, string, string] => [
   'Add',
   'In the folder for new music',
   `${String(item.after.to)}${item.after.convert ? ', converted to MP3' : ''}`,
+]
+
+const videoWords = (item: BatchItem): [string, string, string] => [
+  item.after.fits ? 'Add' : 'Convert and add',
+  'In your video folder',
+  `${{ movie: 'A film', tv_show: 'A TV show', music_video: 'A music video' }[String(item.after.video)] ?? 'A video'} on the iPod, ${item.after.fits ? '' : 'about '}${gigabytes(item.size)}`,
 ]
 
 const convertingWords = (item: BatchItem): [string, string, string] => ['Convert and add', `Only in your library, as ${String(item.after.convert)}`, `An MP3 copy on the iPod, about ${gigabytes(item.size)}`]
@@ -291,9 +297,11 @@ function Decision({ batch, settling, order, waiting, fits, onClose }: { batch: B
   )
 }
 
+const onlyVideos = (batch: BatchDetail) => batch.contents.every((item) => item.after.video)
+
 /** A playlist isn't a song, so a batch with one in it counts changes. */
 const countOf = (batch: BatchDetail) =>
-  batch.contents.some((item) => item.kind === 'playlist') ? `${number(batch.selected)} ${batch.selected === 1 ? 'change' : 'changes'}` : songCount(batch.selected)
+  batch.contents.some((item) => item.kind === 'playlist') ? `${number(batch.selected)} ${batch.selected === 1 ? 'change' : 'changes'}` : onlyVideos(batch) ? videoCount(batch.selected) : songCount(batch.selected)
 
 const OUTCOME: Partial<Record<BatchSummary['status'], string>> = {
   proposed: 'Nothing has changed yet.',

@@ -2,7 +2,7 @@ import { ArrowsClockwise, MinusCircle, PencilSimple, PlusCircle, WarningCircle, 
 import type { BatchDetail, BatchItem, Status } from '../../api/client'
 import { Parts } from '../../components/charts'
 import { cn } from '../../lib/cn'
-import { gigabytes, number, songs as songCount } from '../../lib/format'
+import { gigabytes, number, songs as songCount, videos as videoCount } from '../../lib/format'
 
 export interface Part {
   id: string
@@ -43,6 +43,8 @@ export function roomFor(batch: BatchDetail, ipod: Status['ipod'] | undefined): R
 
 /** What a sync would do and whether it fits, before anything happens. */
 export function SyncPreview({ batch, room, part, onPart }: { batch: BatchDetail; room: Room | null; part: Part | null; onPart: (part: Part | null) => void }) {
+  const films = batch.contents.every((item) => item.after.video)
+  const count = films ? videoCount : songCount
   return (
     <section aria-label="Sync preview" className="rounded-lg border border-line bg-surface-2 p-3">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
@@ -55,7 +57,7 @@ export function SyncPreview({ batch, room, part, onPart }: { batch: BatchDetail;
             <button key={one.id} type="button" aria-pressed={on} onClick={() => onPart(on ? null : one)} className={cn('rounded-md border px-3 py-2 text-left transition-colors ease-out', on ? 'border-brand-border bg-brand-muted' : 'border-line bg-surface-1 hover:border-line-strong')}>
               <span className="flex items-center gap-1.5 type-meta text-fg-secondary"><one.icon weight="fill" size={14} className={cn('shrink-0', one.ink)} />{one.label}</span>
               <span className="mt-0.5 block type-title text-fg">{number(ticked)}</span>
-              <span className="block type-meta text-fg-tertiary">{ticked < items.length ? `of ${songCount(items.length)}, rest not ticked` : ticked === 1 ? 'song' : 'songs'}</span>
+              <span className="block type-meta text-fg-tertiary">{ticked < items.length ? `of ${count(items.length)}, rest not ticked` : count(ticked).split(' ')[1]}</span>
             </button>
           )
         })}
@@ -72,7 +74,7 @@ export function SyncPreview({ batch, room, part, onPart }: { batch: BatchDetail;
           />
           <p role={room.fits ? 'status' : 'alert'} className={cn('mt-2 flex items-start gap-1.5 type-ui', room.fits ? 'text-success' : 'text-danger')}>
             {!room.fits && <WarningCircle weight="fill" className="mt-px shrink-0" />}
-            {room.fits ? 'It fits.' : `It doesn’t fit. Untick songs until ${gigabytes(-room.left)} less is being added.`}
+            {room.fits ? 'It fits.' : `It doesn’t fit. Untick ${films ? 'videos' : 'songs'} until ${gigabytes(-room.left)} less is being added.`}
             {room.fits && room.removing > 0 && <span className="font-normal text-fg-tertiary">Removing songs then frees {gigabytes(room.removing)} more.</span>}
           </p>
         </div>

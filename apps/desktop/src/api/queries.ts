@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { createContext, useContext } from 'react'
 import { limit } from '../lib/limit'
 import { review } from '../lib/review'
-import { type BatchDetail, type Connection, type OnlineChoice, type Song, type Status, type StyleChoice, type TagValue, unwrap } from './client'
+import { type BatchDetail, type Connection, type OnlineChoice, type Song, type Status, type StyleChoice, type TagValue, type VideoDetails, unwrap } from './client'
 
 export type { OnlineChoice, StyleChoice }
 
@@ -368,6 +368,38 @@ export function useIntakeActions() {
     chooseFolder: useMutation({ mutationFn: (path: string) => unwrap(api.PUT('/api/v1/intake/folder', { body: { path } })), onSettled }),
     add: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/batch', { body: { sources } })), onSettled }),
     setAside: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/set-aside', { body: { sources } })), onSettled }),
+  }
+}
+
+export function useVideos() {
+  const { api } = useConnection()
+  const status = useStatus().data
+  const working = status?.jobs.some((job) => job.kind === 'videos')
+  return useQuery({
+    // The iPod's videos decide which ones are already there.
+    queryKey: ['videos', working, revision(status)],
+    enabled: status !== undefined,
+    placeholderData: keepPreviousData,
+    queryFn: () => unwrap(api.GET('/api/v1/videos')),
+  })
+}
+
+export function useVideoActions() {
+  const { api } = useConnection()
+  const client = useQueryClient()
+  const onSettled = async () => {
+    await client.invalidateQueries({ queryKey: ['status'] })
+    await client.invalidateQueries({ queryKey: ['videos'] })
+  }
+  return {
+    check: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/videos/check')), onSettled }),
+    addFolder: useMutation({ mutationFn: (path: string) => unwrap(api.POST('/api/v1/videos/folders', { body: { path } })), onSettled }),
+    removeFolder: useMutation({ mutationFn: (path: string) => unwrap(api.POST('/api/v1/videos/folders/remove', { body: { path } })), onSettled }),
+    describe: useMutation({
+      mutationFn: ({ id, details }: { id: number; details: VideoDetails }) => unwrap(api.PUT('/api/v1/videos/{video_id}', { params: { path: { video_id: id } }, body: details })),
+      onSettled,
+    }),
+    send: useMutation({ mutationFn: (body: { ids: number[]; quality: 'screen' | 'tv' }) => unwrap(api.POST('/api/v1/videos/batch', { body })), onSettled }),
   }
 }
 

@@ -24,6 +24,7 @@ import { PlaylistsPage } from './features/playlists/PlaylistsPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { SetupPage } from './features/setup/SetupPage'
 import { TagsPage } from './features/tags/TagsPage'
+import { VideosPage } from './features/videos/VideosPage'
 import { tellService } from './lib/problems'
 import { useIntro } from './lib/intro'
 import { useRoute, type Route } from './lib/route'
@@ -36,6 +37,7 @@ const PAGES: Record<Route, () => React.ReactNode> = {
   add: IntakePage,
   ipod: IPodPage,
   playlists: PlaylistsPage,
+  videos: VideosPage,
   changes: ChangesPage,
   duplicates: DuplicatesPage,
   tags: TagsPage,
