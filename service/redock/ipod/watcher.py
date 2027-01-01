@@ -7,10 +7,13 @@ when the list of drives changes, not on a timer.
 import logging
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from redock.db.database import Database
 from redock.engine.contract import DeviceInfo, DeviceLibrary, EngineError, EngineGateway
+from redock.engine.errors import RecoveryNeededError
 from redock.matching.linking import Song, link
 from redock.platform.drives import Drives
 
@@ -32,6 +35,7 @@ class IPodWatcher:
         self._device: DeviceInfo | None = None
         self._reading = False
         self._problem: str | None = None
+        self._journal: str | None = None
         self._thread: threading.Thread | None = None
 
     @property
@@ -49,6 +53,31 @@ class IPodWatcher:
         with self._lock:
             return self._problem
 
+    @property
+    def interrupted(self) -> bool:
+        """A write to this iPod was cut off, and the owner has to choose how to go on."""
+        with self._lock:
+            return self._journal is not None
+
+    def recover(self, *, keep_current: bool) -> None:
+        with self._work:
+            with self._lock:
+                journal = self._journal
+            if journal is None:
+                raise EngineError("There is nothing to recover on this iPod.")
+            self._gateway.recover(journal, keep_current=keep_current)
+        self.look()
+
+    @contextmanager
+    def loaded(self) -> Iterator[DeviceInfo]:
+        """Hold the connected iPod, freshly read, while something long uses it."""
+        with self._work:
+            device = self.device
+            if device is None:
+                raise EngineError("Connect your iPod first.")
+            self._gateway.load(device.device_id)
+            yield device
+
     def start(self) -> None:
         self._thread = threading.Thread(target=self._watch, name="ipod", daemon=True)
         self._thread.start()
@@ -62,16 +91,18 @@ class IPodWatcher:
     def look(self) -> bool:
         """Find and read the iPod now. True if one was read."""
         with self._work:
-            self._set(reading=True, problem=None)
+            self._set(reading=True, problem=None, journal=None)
             try:
                 found = self._gateway.discover()
                 device = next((d for d in found if d.supported), found[0] if found else None)
                 self._set(device=device, problem=device.problem if device else None)
-                if device is None or device.problem:
+                if device is None:
                     return False
                 self._save(self._gateway.load(device.device_id))
                 self.relink()
                 return True
+            except RecoveryNeededError as error:
+                self._set(problem=str(error), journal=error.journal)
             except EngineError as error:
                 self._set(problem=str(error))
             except Exception:
@@ -87,7 +118,7 @@ class IPodWatcher:
         """Take in the iPod as it is after Redock changed it."""
         self._save(library)
         self.relink()
-        self._set(device=library.device, problem=None)
+        self._set(device=library.device, problem=None, journal=None)
 
     def eject(self) -> None:
         with self._work:

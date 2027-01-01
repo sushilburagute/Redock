@@ -6,6 +6,17 @@
 
 Music sync moved here from phase 4, so edits and new songs can reach the iPod early.
 
+## Status (January 1, 2027)
+
+Lanes A to E and G are built, and proven on simulated iPods with a power cut at every step. **Lane F, the real iPod test, hasn't been done.** Nothing has been written to the real iPod or library.
+
+Changed while building:
+
+- `edit_tags` and `set_artwork` are one item kind, `edit_song`, so each file is rewritten once.
+- Waiting iPod updates are continued one at a time.
+- A sync starts unticked for songs where the library is missing a tag that the iPod has.
+- Undoing can't restore the iPod's hidden sort names, or a removed song's internal ID.
+
 ## Lanes
 
 | Lane | Owns | Builds |

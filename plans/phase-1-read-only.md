@@ -4,6 +4,12 @@
 
 **You'll be able to:** browse and search everything, see plays, find duplicates, and ask things like "which albums are missing artwork?" in T3 Code.
 
+## Status (January 1, 2027)
+
+Built. On the real library and iPod, read-only: 1,533 of 1,534 songs link, 11 split albums are listed, and no file on either side changed. Listening to every song took 93 seconds.
+
+Still open: the hand-labelled set of 40 pairs, importing `.music_index.json`, and your verdict on the screens and on Claude's answers.
+
 ## Lanes
 
 | Lane | Owns | Builds |

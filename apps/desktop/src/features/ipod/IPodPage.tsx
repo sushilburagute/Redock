@@ -6,10 +6,12 @@ import { Empty, Loading, Page } from '../../components/Page'
 import { SongTable } from '../../components/SongTable'
 import { Tabs } from '../../components/Tabs'
 import { FIELD_NAMES, TagText } from '../../components/TagText'
+import { Backups } from './Backups'
+import { Interrupted } from './Interrupted'
 import { ago, gigabytes, songs as songCount } from '../../lib/format'
 import { go } from '../../lib/route'
 
-type View = 'different' | 'only_library' | 'only_ipod' | 'everything'
+type View = 'different' | 'only_library' | 'only_ipod' | 'everything' | 'backups'
 export function IPodPage() {
   const status = useStatus().data
   const songs = useSongs().data
@@ -27,6 +29,7 @@ export function IPodPage() {
 
   const ipod = status?.ipod
   if (!status || !found || !songs) return <Page title="iPod"><Loading>Comparing your library and iPod</Loading></Page>
+  if (ipod?.interrupted) return <Page title={ipod.name}><Interrupted /></Page>
   if (!ipod?.last_read) {
     return (
       <Page title="iPod">
@@ -71,6 +74,7 @@ export function IPodPage() {
           { id: 'only_library', label: 'Only in your library', count: found.only_in_library.length },
           { id: 'different', label: 'Different tags', count: found.different.length },
           { id: 'everything', label: 'Everything on the iPod', count: everything.length },
+          { id: 'backups', label: 'Backups' },
         ]}
       >
         {view === 'only_ipod' && copyable.length > 0 && (
@@ -84,7 +88,7 @@ export function IPodPage() {
             </Button>
           </div>
         )}
-        {view === 'different' ? (
+        {view === 'backups' ? <Backups /> : view === 'different' ? (
           <Differences items={found.different} songs={byId} />
         ) : (
           <SongsOr

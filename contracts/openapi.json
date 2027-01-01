@@ -437,6 +437,141 @@
         }
       }
     },
+    "/api/v1/device/recover": {
+      "post": {
+        "summary": "Recover Ipod",
+        "operationId": "recover_ipod",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Recovery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backups": {
+      "get": {
+        "summary": "List Backups",
+        "operationId": "list_backups",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Back Up",
+        "operationId": "back_up",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backups/folder": {
+      "put": {
+        "summary": "Choose Backup Folder",
+        "operationId": "choose_backup_folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupFolder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backups/{backup_id}/restore": {
+      "post": {
+        "summary": "Restore Backup",
+        "operationId": "restore_backup",
+        "parameters": [
+          {
+            "name": "backup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Backup Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/status": {
       "get": {
         "summary": "Get Status",
@@ -808,6 +943,111 @@
   },
   "components": {
     "schemas": {
+      "Backup": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "device_name": {
+            "type": "string",
+            "title": "Device Name"
+          },
+          "this_ipod": {
+            "type": "boolean",
+            "title": "This Ipod"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "songs": {
+            "type": "integer",
+            "title": "Songs"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "before_restore": {
+            "type": "boolean",
+            "title": "Before Restore"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "device_name",
+          "this_ipod",
+          "created",
+          "songs",
+          "size_bytes",
+          "complete",
+          "before_restore"
+        ],
+        "title": "Backup"
+      },
+      "BackupFolder": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "BackupFolder"
+      },
+      "BackupList": {
+        "properties": {
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          },
+          "backups": {
+            "items": {
+              "$ref": "#/components/schemas/Backup"
+            },
+            "type": "array",
+            "title": "Backups"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "online",
+          "backups",
+          "last_result"
+        ],
+        "title": "BackupList"
+      },
       "BatchDetail": {
         "properties": {
           "id": {
@@ -1215,6 +1455,10 @@
               }
             ],
             "title": "Problem"
+          },
+          "interrupted": {
+            "type": "boolean",
+            "title": "Interrupted"
           }
         },
         "type": "object",
@@ -1229,7 +1473,8 @@
           "capacity_bytes",
           "free_bytes",
           "last_read",
-          "problem"
+          "problem",
+          "interrupted"
         ],
         "title": "IPodStatus"
       },
@@ -1503,6 +1748,19 @@
         ],
         "title": "MediaAccess",
         "description": "Add `query` to a `/media` address so an <img> or <audio> element can load it."
+      },
+      "Recovery": {
+        "properties": {
+          "keep_current": {
+            "type": "boolean",
+            "title": "Keep Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep_current"
+        ],
+        "title": "Recovery"
       },
       "Selection": {
         "properties": {

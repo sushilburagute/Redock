@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 /** The first run reads 5,000 songs, so wait until every one is there. */
@@ -110,4 +113,16 @@ test('a tag edit is reviewed, approved and undone', async ({ page }) => {
   await page.getByRole('button', { name: 'Library', exact: true }).click()
   await page.getByRole('searchbox').fill('petrichor nadia')
   await expect(page.getByRole('option', { name: /Petrichor/ })).toBeVisible()
+})
+
+test('the iPod is backed up from its own page', async ({ page }) => {
+  await open(page, 'ipod')
+  await page.getByRole('tab', { name: 'Backups' }).click()
+  await page.getByLabel('Backup folder').fill(mkdtempSync(join(tmpdir(), 'redock-backup-')))
+  await page.getByRole('button', { name: /(Choose backup|Change) folder/ }).click()
+  await page.getByRole('button', { name: 'Back up now' }).click()
+  await expect(page.getByText(/Backed up [\d,]+ songs/)).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: /^Restore the backup/ }).first().click()
+  await expect(page.getByRole('dialog')).toContainText('Redock backs up the iPod as it is now first')
+  await page.getByRole('button', { name: 'Cancel' }).click()
 })

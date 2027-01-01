@@ -13,7 +13,7 @@ from starlette.testclient import TestClient
 from redock.app import build_app
 from redock.config import Config
 from redock.core import Redock
-from redock.engine.contract import DeviceLibrary, EngineError
+from redock.engine.contract import DeviceLibrary, EngineError, OutcomeStatus
 from redock.engine.fake import FakeGateway, sample_library
 from redock.library.audio import read_audio
 from redock.sample.library import write_library
@@ -218,7 +218,7 @@ def test_claudes_token_opens_nothing_else(rig: Rig) -> None:
         for method in methods:
             url = path.replace("{track_id}", "1").replace("{job_id}", "1")
             url = url.replace("{size}", "small").replace("{batch_id}", "1")
-            url = url.replace("{image_id}", "a")
+            url = url.replace("{image_id}", "a").replace("{backup_id}", "a")
             assert rig.client.request(method, url, headers=headers).status_code == 401, url
             checked += 1
     assert checked >= 25
@@ -374,3 +374,67 @@ def test_eject(empty: Rig) -> None:
     empty.redock.ipod.look()
     assert empty.send("POST", "/device/eject").status_code == 204
     assert not empty.get("/status")["ipod"]["connected"]
+
+
+def test_backup_and_restore(empty: Rig, tmp_path: Path) -> None:
+    def refused(method: str, path: str, body: object = None) -> str:
+        response = empty.send(method, path, body)
+        assert response.status_code in (409, 422), response.text
+        return str(response.json()["detail"])
+
+    assert empty.get("/backups")["folder"] is None
+    assert "Choose a folder" in refused("POST", "/backups")
+    empty.send("PUT", "/library", {"path": str(empty.music)})
+    empty.settle()
+    inside = {"path": str(empty.music)}
+    assert "inside your music library" in refused("PUT", "/backups/folder", inside)
+    assert "doesn't exist" in refused("PUT", "/backups/folder", {"path": "Z:\\no"})
+    folder = tmp_path / "backups"
+    folder.mkdir()
+    assert empty.send("PUT", "/backups/folder", {"path": str(folder)}).status_code == 204
+
+    empty.send("POST", "/backups")
+    empty.settle()
+    assert "Connect your iPod" in empty.get("/backups")["last_result"]["message"]
+
+    empty.gateway.connect(empty.device)
+    empty.redock.ipod.look()
+    before = empty.gateway.load(empty.device.device.device_id)
+    empty.send("POST", "/backups")
+    empty.settle()
+    shown = empty.get("/backups")
+    assert shown["last_result"]["status"] == "done", shown
+    assert shown["backups"][0]["this_ipod"] and shown["backups"][0]["songs"] == 12
+
+    empty.gateway.change_outside(replace(before, tracks=before.tracks[:3]))
+    empty.redock.ipod.look()
+    assert empty.get("/status")["ipod"]["songs"] == 3
+    backup = shown["backups"][0]["id"]
+    assert empty.send("POST", f"/backups/{backup}/restore").status_code == 202
+    empty.settle()
+    assert empty.get("/backups")["last_result"]["status"] == "done"
+    assert empty.get("/status")["ipod"]["songs"] == 12
+
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_an_interrupted_restore_leaves_a_choice(empty: Rig, tmp_path: Path, keep: bool) -> None:
+    folder = tmp_path / "backups"
+    folder.mkdir()
+    empty.send("PUT", "/backups/folder", {"path": str(folder)})
+    empty.gateway.connect(empty.device)
+    empty.redock.ipod.look()
+    empty.send("POST", "/backups")
+    empty.settle()
+    fewer = replace(empty.device, tracks=empty.device.tracks[:3])
+    empty.gateway.change_outside(fewer)
+    empty.redock.ipod.look()
+    empty.gateway.next_write = OutcomeStatus.NEEDS_RECOVERY
+    backup = empty.get("/backups")["backups"][0]["id"]
+    empty.send("POST", f"/backups/{backup}/restore")
+    empty.settle()
+    status = empty.get("/status")["ipod"]
+    assert status["interrupted"] and "interrupted" in status["problem"]
+    answer = empty.send("POST", "/device/recover", {"keep_current": keep})
+    assert answer.status_code == 204, answer.text
+    status = empty.get("/status")["ipod"]
+    assert not status["interrupted"] and status["songs"] == (12 if keep else 3)
