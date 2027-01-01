@@ -446,6 +446,8 @@ export interface components {
             rating: number;
             /** Has Artwork */
             has_artwork: boolean;
+            /** Cover */
+            cover: string;
             /** Path */
             path: string;
             /** Problem */
