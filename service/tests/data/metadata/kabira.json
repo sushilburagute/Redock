@@ -1,0 +1,366 @@
+{
+ "count": 2,
+ "offset": 0,
+ "recordings": [
+  {
+   "id": "fb43bc8c-99d0-42cd-b1d8-9293ec7bd377",
+   "score": 100,
+   "title": "Kabira",
+   "length": 225546,
+   "artist-credit": [
+    {
+     "name": "Rekha Bhardwaj",
+     "artist": {
+      "id": "44032aa6-cffc-41b8-b898-1ec0e1ba8a27",
+      "name": "Rekha Bhardwaj",
+      "aliases": [
+       {
+        "name": "Rekha Bharadwaj",
+        "type": null
+       }
+      ]
+     },
+     "joinphrase": " & "
+    },
+    {
+     "name": "Tochi Raina",
+     "artist": {
+      "id": "64e61fc0-1aac-48f5-bd9c-ef5192f56515",
+      "name": "Tochi Raina",
+      "aliases": [
+       {
+        "name": "Tochi",
+        "type": null
+       }
+      ]
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "59f541fd-2d4a-44a3-bb10-f856fc2be8c9",
+     "count": 1,
+     "title": "Yeh Jawaani Hai Deewani",
+     "status": "Official",
+     "artist-credit": [
+      {
+       "name": "Pritam",
+       "artist": {
+        "id": "52db98c1-0cc9-4aab-9f2d-ea8d359234f3",
+        "name": "Pritam"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "e7fd502e-85ca-4b14-b250-b2734192db5b",
+      "title": "Yeh Jawaani Hai Deewani",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 9,
+       "track-offset": 3,
+       "track": [
+        {
+         "number": "4",
+         "title": "Kabira",
+         "length": 225546
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "337be58d-cf4a-4909-a156-a44032e9dc05",
+     "count": 1,
+     "title": "Yeh Jawaani Hai Deewani",
+     "status": "Official",
+     "date": "2013-04-29",
+     "artist-credit": [
+      {
+       "name": "Pritam",
+       "artist": {
+        "id": "52db98c1-0cc9-4aab-9f2d-ea8d359234f3",
+        "name": "Pritam"
+       },
+       "joinphrase": " & "
+      },
+      {
+       "name": "Amitabh Bhattacharya",
+       "artist": {
+        "id": "2b3ac722-4fe2-4d08-b582-b86f610ae55b",
+        "name": "Amitabh Bhattacharya"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "e7fd502e-85ca-4b14-b250-b2734192db5b",
+      "title": "Yeh Jawaani Hai Deewani",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "CD",
+       "track-count": 9,
+       "track-offset": 3,
+       "track": [
+        {
+         "number": "4",
+         "title": "Kabira",
+         "length": 225546
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "981f748b-0fc6-4fab-9f8b-b67765aa0c08",
+     "count": 1,
+     "title": "Yeh Jawaani Hai Deewani",
+     "status": "Official",
+     "date": "2013-04-29",
+     "artist-credit": [
+      {
+       "name": "Pritam",
+       "artist": {
+        "id": "52db98c1-0cc9-4aab-9f2d-ea8d359234f3",
+        "name": "Pritam"
+       },
+       "joinphrase": " & "
+      },
+      {
+       "name": "Amitabh Bhattacharya",
+       "artist": {
+        "id": "2b3ac722-4fe2-4d08-b582-b86f610ae55b",
+        "name": "Amitabh Bhattacharya"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "e7fd502e-85ca-4b14-b250-b2734192db5b",
+      "title": "Yeh Jawaani Hai Deewani",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 9,
+       "track-offset": 3,
+       "track": [
+        {
+         "number": "4",
+         "title": "Kabira",
+         "length": 225546
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c0bf2c82-40a0-4972-9ee5-b3eaa5a2b76e",
+   "score": 45,
+   "title": "Kabira (encore)",
+   "length": 272000,
+   "artist-credit": [
+    {
+     "name": "Harshdeep",
+     "artist": {
+      "id": "cbc2c6a3-11dc-424a-994b-4edd572ef43c",
+      "name": "Harshdeep Kaur",
+      "aliases": [
+       {
+        "name": "Sufi Ki Sultana",
+        "type": null
+       }
+      ]
+     },
+     "joinphrase": " & "
+    },
+    {
+     "name": "Arijit Singh",
+     "artist": {
+      "id": "ed3f4831-e3e0-4dc0-9381-f5649e9df221",
+      "name": "Arijit Singh",
+      "aliases": [
+       {
+        "name": "Arjit Singh",
+        "type": "Search hint"
+       }
+      ]
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "59f541fd-2d4a-44a3-bb10-f856fc2be8c9",
+     "count": 1,
+     "title": "Yeh Jawaani Hai Deewani",
+     "status": "Official",
+     "artist-credit": [
+      {
+       "name": "Pritam",
+       "artist": {
+        "id": "52db98c1-0cc9-4aab-9f2d-ea8d359234f3",
+        "name": "Pritam"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "e7fd502e-85ca-4b14-b250-b2734192db5b",
+      "title": "Yeh Jawaani Hai Deewani",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 9,
+       "track-offset": 7,
+       "track": [
+        {
+         "number": "8",
+         "title": "Kabira (encore)",
+         "length": 272133
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "3e063d04-3ce6-42f3-af59-2725af2d4c9d",
+     "count": 1,
+     "title": "Arijit’s Aura",
+     "status": "Official",
+     "date": "2024-11-05",
+     "artist-credit": [
+      {
+       "name": "Arijit Singh",
+       "artist": {
+        "id": "ed3f4831-e3e0-4dc0-9381-f5649e9df221",
+        "name": "Arijit Singh"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "a4bd61ea-eadb-4f68-b552-482490462b2a",
+      "title": "Arijit’s Aura",
+      "secondary-types": [
+       "Compilation"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 50,
+       "track-offset": 49,
+       "track": [
+        {
+         "number": "50",
+         "title": "Kabira (Encore) [From “Yeh Jawaani Hai Deewani”]",
+         "length": 270438
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "52ce59d7-9d12-405a-acbb-1e50970b81bb",
+     "count": 1,
+     "title": "Tum Hi Ho",
+     "status": "Official",
+     "date": "2014-01-17",
+     "artist-credit": [
+      {
+       "name": "Arijit Singh",
+       "artist": {
+        "id": "ed3f4831-e3e0-4dc0-9381-f5649e9df221",
+        "name": "Arijit Singh"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "f937fcee-17e0-4bb7-b084-633c9a308fb9",
+      "title": "Tum Hi Ho",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 14,
+       "track-offset": 11,
+       "track": [
+        {
+         "number": "12",
+         "title": "Kabira Encore",
+         "length": 270438
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "270558d3-0497-4c8a-a3c8-30f5836de6c6",
+     "count": 1,
+     "title": "Best Of Arijit Singh",
+     "status": "Official",
+     "date": "2013",
+     "artist-credit": [
+      {
+       "name": "Arijit Singh",
+       "artist": {
+        "id": "ed3f4831-e3e0-4dc0-9381-f5649e9df221",
+        "name": "Arijit Singh"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "f59b9726-d466-4ab7-9d0f-8bc198105788",
+      "title": "Best Of Arijit Singh",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 12,
+       "track-offset": 9,
+       "track": [
+        {
+         "number": "10",
+         "title": "Kabira (Encore version)",
+         "length": 270000
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

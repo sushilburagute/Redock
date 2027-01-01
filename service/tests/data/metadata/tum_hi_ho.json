@@ -1,0 +1,316 @@
+{
+ "count": 2,
+ "offset": 0,
+ "recordings": [
+  {
+   "id": "bfc4e608-b1b9-4ff9-b2c8-076a8bf58f6c",
+   "score": 100,
+   "title": "Tum Hi Ho (Remix)",
+   "length": 237075,
+   "artist-credit": [
+    {
+     "name": "Arijit Singh",
+     "artist": {
+      "id": "ed3f4831-e3e0-4dc0-9381-f5649e9df221",
+      "name": "Arijit Singh",
+      "aliases": [
+       {
+        "name": "Arjit Singh",
+        "type": "Search hint"
+       }
+      ]
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "1df4e99d-f24c-48e1-97c7-fca1dfcbc0d5",
+     "count": 1,
+     "title": "Aashiqui 2",
+     "status": "Official",
+     "date": "2013-04-06",
+     "artist-credit": [
+      {
+       "name": "Mithoon",
+       "artist": {
+        "id": "7f74ac10-e2f0-480a-be9b-82264d2078a9",
+        "name": "Mithoon"
+       },
+       "joinphrase": ", "
+      },
+      {
+       "name": "Ankit Tiwari",
+       "artist": {
+        "id": "8e94cd02-5047-4885-82fa-7f2b8bb2195f",
+        "name": "Ankit Tiwari"
+       },
+       "joinphrase": " & "
+      },
+      {
+       "name": "Jeet Gannguli",
+       "artist": {
+        "id": "6397f3be-faee-42e2-a943-4e1c42a4678a",
+        "name": "Jeet Gannguli"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "b78e86bc-401e-4e8d-8627-2a18c72ee5f3",
+      "title": "Aashiqui 2",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 12,
+       "track-offset": 11,
+       "track": [
+        {
+         "number": "12",
+         "title": "Tum Hi Ho (Remix)",
+         "length": 237337
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ecbebd00-0bcb-4d6a-978a-ed503e43c7ad",
+     "count": 1,
+     "title": "Aashiqui 2",
+     "status": "Official",
+     "date": "2013-04-03",
+     "artist-credit": [
+      {
+       "name": "Mithoon",
+       "artist": {
+        "id": "7f74ac10-e2f0-480a-be9b-82264d2078a9",
+        "name": "Mithoon"
+       },
+       "joinphrase": ", "
+      },
+      {
+       "name": "Ankit Tiwari",
+       "artist": {
+        "id": "8e94cd02-5047-4885-82fa-7f2b8bb2195f",
+        "name": "Ankit Tiwari"
+       },
+       "joinphrase": " & "
+      },
+      {
+       "name": "Jeet Gannguli",
+       "artist": {
+        "id": "6397f3be-faee-42e2-a943-4e1c42a4678a",
+        "name": "Jeet Gannguli"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "b78e86bc-401e-4e8d-8627-2a18c72ee5f3",
+      "title": "Aashiqui 2",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 11,
+       "track-offset": 10,
+       "track": [
+        {
+         "number": "11",
+         "title": "Tum Hi Ho (Remix)",
+         "length": 237075
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3e5bc764-dfa4-454d-a2a9-0ee84ae35db2",
+   "score": 81,
+   "title": "Tum Hi Ho",
+   "length": 262000,
+   "artist-credit": [
+    {
+     "name": "Arijit Singh",
+     "artist": {
+      "id": "ed3f4831-e3e0-4dc0-9381-f5649e9df221",
+      "name": "Arijit Singh",
+      "aliases": [
+       {
+        "name": "Arjit Singh",
+        "type": "Search hint"
+       }
+      ]
+     }
+    }
+   ],
+   "releases": [
+    {
+     "id": "e6e4fba1-ad29-4df2-87c7-042268c87f39",
+     "count": 1,
+     "title": "World Music Day",
+     "status": "Official",
+     "date": "2025-06-20",
+     "artist-credit": [
+      {
+       "name": "Various Artists",
+       "artist": {
+        "id": "89ad4ac3-39f7-470e-963a-56509c546377",
+        "name": "Various Artists"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "d4cb0cac-3540-497d-b996-a2a97ee2f8f6",
+      "title": "World Music Day",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 101,
+       "track-offset": 88,
+       "track": [
+        {
+         "number": "89",
+         "title": "Tum Hi Ho (From \"Aashiqui 2\")",
+         "length": 261974
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "0437e2d3-9a31-4a73-bfbd-bea6eb8d979d",
+     "count": 2,
+     "title": "Soulful Voice, Arijit Singh, Vol. 4",
+     "status": "Official",
+     "date": "2018",
+     "artist-credit": [
+      {
+       "name": "Arijit Singh",
+       "artist": {
+        "id": "ed3f4831-e3e0-4dc0-9381-f5649e9df221",
+        "name": "Arijit Singh"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "b1ec3b56-219b-4a17-82f6-af169386e418",
+      "title": "Soulful Voice, Arijit Singh, Vol. 4",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Compilation"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "CD",
+       "track-count": 14,
+       "track-offset": 12,
+       "track": [
+        {
+         "number": "13",
+         "title": "Tum hi ho",
+         "length": 263986
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "3e063d04-3ce6-42f3-af59-2725af2d4c9d",
+     "count": 1,
+     "title": "Arijit’s Aura",
+     "status": "Official",
+     "date": "2024-11-05",
+     "artist-credit": [
+      {
+       "name": "Arijit Singh",
+       "artist": {
+        "id": "ed3f4831-e3e0-4dc0-9381-f5649e9df221",
+        "name": "Arijit Singh"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "a4bd61ea-eadb-4f68-b552-482490462b2a",
+      "title": "Arijit’s Aura",
+      "secondary-types": [
+       "Compilation"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 50,
+       "track-offset": 3,
+       "track": [
+        {
+         "number": "4",
+         "title": "Tum Hi Ho (From “Aashiqui 2”)",
+         "length": 261974
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bc6b621a-05fb-4c2b-acc6-3e5793c733bd",
+     "count": 1,
+     "title": "Aashiqui 2",
+     "status": "Bootleg",
+     "artist-credit": [
+      {
+       "name": "Various Artists",
+       "artist": {
+        "id": "89ad4ac3-39f7-470e-963a-56509c546377",
+        "name": "Various Artists"
+       }
+      }
+     ],
+     "release-group": {
+      "id": "b78e86bc-401e-4e8d-8627-2a18c72ee5f3",
+      "title": "Aashiqui 2",
+      "primary-type": "Album",
+      "secondary-types": [
+       "Soundtrack"
+      ]
+     },
+     "media": [
+      {
+       "position": 1,
+       "format": "Digital Media",
+       "track-count": 11,
+       "track-offset": 0,
+       "track": [
+        {
+         "number": "1",
+         "title": "Tum Hi Ho",
+         "length": 262035
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
