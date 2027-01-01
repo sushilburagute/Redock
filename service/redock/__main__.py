@@ -11,12 +11,16 @@ import json
 import os
 import socket
 import sys
+import tempfile
 import threading
+from pathlib import Path
 
 import uvicorn
 
 from redock.app import build_app
 from redock.config import DEFAULT_PORT, Config, default_data_dir
+from redock.core import Redock
+from redock.matching.fingerprint import find_fpcalc
 from redock.platform.instance import AlreadyRunningError, InstanceLock
 
 EXIT_ALREADY_RUNNING = 3
@@ -44,6 +48,27 @@ def _first_line() -> str:
     return line.decode("ascii").strip()
 
 
+def _real(config: Config) -> Redock:
+    from redock.engine.gateway import IOpenPodGateway
+
+    gateway = IOpenPodGateway.create(data_dir=config.data_dir / "engine")
+    return Redock(config, gateway, fpcalc=find_fpcalc())
+
+
+def _sample(config: Config, songs: int) -> Redock:
+    """A made-up iPod and music folder. Never looks at a real one."""
+    from redock.engine.fake import FakeGateway, sample_library
+    from redock.sample.library import write_library
+
+    device = sample_library(songs)
+    folder = config.data_dir / f"music-{songs}"
+    if not folder.exists():
+        write_library(folder, device)
+    redock = Redock(config, FakeGateway(device))
+    redock.library.choose(folder)
+    return redock
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="redock-service")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -52,8 +77,17 @@ def main() -> int:
         action="store_true",
         help="allow the Vite dev server, and take the token from REDOCK_DEV_TOKEN",
     )
+    parser.add_argument(
+        "--sample",
+        type=int,
+        metavar="SONGS",
+        help="use a made-up iPod and music folder instead of the real ones",
+    )
     options = parser.parse_args()
-    config = Config(data_dir=default_data_dir(), port=options.port, dev=options.dev)
+    data_dir = default_data_dir()
+    if options.sample and "REDOCK_DATA_DIR" not in os.environ:
+        data_dir = Path(tempfile.gettempdir()) / "redock-sample"
+    config = Config(data_dir=data_dir, port=options.port, dev=options.dev)
 
     dev_token = os.environ.get("REDOCK_DEV_TOKEN", "") if options.dev else ""
     token = dev_token or _first_line()
@@ -77,8 +111,9 @@ def main() -> int:
         _say(event="failed", reason="port_in_use", port=config.port)
         return EXIT_PORT_IN_USE
 
+    redock = _sample(config, options.sample) if options.sample else _real(config)
     server = uvicorn.Server(
-        uvicorn.Config(build_app(config, token), log_level="warning", access_log=False)
+        uvicorn.Config(build_app(redock, token), log_level="warning", access_log=False)
     )
     if not dev_token:
         threading.Thread(target=_stop_when_parent_goes, args=(server,), daemon=True).start()

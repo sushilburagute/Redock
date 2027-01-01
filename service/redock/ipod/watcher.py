@@ -1,0 +1,187 @@
+"""Notices the iPod coming and going, and keeps the last copy of its library.
+
+Reading only. Looking for an iPod means asking every drive what it is, so that happens
+when the list of drives changes, not on a timer.
+"""
+
+import logging
+import threading
+import time
+from pathlib import Path
+
+from redock.db.database import Database
+from redock.engine.contract import DeviceInfo, DeviceLibrary, EngineError, EngineGateway
+from redock.matching.linking import Song, link
+from redock.platform.drives import Drives
+
+log = logging.getLogger(__name__)
+
+CHECK_SECONDS = 2.0
+SETTLE_ATTEMPTS = 3
+"""Windows lists a drive a moment before it can be read."""
+
+
+class IPodWatcher:
+    def __init__(self, database: Database, gateway: EngineGateway, drives: Drives) -> None:
+        self._db = database
+        self._gateway = gateway
+        self._drives = drives
+        self._lock = threading.Lock()
+        self._work = threading.Lock()
+        self._stop = threading.Event()
+        self._device: DeviceInfo | None = None
+        self._reading = False
+        self._problem: str | None = None
+        self._thread: threading.Thread | None = None
+
+    @property
+    def device(self) -> DeviceInfo | None:
+        with self._lock:
+            return self._device
+
+    @property
+    def reading(self) -> bool:
+        with self._lock:
+            return self._reading
+
+    @property
+    def problem(self) -> str | None:
+        with self._lock:
+            return self._problem
+
+    def start(self) -> None:
+        self._thread = threading.Thread(target=self._watch, name="ipod", daemon=True)
+        self._thread.start()
+
+    def close(self) -> None:
+        self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=30)
+        self._gateway.close()
+
+    def look(self) -> bool:
+        """Find and read the iPod now. True if one was read."""
+        with self._work:
+            self._set(reading=True, problem=None)
+            try:
+                found = self._gateway.discover()
+                device = next((d for d in found if d.supported), found[0] if found else None)
+                self._set(device=device, problem=device.problem if device else None)
+                if device is None or device.problem:
+                    return False
+                self._save(self._gateway.load(device.device_id))
+                self.relink()
+                return True
+            except EngineError as error:
+                self._set(problem=str(error))
+            except Exception:
+                log.exception("Reading the iPod stopped unexpectedly")
+                self._set(
+                    problem="Redock couldn't read the iPod. Unplug it and connect it again."
+                )
+            finally:
+                self._set(reading=False)
+            return False
+
+    def relink(self) -> None:
+        """Pair songs again, after a scan or a new read."""
+        with self._db.write() as db:
+            for device in db.execute("SELECT id FROM device").fetchall():
+                pairs = link(
+                    (
+                        Song(
+                            r["track_id"],
+                            r["title"],
+                            r["artist"],
+                            r["album"],
+                            r["duration_ms"],
+                            r["size"],
+                        )
+                        for r in db.execute(
+                            "SELECT * FROM device_track WHERE device_id = ? AND kind = 'music'",
+                            (device["id"],),
+                        )
+                    ),
+                    (
+                        Song(
+                            r["id"],
+                            r["title"],
+                            r["artist"],
+                            r["album"],
+                            r["duration_ms"],
+                            r["size"],
+                        )
+                        for r in db.execute(
+                            "SELECT id, title, artist, album, duration_ms, size FROM track "
+                            "WHERE missing_since IS NULL AND supported"
+                        )
+                    ),
+                )
+                db.execute("DELETE FROM track_link WHERE device_id = ?", (device["id"],))
+                db.executemany(
+                    "INSERT INTO track_link (device_id, device_track_id, track_id, method) "
+                    "VALUES (?, ?, ?, 'tags')",
+                    [(device["id"], on_ipod, master) for on_ipod, master in pairs.items()],
+                )
+
+    def _save(self, library: DeviceLibrary) -> None:
+        d = library.device
+        with self._db.write() as db:
+            db.execute("DELETE FROM device WHERE id = ?", (d.device_id,))
+            db.execute(
+                "INSERT INTO device VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    d.device_id,
+                    d.name,
+                    d.model_number,
+                    d.generation,
+                    d.firmware,
+                    library.fingerprint,
+                    int(time.time()),
+                ),
+            )
+            db.executemany(
+                f"INSERT INTO device_track VALUES ({', '.join('?' * 21)})",
+                [
+                    (
+                        d.device_id,
+                        t.track_id,
+                        t.title,
+                        t.artist,
+                        t.album,
+                        t.album_artist,
+                        t.composer,
+                        t.genre,
+                        t.year,
+                        t.track_number,
+                        t.disc_number,
+                        t.compilation,
+                        t.duration_ms,
+                        t.bitrate_kbps,
+                        t.size_bytes,
+                        t.play_count,
+                        t.pending_plays,
+                        t.rating,
+                        t.kind.value,
+                        t.has_artwork,
+                        t.location,
+                    )
+                    for t in library.tracks
+                ],
+            )
+
+    def _watch(self) -> None:
+        seen: list[Path] | None = None
+        attempts = 0
+        while not self._stop.is_set():
+            drives = self._drives.roots()
+            if drives != seen:
+                seen, attempts = drives, SETTLE_ATTEMPTS
+            if attempts:
+                attempts = 0 if self.look() else attempts - 1
+            self._stop.wait(CHECK_SECONDS)
+
+    def _set(self, **changes: object) -> None:
+        with self._lock:
+            for name, value in changes.items():
+                setattr(self, f"_{name}", value)

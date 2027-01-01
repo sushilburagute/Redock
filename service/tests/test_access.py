@@ -5,12 +5,12 @@ from starlette.routing import Route
 from starlette.testclient import TestClient
 
 from redock.config import Config
-from redock.security import AccessGuard, LinkSigner
+from redock.security import AccessGuard, MediaKey
 
 INTERFACE = "interface-token-for-tests"
 CLAUDE = "claude-token-for-tests"
 CONFIG = Config(port=47600)
-signer = LinkSigner()
+media_key = MediaKey()
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def client() -> TestClient:
     inner = Starlette(
         routes=[
             Route("/api/v1/thing", ok, methods=["GET", "POST"]),
-            Route("/api/v1/other", ok),
+            Route("/api/v1/media/1/audio", ok, methods=["GET", "POST"]),
             Route("/mcp", ok, methods=["GET", "POST"]),
         ]
     )
@@ -30,7 +30,7 @@ def client() -> TestClient:
         config=CONFIG,
         interface_token=INTERFACE,
         claude_token=lambda: CLAUDE,
-        signer=signer,
+        media_key=media_key,
     )
     return TestClient(guard, base_url="http://127.0.0.1:47600")
 
@@ -54,7 +54,7 @@ def test_an_unset_claude_token_matches_nothing() -> None:
         config=CONFIG,
         interface_token=INTERFACE,
         claude_token=lambda: "",
-        signer=signer,
+        media_key=media_key,
     )
     client = TestClient(guard, base_url="http://127.0.0.1:47600")
     assert client.get("/mcp", headers={"Authorization": "Bearer "}).status_code == 401
@@ -77,11 +77,13 @@ def test_other_origins_are_refused(client: TestClient) -> None:
         assert response.status_code == expected, origin
 
 
-def test_signed_links_open_one_address_for_reading(client: TestClient) -> None:
-    link = signer.sign("/api/v1/thing")
-    assert client.get(link).status_code == 200
-    assert client.post(link).status_code == 401
-    assert client.get(link.replace("thing", "other")).status_code == 401
-    assert client.get(link[:-1] + ("0" if link[-1] != "0" else "1")).status_code == 401
-    assert client.get("/api/v1/thing?expires=1&signature=x").status_code == 401
-    assert client.get("/api/v1/thing?expires=²&signature=x").status_code == 401
+def test_the_media_key_only_reads_covers_and_songs(client: TestClient) -> None:
+    query = media_key.query()
+    assert client.get(f"/api/v1/media/1/audio?{query}").status_code == 200
+    assert client.post(f"/api/v1/media/1/audio?{query}").status_code == 401
+    assert client.get(f"/api/v1/thing?{query}").status_code == 401
+    assert client.get(f"/mcp?{query}").status_code == 401
+    other = MediaKey().query()
+    assert client.get(f"/api/v1/media/1/audio?{other}").status_code == 401
+    for bad in ("expires=1&signature=x", "expires=²&signature=x", ""):
+        assert client.get(f"/api/v1/media/1/audio?{bad}").status_code == 401

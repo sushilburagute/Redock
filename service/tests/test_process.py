@@ -23,7 +23,7 @@ def port() -> int:
 
 def start(port: int, data_dir: Path) -> subprocess.Popen[str]:
     process = subprocess.Popen(
-        [sys.executable, "-m", "redock", "--port", str(port)],
+        [sys.executable, "-m", "redock", "--port", str(port), "--sample", "5"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
