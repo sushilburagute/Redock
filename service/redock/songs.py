@@ -26,6 +26,11 @@ ProblemKind = Literal[
     "artist_spelling",
     "spacing",
 ]
+SHARED_TITLES = frozenset(
+    "greatest hits|the greatest hits|best of|the best of|the very best of|hits|singles|single|"
+    "live|unplugged|mtv unplugged|acoustic|demos|covers|remixes|collection|the collection|"
+    "essentials|unknown album|unknown".split("|")
+)
 COMPARED_FIELDS = (
     "title",
     "artist",
@@ -62,6 +67,8 @@ class Song(BaseModel):
     plays: int
     rating: int
     has_artwork: bool
+    cover: str
+    """The same for every song with the same picture. Empty for songs only on the iPod."""
     path: str
     problem: str | None
     missing: list[TagField]
@@ -102,7 +109,8 @@ _LIBRARY = """
         t.track_number, t.disc_number, t.compilation, t.duration_ms, t.bitrate_kbps, t.size,
         t.format, 'music' AS kind,
         coalesce(d.plays, 0) AS plays, coalesce(d.rating, 0) AS rating,
-        t.artwork_hash <> '' AS has_artwork, t.path, t.problem, t.supported
+        t.artwork_hash <> '' AS has_artwork, t.artwork_hash AS cover,
+        t.path, t.problem, t.supported
     FROM track t
     LEFT JOIN track_link l ON l.track_id = t.id AND l.device_id = :device
     LEFT JOIN device_track d ON d.device_id = l.device_id AND d.track_id = l.device_track_id
@@ -112,7 +120,7 @@ _IPOD_ONLY = """
     SELECT 'i' || d.track_id AS id, 0 AS in_library, 1 AS on_ipod,
         d.title, d.artist, d.album, d.album_artist, d.composer, d.genre, d.year,
         d.track_number, d.disc_number, d.compilation, d.duration_ms, d.bitrate_kbps, d.size,
-        '' AS format, d.kind, d.plays, d.rating, d.has_artwork, d.location AS path,
+        '' AS format, d.kind, d.plays, d.rating, d.has_artwork, '' AS cover, d.location AS path,
         NULL AS problem, 1 AS supported
     FROM device_track d
     LEFT JOIN track_link l ON l.device_id = d.device_id AND l.device_track_id = d.track_id
@@ -230,15 +238,13 @@ def tag_problems(songs: Sequence[Song]) -> list[TagProblem]:
                 TagProblem(kind=kind, subject="", values=[], song_ids=missing[name])
             )
 
-    # One album title in one folder with several album artists shows as several albums.
-    albums: dict[tuple[str, str], list[Song]] = defaultdict(list)
+    # One album title with several album artists shows on the iPod as several albums.
+    albums: dict[str, list[Song]] = defaultdict(list)
     for song in library:
         if song.album:
-            albums[(song.path.rpartition("/")[0], fold(song.album))].append(song)
+            albums[fold(song.album)].append(song)
     for group in albums.values():
         names = _most_used(song.album_artist or song.artist for song in group)
-        # "Greatest Hits" by two bands, or a folder of "Singles", isn't one album. The
-        # songs of a real one share guests, a compilation mark or a run of track numbers.
         if len(names) > 1 and _is_one_album(group):
             problems.append(
                 TagProblem(
@@ -279,10 +285,17 @@ def tag_problems(songs: Sequence[Song]) -> list[TagProblem]:
 
 
 def _is_one_album(songs: Sequence[Song]) -> bool:
-    if any(song.compilation for song in songs):
+    """Whether songs with one album title really belong together.
+
+    Nearly always. The exceptions are titles that many artists use, which only count when
+    two of the artists share a cover.
+    """
+    if fold(songs[0].album) not in SHARED_TITLES:
         return True
-    numbers = [(song.disc_number, song.track_number) for song in songs if song.track_number]
-    return len(numbers) == len(songs) == len(set(numbers))
+    artists_by_cover: dict[str, set[str]] = defaultdict(set)
+    for song in songs:
+        artists_by_cover[song.cover].add(song.album_artist or song.artist)
+    return any(cover and len(names) > 1 for cover, names in artists_by_cover.items())
 
 
 def _most_used(names: Iterable[str]) -> list[str]:
