@@ -383,7 +383,8 @@ export interface paths {
         get: operations["get_batch"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Batch */
+        delete: operations["delete_batch"];
         options?: never;
         head?: never;
         patch?: never;
@@ -434,6 +435,26 @@ export interface paths {
         put?: never;
         /** Propose Copies */
         post: operations["propose_copies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/removals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose Removals
+         * @description Take songs out of the library and off the iPod. They go to Redock's trash.
+         */
+        post: operations["propose_removals"];
         delete?: never;
         options?: never;
         head?: never;
@@ -656,6 +677,27 @@ export interface paths {
         put?: never;
         /** Restore Backup */
         post: operations["restore_backup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Log */
+        get: operations["get_log"];
+        put?: never;
+        /**
+         * Note Problem
+         * @description Something that went wrong in the interface itself.
+         */
+        post: operations["note_problem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1058,6 +1100,8 @@ export interface components {
             removals: number;
             /** Contents */
             contents: components["schemas"]["ItemInfo"][];
+            /** Spare Bytes */
+            spare_bytes: number;
             /** Overlaps */
             overlaps: number[];
         };
@@ -1354,6 +1398,10 @@ export interface components {
             total: number;
             /** Message */
             message: string;
+            /** Detail */
+            detail: string;
+            /** Since */
+            since: number;
         };
         /** LibraryChoice */
         LibraryChoice: {
@@ -1388,6 +1436,15 @@ export interface components {
             plays: number;
             /** Duration Ms */
             duration_ms: number;
+        };
+        /** Log */
+        Log: {
+            /** Text */
+            text: string;
+            /** Details */
+            details: string;
+            /** Folder */
+            folder: string;
         };
         /** LookupRequest */
         LookupRequest: {
@@ -1545,6 +1602,11 @@ export interface components {
             artist: string;
             /** From Spotify */
             from_spotify: boolean;
+        };
+        /** Problem */
+        Problem: {
+            /** Message */
+            message: string;
         };
         /** Recovery */
         Recovery: {
@@ -2562,6 +2624,35 @@ export interface operations {
             };
         };
     };
+    delete_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     propose_edits: {
         parameters: {
             query?: never;
@@ -2616,6 +2707,39 @@ export interface operations {
         };
     };
     propose_copies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SongChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_removals: {
         parameters: {
             query?: never;
             header?: never;
@@ -3024,6 +3148,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobInfo"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_log: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Log"];
+                };
+            };
+        };
+    };
+    note_problem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Problem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

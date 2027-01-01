@@ -6,10 +6,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import fields
 from typing import Any
 
+from redock.batches.convert import converted_size, why_convert
 from redock.batches.images import Images
 from redock.batches.store import Batch, BatchStore, Item, Source
 from redock.db.database import Database
 from redock.engine.contract import TagChanges
+from redock.library.scan import Library
 from redock.playlists.store import Content, Entry, PlaylistStore, same_content
 from redock.songs import COMPARED_FIELDS, Songs
 
@@ -27,7 +29,9 @@ class Proposals:
         store: BatchStore,
         images: Images,
         playlists: PlaylistStore,
+        library: Library,
     ) -> None:
+        self._library = library
         self._playlists = playlists
         self._db = database
         self._songs = songs
@@ -72,7 +76,7 @@ class Proposals:
         items = [
             self._add(rows[int(song_id[1:])])
             for song_id in found.only_in_library
-            if _fits_ipod(rows[int(song_id[1:])])
+            if _playable(rows[int(song_id[1:])])
         ]
         links = self._links(device)
         for difference in found.different:
@@ -154,19 +158,7 @@ class Proposals:
                 swaps[track_id] = kept
                 row = rows[track_id]
                 items.append(
-                    Item(
-                        kind="trash_song",
-                        track_id=track_id,
-                        device_track_id=links.get(track_id),
-                        title=row["title"],
-                        artist=row["artist"],
-                        path=row["path"],
-                        size=row["size"],
-                        mtime_ns=row["mtime_ns"],
-                        after={"kept": rows[kept]["path"]},
-                        library_state="original",
-                        ipod_state="original" if track_id in links else "none",
-                    )
+                    self._trash(row, links.get(track_id), {"kept": rows[kept]["path"]})
                 )
             if kept in links:
                 now = self._device_track(device, links[kept])["rating"]
@@ -196,6 +188,21 @@ class Proposals:
             items.append(
                 self._playlist_item(playlist.id, playlist.content(), playlist.name, songs)
             )
+        return self._save(title, source, items, "Choose at least one song to remove.")
+
+    def remove_songs(self, title: str, source: Source, track_ids: Sequence[int]) -> Batch:
+        """Move library songs to Redock's trash, and off the iPod and out of playlists."""
+        rows, links = self._tracks(), self._links(self._songs.device_id())
+        gone = dict.fromkeys(track_ids)
+        if any(track_id not in rows for track_id in gone):
+            raise ValueError("One of those songs is gone. Scan your library again.")
+        items = [self._trash(rows[track_id], links.get(track_id), {}) for track_id in gone]
+        for playlist in self._playlists.all():
+            songs = [song for song in playlist.songs if song.track_id not in gone]
+            if len(songs) < len(playlist.songs):
+                items.append(
+                    self._playlist_item(playlist.id, playlist.content(), playlist.name, songs)
+                )
         return self._save(title, source, items, "Choose at least one song to remove.")
 
     def playlist(
@@ -234,7 +241,7 @@ class Proposals:
             items[:0] = [
                 self._add(rows[track_id])
                 for track_id in wanted
-                if track_id not in links and track_id in rows and _fits_ipod(rows[track_id])
+                if track_id not in links and track_id in rows and _playable(rows[track_id])
             ]
         return self._save(title, source, items, "")
 
@@ -361,6 +368,10 @@ class Proposals:
         )
 
     def _add(self, row: dict[str, Any]) -> Item:
+        why = "FLAC" if row["format"] == "flac" else ""
+        # Only an M4A has to be looked into. MP3s always play.
+        if row["format"] == "m4a" and (path := self._library.file(row["id"])):
+            why = why_convert(path)
         return Item(
             kind="ipod_add",
             track_id=row["id"],
@@ -369,8 +380,26 @@ class Proposals:
             path=row["path"],
             size=row["size"],
             mtime_ns=row["mtime_ns"],
+            after={"convert": why, "size": converted_size(row["duration_ms"])} if why else {},
             library_state="none",
             ipod_state="original",
+        )
+
+    def _trash(
+        self, row: dict[str, Any], device_track_id: int | None, after: dict[str, Any]
+    ) -> Item:
+        return Item(
+            kind="trash_song",
+            track_id=row["id"],
+            device_track_id=device_track_id,
+            title=row["title"],
+            artist=row["artist"],
+            path=row["path"],
+            size=row["size"],
+            mtime_ns=row["mtime_ns"],
+            after=after,
+            library_state="original",
+            ipod_state="none" if device_track_id is None else "original",
         )
 
     def _remove(self, row: dict[str, Any], *, selected: bool) -> Item:
@@ -438,8 +467,9 @@ class Proposals:
         return {**dict(row), "compilation": bool(row["compilation"])}
 
 
-def _fits_ipod(row: Mapping[str, Any]) -> bool:
-    return bool(row["supported"]) and row["problem"] is None and row["format"] != "flac"
+def _playable(row: Mapping[str, Any]) -> bool:
+    """Whether the iPod can have it, as it is or as an MP3 made from it."""
+    return bool(row["supported"]) and row["problem"] is None
 
 
 def _clean(wanted: Mapping[str, Any]) -> dict[str, Any]:

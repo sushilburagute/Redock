@@ -5,6 +5,7 @@ import shutil
 from pydantic import BaseModel
 
 from redock import __version__
+from redock.batches.service import LAST_SYNCED
 from redock.core import Redock
 from redock.jobs.runner import Job, JobStatus
 from redock.platform.processes import conflicting_apps, itunes_opens_by_itself
@@ -53,6 +54,10 @@ class JobInfo(BaseModel):
     done: int
     total: int
     message: str
+    detail: str
+    """What is being worked on right now, such as a song's title."""
+    since: float
+    """When the current message first appeared, in Unix time."""
 
 
 class ToolStatus(BaseModel):
@@ -87,6 +92,8 @@ def job_info(job: Job) -> JobInfo:
         done=job.done,
         total=job.total,
         message=job.message,
+        detail=job.detail,
+        since=job.since,
     )
 
 
@@ -192,7 +199,8 @@ def _ipod(redock: Redock, device_id: str, songs: int) -> IPodStatus | None:
         capacity_bytes=device.capacity_bytes if device else 0,
         free_bytes=device.free_bytes if device else 0,
         last_read=remembered["last_read"] if remembered else None,
-        last_synced=synced,
+        # Kept on its own as well, since a change can be deleted from the history.
+        last_synced=max(synced or 0, int(redock.db.setting(LAST_SYNCED) or 0)) or None,
         problem=redock.ipod.problem,
         interrupted=redock.ipod.interrupted,
         lost_songs=redock.ipod.lost_songs(),

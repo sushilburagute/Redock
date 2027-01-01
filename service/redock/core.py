@@ -58,6 +58,7 @@ class Redock:
             ipod_changed=self.ipod.changed,
             library_changed=self._after_batch,
             conflicting_apps=conflicting_apps,
+            ipod_free=lambda: self.ipod.device.free_bytes if self.ipod.device else None,
         )
         self.backups = Backups(
             self.db, gateway, self.ipod, self.library, self.jobs, conflicting_apps

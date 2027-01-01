@@ -11,6 +11,7 @@ from typing import Any
 from mutagen import MutagenError
 from mutagen.flac import FLAC
 from mutagen.mp3 import MP3, BitrateMode
+from mutagen.mp4 import MP4
 
 from redock.engine.contract import TagChanges
 from redock.engine.edits import changed_fields
@@ -82,7 +83,8 @@ def _check_unchanged(source: Path, candidate: Candidate) -> None:
 
 def _convert(source: Path, target: Path, candidate: Candidate, ffmpeg: Path) -> PreparedFile:
     before = read_audio(source)
-    info: Any = FLAC(source).info
+    kind = source.suffix.lower()
+    info: Any = (FLAC if kind == ".flac" else MP4)(source).info
     rate = info.sample_rate
     if rate not in (44_100, 48_000):  # MP3 can't go above 48 kHz
         rate = 44_100 if rate % 44_100 == 0 else 48_000
@@ -91,7 +93,7 @@ def _convert(source: Path, target: Path, candidate: Candidate, ffmpeg: Path) -> 
         result = _run(
             ffmpeg,
             # Naming the format stops a disguised playlist from opening other files.
-            *("-n", "-f", "flac", "-i", source, "-map", "0:a:0", "-map", "0:v?"),
+            *("-n", "-f", DEMUXERS[kind], "-i", source, "-map", "0:a:0", "-map", "0:v?"),
             *("-c:v", "copy", "-disposition:v", "attached_pic"),
             *("-c:a", "libmp3lame", "-b:a", "320k", "-compression_level", "0", "-ar", rate),
             *("-map_metadata", "0", "-metadata", "TIDAL_DATA=", "-id3v2_version", "3", made),
@@ -101,7 +103,7 @@ def _convert(source: Path, target: Path, candidate: Candidate, ffmpeg: Path) -> 
         after = read_audio(made)
         if not _near(after.duration_ms, candidate.duration_ms):
             raise IntakeError(DAMAGED)
-        # FFmpeg writes some tags differently. Make the MP3 say what the FLAC said.
+        # FFmpeg writes some tags differently. Make the MP3 say what the original said.
         kept = {
             name: value
             for name in KEPT

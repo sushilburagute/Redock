@@ -11,6 +11,7 @@ from starlette.types import ASGIApp
 from redock import __version__
 from redock.api.routes import router
 from redock.core import Redock
+from redock.logs import RequestLog
 from redock.mcp.tools import build_mcp
 from redock.security import AccessGuard, MediaKey
 
@@ -62,7 +63,7 @@ def build_app(redock: Redock, interface_token: str) -> ASGIApp:
         media_key=media_key,
     )
     return CORSMiddleware(
-        guarded,
+        RequestLog(guarded),
         allow_origins=list(config.origins),
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],

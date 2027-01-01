@@ -823,6 +823,36 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Delete Batch",
+        "operationId": "delete_batch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/batches/edits": {
@@ -885,6 +915,45 @@
       "post": {
         "summary": "Propose Copies",
         "operationId": "propose_copies",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SongChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/removals": {
+      "post": {
+        "summary": "Propose Removals",
+        "description": "Take songs out of the library and off the iPod. They go to Redock's trash.",
+        "operationId": "propose_removals",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1332,6 +1401,54 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logs": {
+      "get": {
+        "summary": "Get Log",
+        "operationId": "get_log",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Log"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Note Problem",
+        "description": "Something that went wrong in the interface itself.",
+        "operationId": "note_problem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Problem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -2033,6 +2150,10 @@
             "type": "array",
             "title": "Contents"
           },
+          "spare_bytes": {
+            "type": "integer",
+            "title": "Spare Bytes"
+          },
           "overlaps": {
             "items": {
               "type": "integer"
@@ -2056,6 +2177,7 @@
           "selected",
           "removals",
           "contents",
+          "spare_bytes",
           "overlaps"
         ],
         "title": "BatchDetail"
@@ -2927,6 +3049,14 @@
           "message": {
             "type": "string",
             "title": "Message"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "since": {
+            "type": "number",
+            "title": "Since"
           }
         },
         "type": "object",
@@ -2936,7 +3066,9 @@
           "status",
           "done",
           "total",
-          "message"
+          "message",
+          "detail",
+          "since"
         ],
         "title": "JobInfo"
       },
@@ -3036,6 +3168,29 @@
           "duration_ms"
         ],
         "title": "ListeningDay"
+      },
+      "Log": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "details": {
+            "type": "string",
+            "title": "Details"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "details",
+          "folder"
+        ],
+        "title": "Log"
       },
       "LookupRequest": {
         "properties": {
@@ -3454,6 +3609,20 @@
           "from_spotify"
         ],
         "title": "PlaylistSong"
+      },
+      "Problem": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "Problem"
       },
       "Recovery": {
         "properties": {

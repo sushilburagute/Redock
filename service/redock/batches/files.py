@@ -11,6 +11,7 @@ import os
 import shutil
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -66,6 +67,14 @@ def swap_in(new: Path, path: Path) -> None:
                     "Another program is using this song. Stop playing it, then try again."
                 ) from None
             time.sleep(0.25)
+
+
+def remove_empty_folders(folder: Path, root: Path) -> None:
+    """Tidy away folders that a song leaving has emptied. Never the library itself."""
+    with suppress(OSError):  # one that isn't empty, or is open somewhere, just stays
+        while folder != root and folder.is_relative_to(root):
+            folder.rmdir()
+            folder = folder.parent
 
 
 class FileChanges:
@@ -197,6 +206,7 @@ class FileChanges:
                     kept.parent.mkdir(parents=True, exist_ok=True)
                     swap_in(path, kept)
                     self._checkpoint("trashed")
+                    remove_empty_folders(path.parent, root)
                 elif self._current(kept) != item.original_sha:
                     raise ItemProblem("This song has been moved or deleted since.")
             elif item.original_sha and self._current(path) != item.original_sha:

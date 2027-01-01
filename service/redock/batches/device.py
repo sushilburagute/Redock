@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from redock.batches.convert import Converter
 from redock.batches.files import FileChanges, ItemProblem, original_cover, sha256, tags_of
 from redock.batches.images import Images
 from redock.batches.store import BatchStore, Item, Target
@@ -36,6 +37,7 @@ from redock.engine.contract import (
     RemoveTrack,
 )
 from redock.engine.errors import RecoveryNeededError
+from redock.jobs.runner import Report
 from redock.library.audio import UnreadableAudioError, read_audio
 from redock.library.scan import Library
 from redock.matching.linking import Song, link
@@ -74,7 +76,9 @@ class DeviceChanges:
         checkpoint: Callable[[str], None],
         playlists: PlaylistStore,
         links: Callable[[], dict[int, int]],
+        converter: Converter,
     ) -> None:
+        self._converter = converter
         self._playlists = playlists
         self._links = links
         self._gateway = gateway
@@ -93,7 +97,7 @@ class DeviceChanges:
         device_id: str,
         *,
         recover: bool,
-        report: Callable[[int, int, str], None],
+        report: Report,
         cancel: threading.Event,
         every: Sequence[Item] = (),
     ) -> DeviceLibrary:
@@ -109,7 +113,7 @@ class DeviceChanges:
             raise WaitForIPodError("Redock can only change an iPod Classic 6th gen.")
 
         def progress(step: Progress) -> None:
-            report(step.done, step.total, step.label)
+            report(step.done, step.total, step.label, step.item)
 
         every = every or items
         by_item = {item.id: item for item in items}
@@ -147,7 +151,19 @@ class DeviceChanges:
         if edits and not cancel.is_set():
             current = self._apply(edits, by_item, target, current, progress, cancel)
         if adding and not cancel.is_set():
-            current = self._add(adding, returning, target, current, progress, cancel)
+            try:
+                adding = self._converter.convert(
+                    adding,
+                    lambda done, total, song: report(
+                        done, total, "Converting songs to MP3", song
+                    ),
+                    self._note,
+                    cancel,
+                )
+                if adding and not cancel.is_set():
+                    current = self._add(adding, returning, target, current, progress, cancel)
+            finally:
+                self._converter.clear()
         if returning and not cancel.is_set():
             current = self._give_back(returning, target, current, progress, cancel)
         if playlists and not cancel.is_set():
@@ -569,13 +585,34 @@ class DeviceChanges:
         waiting = [
             adding[start : start + ADD_AT_ONCE] for start in range(0, len(adding), ADD_AT_ONCE)
         ]
-        done = 0
+        done = shown = 0
         while waiting and not cancel.is_set():
             group = waiting.pop(0)
-            progress(Progress(done, len(adding), "Adding songs"))
+            names = {path.name: item.title for item, path in group}
+            latest = [group[0][0].title]
+
+            def show(
+                step: Progress,
+                before: int = done,
+                count: int = len(group),
+                names: dict[str, str] = names,
+                latest: list[str] = latest,
+            ) -> None:
+                # Each group is prepared, which is quick, and then written. Saying how far
+                # the whole lot has come makes more sense than starting over each time.
+                part = step.done / step.total if step.total else 0.0
+                writing = step.label == "Writing to the iPod"
+                share = 0.1 + 0.85 * part if writing else 0.1 * part
+                latest[0] = names.get(step.item, latest[0])
+                # Writing goes over the songs more than once, to check them. Never count back.
+                nonlocal shown
+                shown = so_far = max(shown, before + int(count * share))
+                progress(Progress(so_far, len(adding), "Copying songs to the iPod", latest[0]))
+
+            show(Progress(0, 0, ""))
             files = [NewFile(key=str(item.id), path=path) for item, path in group]
             outcome = self._write(
-                lambda files=files: self._gateway.add_files(files, lambda _: None, cancel)  # type: ignore[misc]
+                lambda files=files, show=show: self._gateway.add_files(files, show, cancel)  # type: ignore[misc]
             )
             self._checkpoint("ipod_saved")
             problem = self._problem(outcome)

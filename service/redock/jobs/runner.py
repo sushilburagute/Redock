@@ -11,7 +11,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
-from typing import Literal
+from typing import Literal, Protocol
 
 log = logging.getLogger(__name__)
 
@@ -35,13 +35,21 @@ class Job:
     done: int = 0
     total: int = 0
     message: str = ""
+    detail: str = ""
+    """What is being worked on right now, such as a song's title."""
+    since: float = 0
+    """When the current message first appeared, in Unix time. For working out what's left."""
+
+
+class Report(Protocol):
+    def __call__(self, done: int, total: int, message: str, detail: str = ..., /) -> None: ...
 
 
 @dataclass(slots=True)
 class JobContext:
     """What running work uses to report progress and notice a cancel."""
 
-    report: Callable[[int, int, str], None]
+    report: Report
     cancel: threading.Event = field(default_factory=threading.Event)
 
     def check(self) -> None:
@@ -69,8 +77,8 @@ class JobRunner:
             job = Job(self._next, kind)
             self._next += 1
             context = JobContext(
-                lambda done, total, message, id=job.id: self._update(  # type: ignore[misc]
-                    id, done=done, total=total, message=message
+                lambda done, total, message, detail="", id=job.id: self._update(
+                    id, done=done, total=total, message=message, detail=detail
                 )
             )
             self._jobs[job.id] = job
@@ -113,7 +121,10 @@ class JobRunner:
 
     def _update(self, job_id: int, **changes: object) -> None:
         with self._lock:
-            self._jobs[job_id] = replace(self._jobs[job_id], **changes)  # type: ignore[arg-type]
+            job = self._jobs[job_id]
+            if changes.get("message", job.message) != job.message:
+                changes["since"] = time.time()
+            self._jobs[job_id] = replace(job, **changes)  # type: ignore[arg-type]
 
     def _run(self, job: Job, work: Callable[[JobContext], str], context: JobContext) -> None:
         with self._lock:
@@ -124,11 +135,14 @@ class JobRunner:
     def _run_now(
         self, job_id: int, work: Callable[[JobContext], str], context: JobContext
     ) -> None:
+        began = time.monotonic()
+        kind = self._jobs[job_id].kind
         try:
             context.check()
             self._update(job_id, status="running")
+            log.info("%s started", kind)
             message = work(context)
-            self._update(job_id, status="done", message=message)
+            self._update(job_id, status="done", message=message, detail="")
         except JobCancelledError:
             self._update(job_id, status="cancelled", message="Stopped.")
         except JobFailedError as error:
@@ -143,3 +157,6 @@ class JobRunner:
         finally:
             with self._lock:
                 self._contexts.pop(job_id, None)
+                ended = self._jobs[job_id]
+            took = time.monotonic() - began
+            log.info("%s %s in %.1f s. %s", kind, ended.status, took, ended.message)

@@ -1,0 +1,147 @@
+"""Makes sure each song is something the iPod can play, before it's sent.
+
+The library is never changed. A song the iPod can't play gets an MP3 copy in Redock's own
+folder, which is sent instead and then deleted.
+"""
+
+import logging
+import os
+import shutil
+import threading
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import Any
+
+from mutagen import MutagenError
+from mutagen.mp4 import MP4
+
+from redock.batches.files import ItemProblem
+from redock.batches.store import Item
+from redock.engine.contract import TagChanges
+from redock.intake.model import Candidate, IntakeError
+from redock.library.audio import UnreadableAudioError, read_audio
+
+log = logging.getLogger(__name__)
+
+MP3_KBPS = 320
+HIGHEST_RATE = 48_000
+AT_ONCE = max(1, min(4, (os.cpu_count() or 2) // 2))
+
+
+def why_convert(path: Path) -> str:
+    """What the song is, if the iPod can't play it as it is. Empty if it can.
+
+    MP3, ordinary AAC and Apple Lossless up to 48 kHz play as they are. Converting those
+    would only make them sound worse.
+    """
+    suffix = path.suffix.lower()
+    if suffix == ".flac":
+        return "FLAC"
+    if suffix != ".m4a":
+        return ""
+    try:
+        info: Any = MP4(path).info
+    except (MutagenError, OSError):
+        return ""  # adding it says what's wrong
+    codec = str(info.codec)
+    if codec == "alac":
+        return "high-resolution Apple Lossless" if info.sample_rate > HIGHEST_RATE else ""
+    if codec in ("mp4a.40.2", "mp4a.40", "mp4a"):
+        return ""
+    return "HE-AAC" if codec in ("mp4a.40.5", "mp4a.40.29") else "a kind of M4A"
+
+
+def converted_size(duration_ms: int) -> int:
+    return duration_ms * MP3_KBPS // 8
+
+
+class Converter:
+    def __init__(self, folder: Path, ffmpeg: Callable[[], Path | None]) -> None:
+        self._folder = folder
+        self._ffmpeg = ffmpeg
+
+    def available(self) -> bool:
+        return self._ffmpeg() is not None
+
+    def clear(self) -> None:
+        shutil.rmtree(self._folder, ignore_errors=True)
+
+    def convert(
+        self,
+        songs: Sequence[tuple[Item, Path]],
+        report: Callable[[int, int, str], None],
+        note: Callable[[Item, str], None],
+        cancel: threading.Event,
+    ) -> list[tuple[Item, Path]]:
+        """Swap each song the iPod can't play for an MP3 copy. Ones that fail are left out."""
+        todo = [(item, path, why) for item, path in songs if (why := why_convert(path))]
+        if not todo:
+            return list(songs)
+        made: dict[int, Path | str] = {}
+
+        def work(item: Item, path: Path, why: str) -> tuple[Item, Path | str]:
+            if cancel.is_set():
+                return item, ""
+            try:
+                return item, self._one(item, path)
+            except ItemProblem as problem:
+                log.warning("Couldn't convert %r from %s: %s", item.title, why, problem)
+                return item, str(problem)
+
+        report(0, len(todo), todo[0][0].title)
+        with ThreadPoolExecutor(AT_ONCE, thread_name_prefix="convert") as pool:
+            running = [pool.submit(work, *song) for song in todo]
+            for number, done in enumerate(as_completed(running), start=1):
+                item, result = done.result()
+                made[item.id] = result
+                report(number, len(todo), item.title)
+        ready = []
+        for item, path in songs:
+            result = made.get(item.id, path)
+            if isinstance(result, Path):
+                ready.append((item, result))
+            elif result:
+                note(item, result)
+        log.info(
+            "Converted %d of %d songs to MP3", len(ready) - len(songs) + len(todo), len(todo)
+        )
+        return ready
+
+    def _one(self, item: Item, path: Path) -> Path:
+        # Imported here because adding music builds on the file handling in this package.
+        from redock.intake.prepare import prepare
+
+        ffmpeg = self._ffmpeg()
+        if ffmpeg is None:
+            raise ItemProblem("Install FFmpeg, then restart Redock and try again.")
+        target = self._folder / f"{item.id}.mp3"
+        target.unlink(missing_ok=True)
+        try:
+            stat, audio = path.stat(), read_audio(path)
+            prepare(
+                path,
+                target,
+                Candidate(
+                    source=path.name,
+                    size=stat.st_size,
+                    mtime_ns=stat.st_mtime_ns,
+                    decision="add",
+                    reason="",
+                    target="",
+                    tags=TagChanges(),
+                    title=item.title,
+                    artist=item.artist,
+                    album=audio.album,
+                    convert=True,
+                    match_track_id=None,
+                    sidecars=(),
+                    duration_ms=audio.duration_ms,
+                    bitrate_kbps=audio.bitrate_kbps,
+                    format=path.suffix.lower().lstrip("."),
+                ),
+                ffmpeg=ffmpeg,
+            )
+        except (IntakeError, UnreadableAudioError, OSError) as error:
+            raise ItemProblem(f"This song couldn't be converted to MP3. {error}") from error
+        return target

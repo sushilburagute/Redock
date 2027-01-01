@@ -224,6 +224,8 @@ class Progress:
     done: int
     total: int
     label: str
+    item: str = ""
+    """The song being worked on, when the engine says."""
 
 
 ProgressCallback = Callable[[Progress], None]
