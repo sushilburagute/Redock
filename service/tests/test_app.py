@@ -15,6 +15,7 @@ from redock.config import Config
 from redock.core import Redock
 from redock.engine.contract import DeviceLibrary, EngineError
 from redock.engine.fake import FakeGateway, sample_library
+from redock.library.audio import read_audio
 from redock.sample.library import write_library
 from redock.sample.music import make_cover, write_mp3
 from tests.helpers import FakeDrives
@@ -191,9 +192,11 @@ def test_an_unsupported_ipod_is_named(empty: Rig) -> None:
 # --- Claude ------------------------------------------------------------------------
 
 
-def test_claudes_tools_are_exactly_the_reading_ones(rig: Rig) -> None:
-    tools = rig.claude("tools/list")["tools"]
-    assert {t["name"] for t in tools} == {
+def test_claude_can_read_and_propose_and_nothing_else(rig: Rig) -> None:
+    tools = {t["name"]: t["annotations"] for t in rig.claude("tools/list")["tools"]}
+    proposing = {"propose_tag_edits", "propose_artwork", "propose_sync"}
+    assert {name for name, hints in tools.items() if not hints["readOnlyHint"]} == proposing
+    assert tools.keys() - proposing == {
         "get_status",
         "search_tracks",
         "get_tracks",
@@ -201,8 +204,9 @@ def test_claudes_tools_are_exactly_the_reading_ones(rig: Rig) -> None:
         "find_duplicates",
         "find_tag_problems",
         "compare_ipod",
+        "get_batch",
+        "list_batches",
     }
-    assert all(t["annotations"]["readOnlyHint"] for t in tools)
 
 
 def test_claudes_token_opens_nothing_else(rig: Rig) -> None:
@@ -213,10 +217,11 @@ def test_claudes_token_opens_nothing_else(rig: Rig) -> None:
     for path, methods in build_api().openapi()["paths"].items():
         for method in methods:
             url = path.replace("{track_id}", "1").replace("{job_id}", "1")
-            url = url.replace("{size}", "small")
+            url = url.replace("{size}", "small").replace("{batch_id}", "1")
+            url = url.replace("{image_id}", "a")
             assert rig.client.request(method, url, headers=headers).status_code == 401, url
             checked += 1
-    assert checked >= 13
+    assert checked >= 25
 
 
 def test_replacing_claudes_token_shuts_out_the_old_one(empty: Rig) -> None:
@@ -293,3 +298,79 @@ def test_every_split_album_is_found_but_shared_titles_are_not(empty: Rig) -> Non
     names = {p["name"] for p in found}
     assert {"Film", "Film in two folders", "Hits"} <= names
     assert not {"Greatest Hits", "Singles"} & names
+
+
+# --- Changes ------------------------------------------------------------------------
+
+
+def test_claude_proposes_and_only_the_owner_applies(empty: Rig) -> None:
+    empty.send("PUT", "/library", {"path": str(empty.music)})
+    empty.settle()
+    song = empty.tool("search_tracks", query="barometer")["songs"][0]
+    wanted = [{"id": song["id"], "genre": "Ambient", "year": 2024}]
+    made = empty.tool("propose_tag_edits", title="Fix  the genre", edits=wanted)
+    empty.settle()
+    assert empty.tool("get_batch", batch_id=made["batch_id"])["status"] == "proposed"
+    assert empty.tool("get_tracks", ids=[song["id"]])["songs"][0]["genre"] == "Electronic"
+
+    shown = empty.get(f"/batches/{made['batch_id']}")
+    assert (shown["title"], shown["source"]) == ("Fix the genre", "claude")
+    assert shown["contents"][0]["before"] == {"genre": "Electronic", "year": 2025}
+    assert empty.get("/status")["to_review"] == 1
+
+    assert empty.send("POST", f"/batches/{made['batch_id']}/approve").status_code == 202
+    empty.settle()
+    assert empty.tool("get_batch", batch_id=made["batch_id"])["status"] == "applied"
+    assert empty.tool("get_tracks", ids=[song["id"]])["songs"][0]["genre"] == "Ambient"
+    assert empty.send("POST", f"/batches/{made['batch_id']}/undo").status_code == 202
+    empty.settle()
+    assert empty.tool("get_tracks", ids=[song["id"]])["songs"][0]["genre"] == "Electronic"
+    assert empty.tool("list_batches")["batches"][0]["status"] == "undone"
+
+
+def test_claude_hears_why_a_proposal_was_refused(empty: Rig) -> None:
+    def refused(name: str, **arguments: Any) -> str:
+        result = empty.claude("tools/call", name=name, arguments=arguments)
+        assert result["isError"]
+        return str(result["content"][0]["text"])
+
+    assert "Connect your iPod" in refused("propose_sync")
+    assert "Scan your library again" in refused(
+        "propose_tag_edits", title="x", edits=[{"id": "m999", "genre": "Pop"}]
+    )
+    assert refused("propose_tag_edits", title="x", edits=[{"id": "m1", "path": "C:/"}])
+    assert "no cover" in refused("propose_artwork", title="x", ids=["m1"], copy_from="m999")
+    assert empty.get("/batches") == {"batches": []}
+
+
+def test_a_cover_can_be_chosen_reviewed_and_applied(empty: Rig) -> None:
+    empty.send("PUT", "/library", {"path": str(empty.music)})
+    empty.settle()
+    song = empty.tool("search_tracks", query="barometer")["songs"][0]["id"]
+    picture = make_cover("another")
+    headers = {
+        "Authorization": f"Bearer {TOKEN}",
+        "Content-Type": "application/octet-stream",
+    }
+    sent = empty.client.post("/api/v1/images", content=picture, headers=headers)
+    image = sent.json()["id"]
+    bad = empty.client.post("/api/v1/images", content=b"not a picture", headers=headers)
+    assert bad.status_code == 422
+    made = empty.send(
+        "POST", "/batches/edits", {"title": "New cover", "song_ids": [song], "cover": image}
+    ).json()
+    assert made["contents"][0]["after"] == {"cover": image}
+    key = empty.get("/media-key")["query"]
+    assert empty.client.get(f"/api/v1/media/images/{image}?{key}").content == picture
+    empty.send("POST", f"/batches/{made['id']}/approve")
+    empty.settle()
+    path = empty.redock.library.file(int(song[1:]))
+    assert path and read_audio(path).artwork == picture
+
+
+def test_eject(empty: Rig) -> None:
+    assert empty.send("POST", "/device/eject").status_code == 409
+    empty.gateway.connect(empty.device)
+    empty.redock.ipod.look()
+    assert empty.send("POST", "/device/eject").status_code == 204
+    assert not empty.get("/status")["ipod"]["connected"]

@@ -7,6 +7,10 @@ export type Comparison = components['schemas']['Comparison']
 export type TagProblem = components['schemas']['TagProblem']
 export type DuplicateGroup = components['schemas']['DuplicateSongs']
 export type ClaudeConnection = components['schemas']['ClaudeConnection']
+export type BatchSummary = components['schemas']['BatchSummary']
+export type BatchDetail = components['schemas']['BatchDetail']
+export type BatchItem = components['schemas']['ItemInfo']
+export type TagValue = string | number | boolean
 export type Job = components['schemas']['JobInfo']
 
 export interface Connection {
@@ -26,7 +30,8 @@ async function address(): Promise<{ port: number; token: string }> {
     const { invoke } = await import('@tauri-apps/api/core')
     return invoke('service_address')
   }
-  if (import.meta.env.DEV && import.meta.env.VITE_REDOCK_TOKEN) {
+  // Never true in a release: only the dev server and the browser tests set the mode.
+  if ((import.meta.env.DEV || import.meta.env.MODE === 'test') && import.meta.env.VITE_REDOCK_TOKEN) {
     return { port: Number(import.meta.env.VITE_REDOCK_PORT ?? 47600), token: import.meta.env.VITE_REDOCK_TOKEN }
   }
   throw new Error('not_in_app')

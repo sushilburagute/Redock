@@ -5,6 +5,7 @@ library on an unplugged drive is left exactly as it was.
 """
 
 import os
+import threading
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -48,6 +49,8 @@ class Library:
     def __init__(self, database: Database, drives: Drives) -> None:
         self._db = database
         self._drives = drives
+        self.changing = threading.RLock()
+        """Held while files are changed, so a scan never sees one halfway."""
 
     def root(self) -> LibraryRoot | None:
         """The library folder, found again if its drive has a new letter."""
@@ -109,7 +112,28 @@ class Library:
         path = root.path / row["path"]
         return path if path.is_file() else None
 
+    def refresh(self, track_id: int) -> None:
+        """Read one song again, right after Redock changed it."""
+        row = (
+            self._db.read()
+            .execute("SELECT root_id, path FROM track WHERE id = ?", (track_id,))
+            .fetchone()
+        )
+        path = self.file(track_id)
+        if row is None or path is None:
+            return
+        stat = path.stat()
+        found = FoundFile(row["path"], stat.st_size, stat.st_mtime_ns)
+        try:
+            self._save(row["root_id"], found, read_audio(path), None, set())
+        except UnreadableAudioError as error:
+            self._save(row["root_id"], found, None, str(error), set())
+
     def scan(self, job: JobContext) -> str:
+        with self.changing:
+            return self._scan(job)
+
+    def _scan(self, job: JobContext) -> str:
         root = self.root()
         if root is None:
             raise JobFailedError("Choose your music folder first.")

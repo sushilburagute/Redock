@@ -8,7 +8,7 @@ const QUESTIONS = [
   'Which songs have I never played on my iPod?',
   'Do I have any songs twice?',
   'Which soundtracks are split into several albums, and why?',
-  'What’s on the iPod but not in my library?',
+  'Suggest one album artist for each split soundtrack.',
 ]
 
 export function ClaudePage() {
@@ -20,7 +20,7 @@ export function ClaudePage() {
   const { address, token } = connection.data
 
   return (
-    <Page title="Connect Claude" intro="Claude can look through your library and answer questions about it. It can’t change anything, and it only works while Redock is open.">
+    <Page title="Connect Claude" intro="Claude can look through your library and answer questions about it. It can suggest changes, but only you can approve them, here in Redock. It works while Redock is open.">
       <div className="scroll-area grid min-h-0 flex-1 content-start gap-x-14 gap-y-8 px-6 pb-8 lg:grid-cols-[minmax(0,34rem)_minmax(0,24rem)]">
         <section>
           <h2 className="text-lg font-semibold">Set it up in T3 Code</h2>

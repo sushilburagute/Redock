@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
-import { type Connection, type Status, unwrap } from './client'
+import { type BatchDetail, type Connection, type Status, type TagValue, unwrap } from './client'
 
 export const ConnectionContext = createContext<Connection | null>(null)
 
@@ -82,19 +82,112 @@ export function useDuplicates() {
   })
 }
 
-export type Media = (songId: string, what: 'cover/small' | 'cover/large' | 'audio') => string | undefined
-
-/** Addresses for covers and audio. Songs that are only on the iPod have none. */
-export function useMedia(): Media {
-  const { api, base } = useConnection()
-  const key = useQuery({
+function useMediaKey() {
+  const { api } = useConnection()
+  return useQuery({
     queryKey: ['media-key'],
     queryFn: async () => (await unwrap(api.GET('/api/v1/media-key'))).query,
     staleTime: 12 * HOUR,
     refetchInterval: 12 * HOUR,
   }).data
+}
+
+export type Media = (songId: string, what: 'cover/small' | 'cover/large' | 'audio') => string | undefined
+
+/** Addresses for covers and audio. Songs that are only on the iPod have none. */
+export function useMedia(): Media {
+  const { base } = useConnection()
+  const key = useMediaKey()
   return (songId, what) =>
     key && songId.startsWith('m') ? `${base}/api/v1/media/${songId.slice(1)}/${what}?${key}` : undefined
+}
+
+/** Changes whenever a batch is proposed or moves on, and while one is being worked on. */
+function changesRevision(status: Status | undefined) {
+  if (!status) return null
+  return status.changes_revision + status.jobs.filter((job) => job.kind === 'batch').map((job) => job.done).join()
+}
+
+export function useBatches() {
+  const { api } = useConnection()
+  const at = changesRevision(useStatus().data)
+  return useQuery({
+    queryKey: ['batches', at],
+    enabled: at !== null,
+    placeholderData: keepPreviousData,
+    queryFn: async () => (await unwrap(api.GET('/api/v1/batches'))).batches,
+  })
+}
+
+export function useBatch(id: number | null) {
+  const { api } = useConnection()
+  const at = changesRevision(useStatus().data)
+  return useQuery({
+    queryKey: ['batch', id, at],
+    enabled: at !== null && id !== null,
+    placeholderData: (previous: BatchDetail | undefined) => (previous?.id === id ? previous : undefined),
+    queryFn: () => unwrap(api.GET('/api/v1/batches/{batch_id}', { params: { path: { batch_id: id ?? 0 } } })),
+  })
+}
+
+/** Addresses for covers inside a proposal. */
+export function useProposedCover() {
+  const { base } = useConnection()
+  const key = useMediaKey()
+  return (image: string) => (key ? `${base}/api/v1/media/images/${image}?${key}` : undefined)
+}
+
+export function useBatchActions() {
+  const { api } = useConnection()
+  const client = useQueryClient()
+  const onSettled = () => client.invalidateQueries({ queryKey: ['status'] })
+  const show = (batch: BatchDetail) => client.setQueriesData({ queryKey: ['batch', batch.id] }, batch)
+  const path = (batch_id: number) => ({ params: { path: { batch_id } } })
+  return {
+    select: useMutation({
+      mutationFn: ({ id, items, selected }: { id: number; items: number[] | null; selected: boolean }) =>
+        unwrap(api.PATCH('/api/v1/batches/{batch_id}/items', { ...path(id), body: { item_ids: items, selected } })),
+      // The tick moves at once. If the service refuses, the real state comes back.
+      onMutate: ({ id, items, selected }) => {
+        client.setQueriesData({ queryKey: ['batch', id] }, (batch: BatchDetail | undefined) => {
+          if (!batch) return batch
+          const contents = batch.contents.map((item) => (!items || items.includes(item.id) ? { ...item, selected } : item))
+          const ticked = contents.filter((item) => item.selected)
+          return { ...batch, contents, selected: ticked.length, removals: ticked.filter((item) => item.kind === 'ipod_remove').length }
+        })
+      },
+      onSuccess: show,
+      onError: (_error, { id }) => client.invalidateQueries({ queryKey: ['batch', id] }),
+    }),
+    decide: useMutation({
+      mutationFn: async ({ id, action }: { id: number; action: 'approve' | 'reject' | 'continue' | 'undo' }) => {
+        await unwrap<unknown>(api.POST(`/api/v1/batches/{batch_id}/${action}`, path(id)))
+      },
+      onSettled,
+    }),
+    edit: useMutation({
+      mutationFn: async (wanted: { title: string; songIds: string[]; changes: Record<string, TagValue>; cover?: File | null }) => {
+        const cover = wanted.cover === undefined ? null : wanted.cover === null ? '' : (await unwrap(
+          api.POST('/api/v1/images', {
+            body: wanted.cover as unknown as string,
+            bodySerializer: (file) => file as unknown as BodyInit,
+            headers: { 'Content-Type': 'application/octet-stream' },
+          }),
+        )).id
+        return unwrap(api.POST('/api/v1/batches/edits', {
+          body: { title: wanted.title, song_ids: wanted.songIds, changes: wanted.changes, cover },
+        }))
+      },
+      onSettled,
+    }),
+    sync: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/batches/sync')), onSettled }),
+    copy: useMutation({
+      mutationFn: (wanted: { title: string; songIds: string[] }) =>
+        unwrap(api.POST('/api/v1/batches/copies', { body: { title: wanted.title, song_ids: wanted.songIds } })),
+      onSettled,
+    }),
+    eject: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/device/eject')), onSettled }),
+  }
 }
 
 export function useClaudeConnection() {

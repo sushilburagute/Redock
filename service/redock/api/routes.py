@@ -1,32 +1,21 @@
 """HTTP routes for the Redock interface. All of them need the interface token."""
 
 from pathlib import Path
-from typing import Annotated, Literal, cast
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from redock.core import Redock
+from redock.api import batches
+from redock.api.common import App, Key
 from redock.matching.duplicates import GroupKind
-from redock.security import MediaKey
 from redock.songs import Comparison, Song, TagProblem, tag_problems
 from redock.status import JobInfo, Status, job_info, read_status
 
 router = APIRouter()
+router.include_router(batches.router)
 AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".flac": "audio/flac"}
-
-
-def _redock(request: Request) -> Redock:
-    return cast(Redock, request.app.state.redock)
-
-
-def _media_key(request: Request) -> MediaKey:
-    return cast(MediaKey, request.app.state.media_key)
-
-
-App = Annotated[Redock, Depends(_redock)]
-Key = Annotated[MediaKey, Depends(_media_key)]
 
 
 class SongList(BaseModel):

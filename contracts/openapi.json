@@ -5,6 +5,438 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/batches": {
+      "get": {
+        "summary": "List Batches",
+        "operationId": "list_batches",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{batch_id}": {
+      "get": {
+        "summary": "Get Batch",
+        "operationId": "get_batch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/edits": {
+      "post": {
+        "summary": "Propose Edits",
+        "operationId": "propose_edits",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/sync": {
+      "post": {
+        "summary": "Propose Sync",
+        "operationId": "propose_sync",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/copies": {
+      "post": {
+        "summary": "Propose Copies",
+        "operationId": "propose_copies",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SongChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{batch_id}/items": {
+      "patch": {
+        "summary": "Select Items",
+        "operationId": "select_items",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Selection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{batch_id}/reject": {
+      "post": {
+        "summary": "Reject Batch",
+        "operationId": "reject_batch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{batch_id}/approve": {
+      "post": {
+        "summary": "Approve Batch",
+        "operationId": "approve_batch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{batch_id}/continue": {
+      "post": {
+        "summary": "Continue Batch",
+        "operationId": "continue_batch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{batch_id}/undo": {
+      "post": {
+        "summary": "Undo Batch",
+        "operationId": "undo_batch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/images": {
+      "post": {
+        "summary": "Add Image",
+        "operationId": "add_image",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Data"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/images/{image_id}": {
+      "get": {
+        "summary": "Get Image",
+        "operationId": "get_image",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Image Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/device/eject": {
+      "post": {
+        "summary": "Eject Ipod",
+        "operationId": "eject_ipod",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/api/v1/status": {
       "get": {
         "summary": "Get Status",
@@ -376,6 +808,220 @@
   },
   "components": {
     "schemas": {
+      "BatchDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "you",
+              "claude"
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "rejected",
+              "applying",
+              "applied",
+              "partial",
+              "waiting_for_ipod",
+              "needs_recovery",
+              "undoing",
+              "undone",
+              "undo_partial"
+            ],
+            "title": "Status"
+          },
+          "undoing": {
+            "type": "boolean",
+            "title": "Undoing"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
+          },
+          "can_undo": {
+            "type": "boolean",
+            "title": "Can Undo"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items"
+          },
+          "selected": {
+            "type": "integer",
+            "title": "Selected"
+          },
+          "removals": {
+            "type": "integer",
+            "title": "Removals"
+          },
+          "contents": {
+            "items": {
+              "$ref": "#/components/schemas/ItemInfo"
+            },
+            "type": "array",
+            "title": "Contents"
+          },
+          "overlaps": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Overlaps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "source",
+          "status",
+          "undoing",
+          "message",
+          "created",
+          "finished",
+          "can_undo",
+          "items",
+          "selected",
+          "removals",
+          "contents",
+          "overlaps"
+        ],
+        "title": "BatchDetail"
+      },
+      "BatchList": {
+        "properties": {
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/BatchSummary"
+            },
+            "type": "array",
+            "title": "Batches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batches"
+        ],
+        "title": "BatchList"
+      },
+      "BatchSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "you",
+              "claude"
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "rejected",
+              "applying",
+              "applied",
+              "partial",
+              "waiting_for_ipod",
+              "needs_recovery",
+              "undoing",
+              "undone",
+              "undo_partial"
+            ],
+            "title": "Status"
+          },
+          "undoing": {
+            "type": "boolean",
+            "title": "Undoing"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
+          },
+          "can_undo": {
+            "type": "boolean",
+            "title": "Can Undo"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items"
+          },
+          "selected": {
+            "type": "integer",
+            "title": "Selected"
+          },
+          "removals": {
+            "type": "integer",
+            "title": "Removals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "source",
+          "status",
+          "undoing",
+          "message",
+          "created",
+          "finished",
+          "can_undo",
+          "items",
+          "selected",
+          "removals"
+        ],
+        "title": "BatchSummary"
+      },
       "ClaudeConnection": {
         "properties": {
           "address": {
@@ -587,6 +1233,137 @@
         ],
         "title": "IPodStatus"
       },
+      "ImageInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ImageInfo"
+      },
+      "ItemInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "edit_song",
+              "ipod_edit",
+              "ipod_add",
+              "ipod_remove",
+              "copy_to_library"
+            ],
+            "title": "Kind"
+          },
+          "song_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Song Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "before": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Before"
+          },
+          "after": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "After"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          },
+          "library": {
+            "type": "string",
+            "enum": [
+              "none",
+              "original",
+              "changed"
+            ],
+            "title": "Library"
+          },
+          "ipod": {
+            "type": "string",
+            "enum": [
+              "none",
+              "original",
+              "changed"
+            ],
+            "title": "Ipod"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "song_id",
+          "title",
+          "artist",
+          "before",
+          "after",
+          "selected",
+          "library",
+          "ipod",
+          "message",
+          "size"
+        ],
+        "title": "ItemInfo"
+      },
       "JobInfo": {
         "properties": {
           "id": {
@@ -726,6 +1503,33 @@
         ],
         "title": "MediaAccess",
         "description": "Add `query` to a `/media` address so an <img> or <audio> element can load it."
+      },
+      "Selection": {
+        "properties": {
+          "item_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Ids"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "selected"
+        ],
+        "title": "Selection"
       },
       "Song": {
         "properties": {
@@ -881,6 +1685,27 @@
         "title": "Song",
         "description": "A song. `id` starts with `m` for a master file, or `i` if it's only on the iPod."
       },
+      "SongChoice": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "song_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Song Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "song_ids"
+        ],
+        "title": "SongChoice"
+      },
       "SongDifference": {
         "properties": {
           "song_id": {
@@ -965,6 +1790,18 @@
             ],
             "title": "Last Scan Problem"
           },
+          "to_review": {
+            "type": "integer",
+            "title": "To Review"
+          },
+          "waiting_for_ipod": {
+            "type": "integer",
+            "title": "Waiting For Ipod"
+          },
+          "changes_revision": {
+            "type": "string",
+            "title": "Changes Revision"
+          },
           "conflicting_apps": {
             "items": {
               "type": "string"
@@ -984,10 +1821,63 @@
           "match",
           "jobs",
           "last_scan_problem",
+          "to_review",
+          "waiting_for_ipod",
+          "changes_revision",
           "conflicting_apps",
           "tools"
         ],
         "title": "Status"
+      },
+      "TagEdit": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "song_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Song Ids"
+          },
+          "changes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Changes",
+            "default": {}
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "song_ids"
+        ],
+        "title": "TagEdit"
       },
       "TagProblem": {
         "properties": {

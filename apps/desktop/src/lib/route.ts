@@ -1,15 +1,11 @@
 import { useSyncExternalStore } from 'react'
 
-export const ROUTES = ['library', 'ipod', 'duplicates', 'tags', 'claude', 'settings'] as const
+export const ROUTES = ['library', 'ipod', 'changes', 'duplicates', 'tags', 'claude', 'settings'] as const
 export type Route = (typeof ROUTES)[number]
 
-export function go(route: Route) {
-  window.location.hash = route
-}
-
-function current(): Route {
-  const name = window.location.hash.slice(1)
-  return ROUTES.find((route) => route === name) ?? 'library'
+/** `detail` picks something on the page, such as one change. */
+export function go(route: Route, detail?: number) {
+  window.location.hash = detail === undefined ? route : `${route}/${detail}`
 }
 
 function subscribe(changed: () => void) {
@@ -17,4 +13,7 @@ function subscribe(changed: () => void) {
   return () => window.removeEventListener('hashchange', changed)
 }
 
-export const useRoute = () => useSyncExternalStore(subscribe, current)
+export function useRoute(): { route: Route; detail: number | null } {
+  const [name, detail] = useSyncExternalStore(subscribe, () => window.location.hash).slice(1).split('/')
+  return { route: ROUTES.find((route) => route === name) ?? 'library', detail: detail ? Number(detail) : null }
+}

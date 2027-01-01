@@ -119,6 +119,14 @@ class EditRating:
 
 
 @dataclass(frozen=True, slots=True)
+class EditPlays:
+    """Only for bringing back a removed song. Nothing else changes play counts."""
+
+    track_id: int
+    play_count: int
+
+
+@dataclass(frozen=True, slots=True)
 class RemoveTrack:
     track_id: int
 
@@ -137,7 +145,9 @@ class DeletePlaylist:
     playlist_id: int
 
 
-DeviceEdit = EditTags | EditArtwork | EditRating | RemoveTrack | PutPlaylist | DeletePlaylist
+DeviceEdit = (
+    EditTags | EditArtwork | EditRating | EditPlays | RemoveTrack | PutPlaylist | DeletePlaylist
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -234,6 +244,14 @@ class EngineGateway(Protocol):
 
     def load(self, device_id: str) -> DeviceLibrary:
         """Read one iPod's library and pending plays. Never writes."""
+        ...
+
+    def artwork(self, track_id: int) -> bytes | None:
+        """The loaded iPod's own small copy of a cover. Never writes."""
+        ...
+
+    def copy_from_ipod(self, track_id: int, target: Path) -> None:
+        """Copy a song's file to this PC. `target` must not exist. Never writes to the iPod."""
         ...
 
     def preview_edits(self, edits: Sequence[DeviceEdit]) -> EditPreview:

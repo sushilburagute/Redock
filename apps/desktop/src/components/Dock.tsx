@@ -1,4 +1,5 @@
-import { useActions, useStatus } from '../api/queries'
+import { useActions, useBatchActions, useStatus } from '../api/queries'
+import { useState } from 'react'
 import type { Status } from '../api/client'
 import { CONTACTS, litContacts } from '../lib/dock'
 import { ago, gigabytes, number, songs } from '../lib/format'
@@ -59,6 +60,8 @@ function Plug({ side, apart }: { side: 'left' | 'right'; apart: boolean }) {
 function summary({ library, ipod, match, jobs }: Status): string {
   const scan = jobs.find((job) => job.kind === 'scan')
   if (scan) return scan.total ? `Reading song ${number(scan.done)} of ${number(scan.total)}` : 'Looking for songs'
+  const batch = jobs.find((job) => job.kind === 'batch')
+  if (batch) return batch.total ? `${batch.message}, ${number(batch.done)} of ${number(batch.total)}` : batch.message || 'Starting the change'
   if (ipod?.reading) return 'Reading the iPod'
   if (!library) return 'No music folder yet'
   if (!ipod) return 'Connect your iPod to compare'
@@ -91,15 +94,22 @@ function LibrarySide({ status: { library, jobs, last_scan_problem } }: { status:
   )
 }
 
-function IPodSide({ status: { ipod } }: { status: Status }) {
+function IPodSide({ status: { ipod, jobs } }: { status: Status }) {
   const { readIPod } = useActions()
+  const { eject } = useBatchActions()
+  const [ejected, setEjected] = useState(false)
+  const busy = ipod?.reading || jobs.some((job) => job.kind === 'batch')
+  const safe = ejected && !ipod?.connected
   return (
     <div className="flex min-w-0 items-center justify-end gap-3 text-right">
-      {!ipod?.reading && <QuietButton onClick={() => readIPod.mutate()}>{ipod?.connected ? 'Read again' : 'Look for iPod'}</QuietButton>}
+      {!busy && <QuietButton onClick={() => readIPod.mutate()}>{ipod?.connected ? 'Read again' : 'Look for iPod'}</QuietButton>}
+      {!busy && ipod?.connected && (
+        <QuietButton onClick={() => eject.mutate(undefined, { onSuccess: () => setEjected(true) })}>Eject</QuietButton>
+      )}
       <div className="min-w-0">
         <p className="truncate font-semibold">{ipod?.name || 'iPod'}</p>
-        <p className={`truncate text-sm ${ipod?.problem ? 'text-hold' : 'text-ink-soft'}`}>
-          {ipod?.problem ??
+        <p className={`truncate text-sm ${ipod?.problem || eject.error ? 'text-hold' : 'text-ink-soft'}`}>
+          {safe ? 'Safe to unplug' : eject.error && ipod?.connected ? eject.error.message : ipod?.problem ??
             (ipod?.connected
               ? `${songs(ipod.songs)}, ${gigabytes(ipod.free_bytes)} free`
               : ipod?.last_read

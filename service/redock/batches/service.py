@@ -1,0 +1,310 @@
+"""Approve, continue, undo: the owner's side of a batch."""
+
+import logging
+import shutil
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+from redock.batches.device import DeviceChanges, InterruptedWriteError, WaitForIPodError
+from redock.batches.files import FileChanges, ItemProblem, bytes_needed
+from redock.batches.images import Images
+from redock.batches.propose import Proposals
+from redock.batches.store import Batch, BatchStatus, BatchStore, Item, Target
+from redock.db.database import Database
+from redock.engine.contract import DeviceLibrary, EngineError, EngineGateway
+from redock.jobs.runner import Job, JobCancelledError, JobContext, JobRunner
+from redock.library.scan import Library
+from redock.songs import Songs
+
+log = logging.getLogger(__name__)
+
+KEPT_BATCHES = 50
+UNDO_LIMIT_BYTES = 20_000_000_000
+SPARE_BYTES = 1_000_000_000
+CAN_CONTINUE: frozenset[BatchStatus] = frozenset(
+    {"waiting_for_ipod", "needs_recovery", "partial", "undo_partial"}
+)
+CAN_UNDO: frozenset[BatchStatus] = frozenset(
+    {"applied", "partial", "waiting_for_ipod", "needs_recovery", "undo_partial"}
+)
+
+
+IPOD_KINDS = frozenset({"ipod_edit", "ipod_add", "ipod_remove"})
+
+
+class StoppedError(Exception):
+    """Nothing more can be done for now. The message says why."""
+
+
+class NotAllowedError(Exception):
+    """The batch isn't in a state where this makes sense. Written for the owner."""
+
+
+class Batches:
+    def __init__(
+        self,
+        database: Database,
+        songs: Songs,
+        library: Library,
+        gateway: EngineGateway,
+        jobs: JobRunner,
+        data_dir: Path,
+        *,
+        ipod_changed: Callable[[DeviceLibrary], None],
+        library_changed: Callable[[], None],
+        conflicting_apps: Callable[[], list[str]],
+    ) -> None:
+        self.store = BatchStore(database)
+        self.images = Images(data_dir / "images")
+        self.propose = Proposals(database, songs, self.store, self.images)
+        self._library = library
+        self._jobs = jobs
+        self._undo_folder = data_dir / "undo"
+        self._ipod_changed = ipod_changed
+        self._library_changed = library_changed
+        self.checkpoint: Callable[[str], None] = lambda _step: None
+        """Called after each saved step. Tests use it to stop Redock at that moment."""
+
+        def checkpoint(step: str) -> None:
+            self.checkpoint(step)
+
+        self._files = FileChanges(
+            library, self.store, self.images, self._undo_folder, checkpoint
+        )
+        self._device = DeviceChanges(
+            gateway,
+            library,
+            self.store,
+            self.images,
+            self._files,
+            data_dir / "ipod-databases",
+            conflicting_apps,
+            checkpoint,
+        )
+        self._lock = threading.Lock()
+        self.store.interrupted()
+
+    def select(self, batch_id: int, item_ids: list[int] | None, selected: bool) -> None:
+        with self._lock:
+            self._require(batch_id, {"proposed"}, "This has already been decided.")
+            self.store.select(batch_id, item_ids, selected)
+
+    def reject(self, batch_id: int) -> None:
+        with self._lock:
+            self._require(batch_id, {"proposed"}, "This has already been decided.")
+            self.store.update(batch_id, status="rejected", finished=int(time.time()))
+
+    def approve(self, batch_id: int) -> Job:
+        with self._lock:
+            self._require(batch_id, {"proposed"}, "This has already been decided.")
+            items = self.store.items(batch_id, selected_only=True)
+            if not items:
+                raise NotAllowedError("Tick at least one song first.")
+            self._check_ready(items)
+            return self._start(batch_id, "changed", recover=False)
+
+    def resume(self, batch_id: int) -> Job:
+        """Go on with what was being done, whether that was applying or undoing."""
+        with self._lock:
+            batch = self._require(batch_id, CAN_CONTINUE, "There is nothing left to do here.")
+            self._check_ready(self.store.items(batch_id, selected_only=True))
+            return self._start(batch_id, batch.target, recover=True)
+
+    def undo(self, batch_id: int) -> Job:
+        with self._lock:
+            batch = self._require(batch_id, CAN_UNDO, "There is nothing to undo here.")
+            if not batch.can_undo:
+                raise NotAllowedError(
+                    "This is too old to undo. Its saved originals were cleared."
+                )
+            self._check_ready(self.store.items(batch_id, selected_only=True))
+            return self._start(batch_id, "original", recover=True)
+
+    def busy(self) -> bool:
+        return any(job.kind == "batch" for job in self._jobs.active())
+
+    def _require(
+        self, batch_id: int, allowed: set[BatchStatus] | frozenset[BatchStatus], otherwise: str
+    ) -> Batch:
+        batch = self.store.get(batch_id)
+        if batch is None:
+            raise NotAllowedError("That change no longer exists.")
+        if batch.status in ("applying", "undoing"):
+            raise NotAllowedError("Redock is still working on this.")
+        if batch.status not in allowed:
+            raise NotAllowedError(otherwise)
+        return batch
+
+    def _check_ready(self, items: list[Item]) -> None:
+        """Refuse before anything starts, if it clearly can't finish."""
+        if any(item.library_state != "none" or item.kind == "ipod_add" for item in items):
+            root = self._library.root()
+            if root is None or not root.online:
+                raise NotAllowedError("Connect the drive with your music first.")
+            self._undo_folder.mkdir(parents=True, exist_ok=True)
+            needed = bytes_needed(items)
+            if needed + SPARE_BYTES > shutil.disk_usage(self._undo_folder).free:
+                raise NotAllowedError(
+                    "There isn't enough free space on this PC to keep the originals for undo. "
+                    "Free some space, or untick some songs."
+                )
+            largest = max((item.size for item in items), default=0)
+            if largest * 2 > shutil.disk_usage(root.path).free:
+                raise NotAllowedError("Your music drive is full. Free some space first.")
+
+    def _start(self, batch_id: int, target: Target, *, recover: bool) -> Job:
+        status = "applying" if target == "changed" else "undoing"
+        self.store.update(batch_id, status=status, target=target, message="", finished=None)
+        return self._jobs.start(
+            "batch",
+            lambda job: self._run(batch_id, target, recover, job),
+            always_new=True,
+        )
+
+    def _run(self, batch_id: int, target: Target, recover: bool, job: JobContext) -> str:
+        batch = self.store.get(batch_id)
+        assert batch is not None
+        items = self.store.items(batch_id, selected_only=True)
+        for item in items:
+            if item.message:
+                item.message = ""
+                self.store.save(item, "message")
+        status: BatchStatus
+        message = ""
+        try:
+            with self._library.changing:
+                self._library_side(items, target, job)
+                message = self._ipod_side(batch, items, target, recover, job)
+                if target == "original":
+                    self._remove_copies(items)
+            status = _result(items, target, waiting=bool(message))
+        except InterruptedWriteError as error:
+            log.warning("The iPod was interrupted: %s", error)
+            status = "needs_recovery"
+            message = (
+                "The iPod was interrupted while Redock was writing to it. Choose Continue "
+                "to finish, or Undo to take it back."
+            )
+        except StoppedError as error:
+            status = "partial" if target == "changed" else "undo_partial"
+            message = str(error)
+        except JobCancelledError:
+            status = "partial" if target == "changed" else "undo_partial"
+            message = "You stopped this before it finished."
+        except Exception:
+            log.exception("A batch stopped unexpectedly")
+            self.store.update(
+                batch_id,
+                status="needs_recovery",
+                message="Redock hit an unexpected problem. Choose Continue or Undo.",
+            )
+            raise
+        finally:
+            self._library_changed()
+        self.store.update(batch_id, status=status, message=message, finished=int(time.time()))
+        if status == "undone":
+            shutil.rmtree(self._undo_folder / str(batch_id), ignore_errors=True)
+        self._clear_old()
+        return message
+
+    def _library_side(self, items: list[Item], target: Target, job: JobContext) -> None:
+        todo = [
+            item
+            for item in items
+            if item.kind == "edit_song" and not item.library_settled(target)
+        ]
+        for number, item in enumerate(todo):
+            job.check()
+            job.report(number, len(todo), "Changing your library")
+            root = self._library.root()
+            if root is None or not root.online:
+                raise StoppedError("The drive with your music was unplugged.")
+            try:
+                self._files.move(item, root.path, target)
+            except ItemProblem as problem:
+                self._note(item, problem)
+
+    def _ipod_side(
+        self, batch: Batch, items: list[Item], target: Target, recover: bool, job: JobContext
+    ) -> str:
+        """Returns why the iPod has to wait, or nothing."""
+        todo = [
+            item
+            for item in items
+            if (
+                # The iPod never gets ahead of a master file that couldn't be changed.
+                item.kind == "edit_song"
+                and item.library_state == target
+                and not item.ipod_settled(target)
+            )
+            or (item.kind in IPOD_KINDS and not item.ipod_settled(target))
+            or (
+                item.kind == "copy_to_library"
+                and target == "changed"
+                and item.library_state == "original"
+            )
+        ]
+        if not todo:
+            return ""
+        job.check()
+        job.report(0, 0, "Reading the iPod")
+        try:
+            after = self._device.run(
+                todo,
+                target,
+                batch.device_id,
+                recover=recover,
+                report=job.report,
+                cancel=job.cancel,
+            )
+        except (WaitForIPodError, EngineError) as error:
+            return str(error)
+        self._ipod_changed(after)
+        job.check()
+        return ""
+
+    def _remove_copies(self, items: list[Item]) -> None:
+        """Move songs that this batch copied into the library to Redock's trash."""
+        root = self._library.root()
+        for item in items:
+            if item.kind not in ("copy_to_library", "ipod_remove") or not item.changed_sha:
+                continue
+            if not item.ipod_settled("original"):
+                continue  # it may be the only copy left
+            try:
+                if root is None or not root.online:
+                    raise ItemProblem("Connect the drive with your music first.")
+                self._files.trash(item, root.path)
+            except ItemProblem as problem:
+                self._note(item, problem)
+
+    def _note(self, item: Item, problem: ItemProblem) -> None:
+        item.message = str(problem)
+        self.store.save(item, "message")
+
+    def _clear_old(self) -> None:
+        """Forget the originals of old batches, so undo copies don't fill the PC."""
+        kept = 0
+        size = 0
+        for batch in self.store.all():
+            folder = self._undo_folder / str(batch.id)
+            if batch.status not in ("applied", "partial") or not batch.can_undo:
+                continue
+            kept += 1
+            size += (
+                sum(path.stat().st_size for path in folder.glob("*")) if folder.exists() else 0
+            )
+            # The newest can always be undone, however large it is.
+            if kept > 1 and (kept > KEPT_BATCHES or size > UNDO_LIMIT_BYTES):
+                self.store.update(batch.id, can_undo=0)
+                shutil.rmtree(folder, ignore_errors=True)
+
+
+def _result(items: list[Item], target: Target, *, waiting: bool) -> BatchStatus:
+    if all(item.settled(target) for item in items):
+        return "applied" if target == "changed" else "undone"
+    if target == "changed":
+        return "waiting_for_ipod" if waiting else "partial"
+    return "undo_partial"

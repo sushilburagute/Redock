@@ -83,6 +83,20 @@ class IPodWatcher:
                 self._set(reading=False)
             return False
 
+    def changed(self, library: DeviceLibrary) -> None:
+        """Take in the iPod as it is after Redock changed it."""
+        self._save(library)
+        self.relink()
+        self._set(device=library.device, problem=None)
+
+    def eject(self) -> None:
+        with self._work:
+            if self.device is None:
+                raise EngineError("No iPod is connected.")
+            self._gateway.load(self.device.device_id)
+            self._gateway.eject()
+            self._set(device=None, problem=None)
+
     def relink(self) -> None:
         """Pair songs again, after a scan or a new read."""
         with self._db.write() as db:
