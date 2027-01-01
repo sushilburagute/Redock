@@ -1,0 +1,1110 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Redock",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/status": {
+      "get": {
+        "summary": "Get Status",
+        "operationId": "get_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library": {
+      "put": {
+        "summary": "Choose Library",
+        "operationId": "choose_library",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scans/library": {
+      "post": {
+        "summary": "Scan Library",
+        "operationId": "scan_library",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scans/ipod": {
+      "post": {
+        "summary": "Read Ipod",
+        "operationId": "read_ipod",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{job_id}": {
+      "get": {
+        "summary": "Get Job",
+        "operationId": "get_job",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{job_id}/cancel": {
+      "post": {
+        "summary": "Cancel Job",
+        "operationId": "cancel_job",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tracks": {
+      "get": {
+        "summary": "List Tracks",
+        "description": "Every song at once. The interface filters and sorts without waiting for the service.",
+        "operationId": "list_tracks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SongList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media-key": {
+      "get": {
+        "summary": "Get Media Key",
+        "description": "Lasts a day. Ask again before then.",
+        "operationId": "get_media_key",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAccess"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{track_id}/cover/{size}": {
+      "get": {
+        "summary": "Get Cover",
+        "operationId": "get_cover",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          },
+          {
+            "name": "size",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "small",
+                "large"
+              ],
+              "type": "string",
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{track_id}/audio": {
+      "get": {
+        "summary": "Get Audio",
+        "operationId": "get_audio",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/duplicates": {
+      "get": {
+        "summary": "Get Duplicates",
+        "operationId": "get_duplicates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Duplicates"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/tag-problems": {
+      "get": {
+        "summary": "Get Tag Problems",
+        "operationId": "get_tag_problems",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagProblems"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/ipod": {
+      "get": {
+        "summary": "Compare Ipod",
+        "operationId": "compare_ipod",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/claude": {
+      "get": {
+        "summary": "Get Claude Connection",
+        "operationId": "get_claude_connection",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeConnection"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/claude/token": {
+      "post": {
+        "summary": "Replace Claude Token",
+        "operationId": "replace_claude_token",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeConnection"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ClaudeConnection": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "token"
+        ],
+        "title": "ClaudeConnection"
+      },
+      "Comparison": {
+        "properties": {
+          "matched": {
+            "type": "integer",
+            "title": "Matched"
+          },
+          "only_in_library": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Only In Library"
+          },
+          "only_on_ipod": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Only On Ipod"
+          },
+          "different": {
+            "items": {
+              "$ref": "#/components/schemas/SongDifference"
+            },
+            "type": "array",
+            "title": "Different"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matched",
+          "only_in_library",
+          "only_on_ipod",
+          "different"
+        ],
+        "title": "Comparison",
+        "description": "How the library and the iPod differ, as of the last scan and the last read."
+      },
+      "DuplicateSongs": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "same_recording",
+              "similar_audio",
+              "same_title"
+            ],
+            "title": "Kind"
+          },
+          "song_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Song Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "song_ids"
+        ],
+        "title": "DuplicateSongs"
+      },
+      "Duplicates": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicateSongs"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "Duplicates"
+      },
+      "FieldDifference": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "library": {
+            "type": "string",
+            "title": "Library"
+          },
+          "ipod": {
+            "type": "string",
+            "title": "Ipod"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "library",
+          "ipod"
+        ],
+        "title": "FieldDifference"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IPodStatus": {
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "reading": {
+            "type": "boolean",
+            "title": "Reading"
+          },
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "firmware": {
+            "type": "string",
+            "title": "Firmware"
+          },
+          "songs": {
+            "type": "integer",
+            "title": "Songs"
+          },
+          "capacity_bytes": {
+            "type": "integer",
+            "title": "Capacity Bytes"
+          },
+          "free_bytes": {
+            "type": "integer",
+            "title": "Free Bytes"
+          },
+          "last_read": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Read"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connected",
+          "reading",
+          "supported",
+          "name",
+          "model",
+          "firmware",
+          "songs",
+          "capacity_bytes",
+          "free_bytes",
+          "last_read",
+          "problem"
+        ],
+        "title": "IPodStatus"
+      },
+      "JobInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "done",
+          "total",
+          "message"
+        ],
+        "title": "JobInfo"
+      },
+      "LibraryChoice": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "LibraryChoice"
+      },
+      "LibraryStatus": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          },
+          "songs": {
+            "type": "integer",
+            "title": "Songs"
+          },
+          "unreadable": {
+            "type": "integer",
+            "title": "Unreadable"
+          },
+          "last_scan": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Scan"
+          },
+          "waiting_to_be_heard": {
+            "type": "integer",
+            "title": "Waiting To Be Heard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "online",
+          "songs",
+          "unreadable",
+          "last_scan",
+          "waiting_to_be_heard"
+        ],
+        "title": "LibraryStatus"
+      },
+      "MatchStatus": {
+        "properties": {
+          "both": {
+            "type": "integer",
+            "title": "Both"
+          },
+          "only_in_library": {
+            "type": "integer",
+            "title": "Only In Library"
+          },
+          "only_on_ipod": {
+            "type": "integer",
+            "title": "Only On Ipod"
+          }
+        },
+        "type": "object",
+        "required": [
+          "both",
+          "only_in_library",
+          "only_on_ipod"
+        ],
+        "title": "MatchStatus"
+      },
+      "MediaAccess": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "MediaAccess",
+        "description": "Add `query` to a `/media` address so an <img> or <audio> element can load it."
+      },
+      "Song": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "in_library": {
+            "type": "boolean",
+            "title": "In Library"
+          },
+          "on_ipod": {
+            "type": "boolean",
+            "title": "On Ipod"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "album": {
+            "type": "string",
+            "title": "Album"
+          },
+          "album_artist": {
+            "type": "string",
+            "title": "Album Artist"
+          },
+          "composer": {
+            "type": "string",
+            "title": "Composer"
+          },
+          "genre": {
+            "type": "string",
+            "title": "Genre"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "track_number": {
+            "type": "integer",
+            "title": "Track Number"
+          },
+          "disc_number": {
+            "type": "integer",
+            "title": "Disc Number"
+          },
+          "compilation": {
+            "type": "boolean",
+            "title": "Compilation"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "bitrate_kbps": {
+            "type": "integer",
+            "title": "Bitrate Kbps"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "plays": {
+            "type": "integer",
+            "title": "Plays"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "has_artwork": {
+            "type": "boolean",
+            "title": "Has Artwork"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "missing": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "title",
+                "artist",
+                "album",
+                "album_artist",
+                "genre",
+                "year",
+                "track_number",
+                "artwork"
+              ]
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "in_library",
+          "on_ipod",
+          "title",
+          "artist",
+          "album",
+          "album_artist",
+          "composer",
+          "genre",
+          "year",
+          "track_number",
+          "disc_number",
+          "compilation",
+          "duration_ms",
+          "bitrate_kbps",
+          "size",
+          "format",
+          "kind",
+          "plays",
+          "rating",
+          "has_artwork",
+          "path",
+          "problem",
+          "missing"
+        ],
+        "title": "Song",
+        "description": "A song. `id` starts with `m` for a master file, or `i` if it's only on the iPod."
+      },
+      "SongDifference": {
+        "properties": {
+          "song_id": {
+            "type": "string",
+            "title": "Song Id"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDifference"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "song_id",
+          "fields"
+        ],
+        "title": "SongDifference"
+      },
+      "SongList": {
+        "properties": {
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/Song"
+            },
+            "type": "array",
+            "title": "Songs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "songs"
+        ],
+        "title": "SongList"
+      },
+      "Status": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "library": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LibraryStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ipod": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IPodStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match": {
+            "$ref": "#/components/schemas/MatchStatus"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobInfo"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "last_scan_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Scan Problem"
+          },
+          "conflicting_apps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conflicting Apps"
+          },
+          "tools": {
+            "$ref": "#/components/schemas/ToolStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "library",
+          "ipod",
+          "match",
+          "jobs",
+          "last_scan_problem",
+          "conflicting_apps",
+          "tools"
+        ],
+        "title": "Status"
+      },
+      "TagProblem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "missing_title",
+              "missing_artist",
+              "missing_album",
+              "missing_album_artist",
+              "missing_genre",
+              "missing_year",
+              "missing_track_number",
+              "missing_artwork",
+              "split_album",
+              "artist_spelling",
+              "spacing"
+            ],
+            "title": "Kind"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Values"
+          },
+          "song_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Song Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "subject",
+          "values",
+          "song_ids"
+        ],
+        "title": "TagProblem"
+      },
+      "TagProblems": {
+        "properties": {
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/TagProblem"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problems"
+        ],
+        "title": "TagProblems"
+      },
+      "ToolStatus": {
+        "properties": {
+          "fpcalc": {
+            "type": "boolean",
+            "title": "Fpcalc"
+          },
+          "ffmpeg": {
+            "type": "boolean",
+            "title": "Ffmpeg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fpcalc",
+          "ffmpeg"
+        ],
+        "title": "ToolStatus"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

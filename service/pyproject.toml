@@ -47,7 +47,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["-ra", "--strict-markers", "--strict-config"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "-n", "4", "--dist=loadgroup"]
 xfail_strict = true
 
 [tool.ruff]
@@ -58,6 +58,8 @@ extend-exclude = ["qt_shim"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "B", "I", "UP", "C4", "N", "PERF", "PIE", "RET", "RUF", "SIM"]
+# Song names really do use curly quotes and long dashes.
+ignore = ["RUF001", "RUF002", "RUF003", "SIM905"]
 
 [tool.ruff.format]
 line-ending = "lf"
@@ -66,6 +68,7 @@ line-ending = "lf"
 python_version = "3.12"
 packages = ["redock"]
 strict = true
+untyped_calls_exclude = ["mutagen"]
 
 # The engine is checked upstream. Redock only checks its own use of it.
 [[tool.mypy.overrides]]

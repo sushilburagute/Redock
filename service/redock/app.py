@@ -1,13 +1,18 @@
 """Builds the service."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from mcp.server.transport_security import TransportSecuritySettings
 from starlette.types import ASGIApp
 
 from redock import __version__
 from redock.api.routes import router
-from redock.config import Config
-from redock.security import AccessGuard, LinkSigner
+from redock.core import Redock
+from redock.mcp.tools import build_mcp
+from redock.security import AccessGuard, MediaKey
 
 
 def build_api() -> FastAPI:
@@ -24,14 +29,37 @@ def build_api() -> FastAPI:
     return api
 
 
-def build_app(config: Config, interface_token: str) -> ASGIApp:
-    signer = LinkSigner()
+def build_app(redock: Redock, interface_token: str) -> ASGIApp:
+    config = redock.config
+    media_key = MediaKey()
+    mcp = build_mcp(redock)
+    mcp_app = mcp.streamable_http_app(
+        stateless_http=True,
+        json_response=True,
+        transport_security=TransportSecuritySettings(
+            allowed_hosts=sorted(config.hosts), allowed_origins=[]
+        ),
+    )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        redock.start()
+        async with mcp.session_manager.run():
+            yield
+        redock.close()
+
+    api = build_api()
+    api.router.lifespan_context = lifespan
+    api.state.redock = redock
+    api.state.media_key = media_key
+    api.router.routes.extend(mcp_app.routes)
+
     guarded = AccessGuard(
-        build_api(),
+        api,
         config=config,
         interface_token=interface_token,
-        claude_token=lambda: "",
-        signer=signer,
+        claude_token=redock.claude_token,
+        media_key=media_key,
     )
     return CORSMiddleware(
         guarded,

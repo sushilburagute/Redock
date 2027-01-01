@@ -17,35 +17,41 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from redock.config import Config
 
-LINK_LIFETIME_SECONDS = 24 * 60 * 60
+KEY_LIFETIME_SECONDS = 24 * 60 * 60
+MEDIA_PREFIX = "/api/v1/media/"
 
 
 def new_token() -> str:
     return secrets.token_urlsafe(32)
 
 
-class LinkSigner:
-    """Short-lived links for images and audio, which can't send a token header."""
+class MediaKey:
+    """Lets <img> and <audio>, which can't send a token header, load covers and songs.
+
+    It opens nothing but `MEDIA_PREFIX`, only for reading, and only for a day.
+    """
 
     def __init__(self) -> None:
         self._key = secrets.token_bytes(32)
 
-    def sign(self, path: str) -> str:
-        # Rounded up to the next hour, so the same picture keeps the same address and
-        # the browser can cache it.
-        expires = (int(time.time() + LINK_LIFETIME_SECONDS) // 3600 + 1) * 3600
-        return f"{path}?expires={expires}&signature={self._digest(path, expires)}"
+    def query(self) -> str:
+        # Rounded up to the next hour, so a picture keeps its address and the browser
+        # can cache it.
+        expires = (int(time.time() + KEY_LIFETIME_SECONDS) // 3600 + 1) * 3600
+        return f"expires={expires}&signature={self._digest(expires)}"
 
-    def valid(self, path: str, query: QueryParams) -> bool:
+    def opens(self, path: str, query: QueryParams) -> bool:
         expires = query.get("expires", "")
+        if not path.startswith(MEDIA_PREFIX):
+            return False
         if not expires.isascii() or not expires.isdigit() or int(expires) < time.time():
             return False
         return hmac.compare_digest(
-            query.get("signature", "").encode(), self._digest(path, int(expires)).encode()
+            query.get("signature", "").encode(), self._digest(int(expires)).encode()
         )
 
-    def _digest(self, path: str, expires: int) -> str:
-        return hmac.new(self._key, f"{path}\n{expires}".encode(), hashlib.sha256).hexdigest()
+    def _digest(self, expires: int) -> str:
+        return hmac.new(self._key, f"media {expires}".encode(), hashlib.sha256).hexdigest()
 
 
 def _bearer(headers: Headers) -> str:
@@ -67,13 +73,13 @@ class AccessGuard:
         config: Config,
         interface_token: str,
         claude_token: Callable[[], str],
-        signer: LinkSigner,
+        media_key: MediaKey,
     ) -> None:
         self._app = app
         self._config = config
         self._interface_token = interface_token
         self._claude_token = claude_token
-        self._signer = signer
+        self._media_key = media_key
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -106,7 +112,7 @@ class AccessGuard:
                 return None
             if _matches(_bearer(headers), self._interface_token):
                 return None
-            if scope["method"] == "GET" and self._signer.valid(
+            if scope["method"] == "GET" and self._media_key.opens(
                 path, QueryParams(scope["query_string"])
             ):
                 return None

@@ -1,0 +1,160 @@
+"""One description of the current state, for the status bar and for Claude."""
+
+import shutil
+
+from pydantic import BaseModel
+
+from redock import __version__
+from redock.core import Redock
+from redock.jobs.runner import Job, JobStatus
+from redock.platform.processes import conflicting_apps
+
+
+class LibraryStatus(BaseModel):
+    path: str
+    online: bool
+    songs: int
+    unreadable: int
+    last_scan: int | None
+    waiting_to_be_heard: int
+    """Songs Redock hasn't listened to yet, so duplicates may be incomplete."""
+
+
+class IPodStatus(BaseModel):
+    connected: bool
+    reading: bool
+    supported: bool
+    name: str
+    model: str
+    firmware: str
+    songs: int
+    capacity_bytes: int
+    free_bytes: int
+    last_read: int | None
+    problem: str | None
+
+
+class MatchStatus(BaseModel):
+    both: int
+    only_in_library: int
+    only_on_ipod: int
+
+
+class JobInfo(BaseModel):
+    id: int
+    kind: str
+    status: JobStatus
+    done: int
+    total: int
+    message: str
+
+
+class ToolStatus(BaseModel):
+    fpcalc: bool
+    ffmpeg: bool
+
+
+class Status(BaseModel):
+    version: str
+    library: LibraryStatus | None
+    ipod: IPodStatus | None
+    match: MatchStatus
+    jobs: list[JobInfo]
+    last_scan_problem: str | None
+    conflicting_apps: list[str]
+    """Running programs that could also change the iPod."""
+    tools: ToolStatus
+
+
+def job_info(job: Job) -> JobInfo:
+    return JobInfo(
+        id=job.id,
+        kind=job.kind,
+        status=job.status,
+        done=job.done,
+        total=job.total,
+        message=job.message,
+    )
+
+
+def read_status(redock: Redock) -> Status:
+    db = redock.db.read()
+    counts = db.execute(
+        "SELECT count(*) AS songs, count(problem) AS unreadable, "
+        "coalesce(sum(fingerprint IS NULL AND supported AND problem IS NULL), 0) AS unheard "
+        "FROM track WHERE missing_since IS NULL"
+    ).fetchone()
+    device_id = redock.songs.device_id()
+    linked = db.execute(
+        "SELECT count(*) AS n FROM track_link l JOIN track t ON t.id = l.track_id "
+        "WHERE l.device_id = ? AND t.missing_since IS NULL",
+        (device_id,),
+    ).fetchone()["n"]
+    on_ipod = db.execute(
+        "SELECT count(*) AS n FROM device_track WHERE device_id = ?", (device_id,)
+    ).fetchone()["n"]
+
+    root = redock.library.root()
+    scan = redock.jobs.last("scan")
+    return Status(
+        version=__version__,
+        library=LibraryStatus(
+            path=str(root.path),
+            online=root.online,
+            songs=counts["songs"],
+            unreadable=counts["unreadable"],
+            last_scan=root.last_scan,
+            waiting_to_be_heard=counts["unheard"],
+        )
+        if root
+        else None,
+        ipod=_ipod(redock, device_id, on_ipod),
+        match=MatchStatus(
+            both=linked,
+            only_in_library=counts["songs"] - linked,
+            only_on_ipod=on_ipod - linked,
+        ),
+        jobs=[job_info(job) for job in redock.jobs.active()],
+        last_scan_problem=scan.message if scan and scan.status == "failed" else None,
+        conflicting_apps=conflicting_apps(),
+        tools=ToolStatus(
+            fpcalc=redock.recognizer.fpcalc is not None,
+            ffmpeg=shutil.which("ffmpeg") is not None,
+        ),
+    )
+
+
+def _ipod(redock: Redock, device_id: str, songs: int) -> IPodStatus | None:
+    device = redock.ipod.device
+    remembered = (
+        redock.db.read().execute("SELECT * FROM device WHERE id = ?", (device_id,)).fetchone()
+    )
+    if device is None and remembered is None:
+        if not redock.ipod.problem:
+            return None
+        return IPodStatus(
+            connected=False,
+            reading=redock.ipod.reading,
+            supported=False,
+            name="iPod",
+            model="",
+            firmware="",
+            songs=0,
+            capacity_bytes=0,
+            free_bytes=0,
+            last_read=None,
+            problem=redock.ipod.problem,
+        )
+    return IPodStatus(
+        connected=device is not None,
+        reading=redock.ipod.reading,
+        supported=device.supported if device else True,
+        name=device.name if device else remembered["name"],
+        model=device.generation if device else remembered["generation"],
+        firmware=device.firmware if device else remembered["firmware"],
+        songs=songs,
+        capacity_bytes=device.capacity_bytes if device else 0,
+        free_bytes=device.free_bytes if device else 0,
+        last_read=remembered["last_read"] if remembered else None,
+        problem=redock.ipod.problem,
+    )
