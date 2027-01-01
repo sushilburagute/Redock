@@ -21,12 +21,14 @@ from redock.app import build_app
 from redock.batches.service import find_ffmpeg
 from redock.config import DEFAULT_PORT, Config, default_data_dir
 from redock.core import Redock
+from redock.db.database import NewerDatabaseError
 from redock.logs import start_logging
 from redock.matching.fingerprint import find_fpcalc
 from redock.platform.instance import AlreadyRunningError, InstanceLock
 
 EXIT_ALREADY_RUNNING = 3
 EXIT_PORT_IN_USE = 4
+EXIT_NEWER_DATA = 5
 
 
 def _say(**message: object) -> None:
@@ -77,6 +79,29 @@ def _sample(config: Config, songs: int) -> Redock:
     return redock
 
 
+def _check() -> int:
+    """For a packaged service: whether every module of the engine came along and loads."""
+    import importlib
+
+    from redock.engine.bootstrap import prepare_engine
+
+    source = prepare_engine().source
+    names = [
+        ".".join(path.relative_to(source).with_suffix("").parts).removesuffix(".__init__")
+        for top in ("iPodDB", "device_registry", "storage", "iOpenPod")
+        for path in sorted((source / top).rglob("*.py"))
+        if path.name != "__main__.py"
+    ]
+    problems = {}
+    for name in [*names, "redock.engine.gateway"]:
+        try:
+            importlib.import_module(name)
+        except Exception as error:
+            problems[name] = f"{type(error).__name__}: {error}"
+    _say(event="checked", modules=len(names), problems=problems)
+    return 1 if problems else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="redock-service")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -91,7 +116,12 @@ def main() -> int:
         metavar="SONGS",
         help="use a made-up iPod and music folder instead of the real ones",
     )
+    parser.add_argument(
+        "--check", action="store_true", help="load every part, then stop. Looks at no iPod"
+    )
     options = parser.parse_args()
+    if options.check:
+        return _check()
     data_dir = default_data_dir()
     if options.sample and "REDOCK_DATA_DIR" not in os.environ:
         data_dir = Path(tempfile.gettempdir()) / "redock-sample"
@@ -120,7 +150,11 @@ def main() -> int:
         return EXIT_PORT_IN_USE
 
     start_logging(config.data_dir)
-    redock = _sample(config, options.sample) if options.sample else _real(config)
+    try:
+        redock = _sample(config, options.sample) if options.sample else _real(config)
+    except NewerDatabaseError:
+        _say(event="failed", reason="newer_data")
+        return EXIT_NEWER_DATA
     server = uvicorn.Server(
         uvicorn.Config(
             build_app(redock, token), log_level="warning", log_config=None, access_log=False

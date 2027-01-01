@@ -12,7 +12,7 @@ Detailed plans are listed in [README.md](README.md).
 | --- | --- |
 | Platforms | Windows 11 first; macOS 12.3 or later (Apple Silicon and Intel) in the last phase |
 | Device | iPod Classic 6th gen, modded with a 128 GB SD card, FAT32; other models aren't a goal |
-| Master library | A folder you choose, currently `E:\Data\[Media] - Music` on an external SSD; the iPod is a copy |
+| Master library | A folder you choose, currently on an external SSD; the iPod is a copy |
 | Playlists | Managed in Redock, with M3U export |
 | Spotify | Spotify to iPod first; iPod to Spotify later |
 | Interface | Tauri, React, TypeScript |

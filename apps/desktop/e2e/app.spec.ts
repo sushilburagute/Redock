@@ -470,10 +470,14 @@ test('an interrupted change is announced everywhere, with steps that go away', a
     for (const batch of body.batches ?? [body]) if (batch.id === id) Object.assign(batch, { status: 'needs_recovery', message: 'Redock stopped in the middle of this.', ...(batch.contents && { steps }) })
     await route.fulfill({ response, json: body })
   })
-  await open(page, 'ipod')
-  const made = page.waitForResponse((response) => response.url().endsWith('/batches/sync'))
-  await page.getByRole('button', { name: 'Review a sync' }).click()
-  id = (await (await made).json()).id
+  await open(page)
+  // A change of its own, to a song no other test touches, so that it can't get in their way.
+  const service = { headers: { Authorization: 'Bearer playwright-only-interface-token' } }
+  const base = 'http://127.0.0.1:47611/api/v1'
+  const { songs } = await (await page.request.get(`${base}/tracks`, service)).json()
+  const song = songs.findLast((one: { in_library: boolean; problem: string | null }) => one.in_library && !one.problem)
+  const made = await page.request.post(`${base}/batches/edits`, { ...service, data: { title: 'A change cut short', song_ids: [song.id], changes: { genre: 'Cut short' } } })
+  id = (await made.json()).id
   await page.goto('/#settings/logs')
   await page.reload()
   await expect(page.getByText('was interrupted. Nothing more happens until you decide.')).toBeVisible({ timeout: 30_000 })
@@ -484,6 +488,8 @@ test('an interrupted change is announced everywhere, with steps that go away', a
   steps = steps.slice(1)
   await expect(next.getByRole('listitem')).toHaveCount(0)
   await expect(next).toContainText('Choose Continue')
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await page.request.delete(`${base}/batches/${id}`, service)
 })
 
 test('a support file is saved where the owner says', async ({ page }) => {

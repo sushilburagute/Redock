@@ -38,6 +38,9 @@ Exact versions are pinned in lockfiles when the repo is set up in phase 0. Versi
 | D10 | Spotify data arrives through Claude; the service never calls Spotify | No Spotify app registration or login to maintain | Built-in connection (later) |
 | D11 | Playlists live in Redock's database, with M3U8 export | Owner's decision | Files as the only source |
 | D12 | Windows code sits behind a small platform interface | Mac comes last without a rewrite | Windows calls throughout |
+| D14 | FFmpeg and Chromaprint aren't in the installer. Settings gives the command that installs each one | They would more than double the download, and FFmpeg's license would need its complete source with every release | Bundling them |
+| D15 | The Windows app installs to `%LOCALAPPDATA%\Programs\Redock` | Tauri's usual folder is `%LOCALAPPDATA%\Redock`, where the owner's database is | The usual folder |
+| D16 | Only the engine files Redock can reach are packaged, 498 of 806 | Leaves out the engine's interface, its games data and its pictures. Some of its game code stays, because the engine imports it, and that code is under the GPL | The whole engine |
 
 ## Setup on this PC
 

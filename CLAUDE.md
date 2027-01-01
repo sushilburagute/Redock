@@ -29,6 +29,7 @@ Run from the repo root.
 | Update the API contract | `cd service`, `uv run python -m redock.openapi`, then `pnpm --filter @redock/desktop types` |
 | Interface checks | `pnpm check`, `pnpm test`, `pnpm --filter @redock/desktop e2e` |
 | Open the app on made-up data | Set `REDOCK_SAMPLE=1500`, then `pnpm --filter @redock/desktop tauri dev` |
+| Build and check the packaged service | `uv run --project service --group package python packaging/build.py --service-only`, then `uv run --project service python packaging/check.py` |
 
 Without `REDOCK_SAMPLE`, the app reads the real library and iPod. Agents always set it.
 

@@ -1,6 +1,7 @@
 import { Article, CheckCircle, Desktop, FolderOpen, Globe, Info, Moon, PaintBrush, Sun, Tag, Toolbox, WarningCircle, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { useActions, useBackupActions, useBackups, useIntake, useIntakeActions, useStatus } from '../../api/queries'
+import { Copyable } from '../../components/Copyable'
 import { FolderPicker } from '../../components/FolderPicker'
 import { Page } from '../../components/Page'
 import { Signature } from '../../components/Signature'
@@ -127,17 +128,20 @@ function Appearance() {
 
 function Helpers() {
   const tools = useStatus().data?.tools
-  const helper = (name: string, use: string, there: boolean | undefined) => (
+  const helper = (name: string, use: string, there: boolean | undefined, winget: string) => (
     <li className="flex items-start gap-2.5 border-t border-line-subtle py-3 first:border-0 first:pt-0">
       {there ? <CheckCircle weight="fill" className="mt-0.5 shrink-0 text-success" /> : <WarningCircle weight="fill" className="mt-0.5 shrink-0 text-warning" />}
-      <span><span className="block type-ui text-fg">{name}, {there ? 'installed' : 'not installed'}</span><span className="type-body text-fg-tertiary">{use}</span></span>
+      <div className="min-w-0 max-w-[34rem] flex-1">
+        <span className="block type-ui text-fg">{name}, {there ? 'installed' : 'not installed'}</span><span className="type-body text-fg-tertiary">{use}</span>
+        {!there && <Copyable label={`Command to install ${name}`} value={`winget install --id ${winget} --exact`} />}
+      </div>
     </li>
   )
   return (
-    <Setting title="Helper programs" note="Free programs that Redock uses when they’re installed.">
+    <Setting title="Helper programs" note="Free programs that Redock uses. To install one, paste its command into Terminal, then close Redock and open it again.">
       <ul className="mt-4">
-        {helper('FFmpeg', 'Draws waveforms, and converts songs the iPod can’t play to MP3.', tools?.ffmpeg)}
-        {helper('Chromaprint', 'Finds duplicates by how they sound.', tools?.fpcalc)}
+        {helper('FFmpeg', 'Draws waveforms, and converts songs and videos the iPod can’t play. Needed to add anything to the iPod.', tools?.ffmpeg, 'Gyan.FFmpeg')}
+        {helper('Chromaprint', 'Finds duplicates by how they sound, and checks new music for copies.', tools?.fpcalc, 'AcoustID.Chromaprint')}
       </ul>
     </Setting>
   )

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "category": "Music",
+    "homepage": "https://github.com/sushilburagute/Redock",
+    "license": "GPL-3.0-or-later",
+    "shortDescription": "Organize and sync an iPod Classic",
+    "resources": {
+      "../../../build/service/redock-service/": "service/",
+      "../../../build/licenses/": "licenses/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "../../../packaging/windows/hooks.nsh"
+      }
+    }
+  }
+}
