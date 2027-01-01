@@ -26,6 +26,11 @@ Run from the repo root.
 | Check the tools on this PC | `powershell -File scripts/check-setup.ps1` |
 | Set up | `git submodule update --init`, `uv sync --project service`, `pnpm install` |
 | Service checks | `cd service`, then `uv run ruff check .`, `uv run mypy`, `uv run pytest` |
+| Update the API contract | `cd service`, `uv run python -m redock.openapi`, then `pnpm --filter @redock/desktop types` |
+| Interface checks | `pnpm check`, `pnpm test`, `pnpm --filter @redock/desktop e2e` |
+| Open the app on made-up data | Set `REDOCK_SAMPLE=1500`, then `pnpm --filter @redock/desktop tauri dev` |
+
+Without `REDOCK_SAMPLE`, the app reads the real library and iPod. Agents always set it.
 
 ## Style
 

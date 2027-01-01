@@ -18,6 +18,9 @@ git clone --recurse-submodules https://github.com/sushilburagute/Redock
 cd Redock
 powershell -File scripts/check-setup.ps1
 uv sync --project service
+pnpm install
+$env:REDOCK_SAMPLE = 1500   # made-up music and a made-up iPod; leave it out for your own
+pnpm --filter @redock/desktop tauri dev
 ```
 
 ## License

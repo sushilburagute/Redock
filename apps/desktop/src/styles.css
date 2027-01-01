@@ -1,0 +1,113 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/anek-latin/standard.css';
+@import '@fontsource-variable/anek-devanagari/standard.css';
+
+/* Colours come from the iPod Classic itself: its two anodized finishes, the gold of
+   the dock contacts, the blue of the lit menu, and the orange under the Hold switch. */
+@theme inline {
+  --color-shell: var(--shell);
+  --color-shell-edge: var(--shell-edge);
+  --color-face: var(--face);
+  --color-face-alt: var(--face-alt);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-lit: var(--lit);
+  --color-lit-ink: var(--lit-ink);
+  --color-lit-dim: var(--lit-dim);
+  --color-contact: var(--contact);
+  --color-hold: var(--hold);
+  --font-sans: 'Anek Latin Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.875rem;
+}
+
+:root {
+  color-scheme: light;
+  --shell: #ccd1d3;
+  --shell-edge: #aab1b4;
+  --face: #f7f9f9;
+  --face-alt: #edf0f1;
+  --line: #d6dbdd;
+  --edge: #99a2a6;
+  --ink: #1a2124;
+  --ink-soft: #536066;
+  --lit: #0b5c86;
+  --lit-ink: #ffffff;
+  --lit-dim: #d3e4ec;
+  --contact: #b5832a;
+  --hold: #c2460c;
+}
+
+:root[data-finish='black'] {
+  color-scheme: dark;
+  --shell: #3a3e41;
+  --shell-edge: #24282a;
+  --face: #1f2325;
+  --face-alt: #282d2f;
+  --line: #383e41;
+  --edge: #6b757a;
+  --ink: #e8ecec;
+  --ink-soft: #a3adb1;
+  --lit: #7cc4e6;
+  --lit-ink: #0c2230;
+  --lit-dim: #24404e;
+  --contact: #deb35c;
+  --hold: #ff9257;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--shell);
+    color: var(--ink);
+    font-size: var(--text-base);
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums lining-nums;
+    overflow: hidden;
+    user-select: none;
+  }
+  button:not(:disabled) {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--lit);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--lit);
+    color: var(--lit-ink);
+  }
+}
+
+/* The width axis does the work a second typeface usually would: condensed where a
+   column is tight, expanded for the few words that name a place. */
+@utility narrow {
+  font-stretch: 84%;
+}
+@utility wide {
+  font-stretch: 112%;
+}
+@utility scroll-area {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--shell-edge) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,84 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** The first run reads 5,000 songs, so wait until every one is there. */
+async function open(page: Page, route = 'library') {
+  await page.goto(`/#${route}`)
+  await expect(page.getByRole('button', { name: /songs match/ })).toBeVisible({ timeout: 90_000 })
+}
+
+test.setTimeout(120_000)
+
+test('finding and choosing songs works from the keyboard alone', async ({ page }) => {
+  await open(page)
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await page.keyboard.press('Control+f')
+  await page.keyboard.type('glass weather')
+  await expect(page.getByRole('status')).toHaveText('6 songs')
+  const artists = page.getByRole('listbox', { name: 'Artists' })
+  await artists.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(artists.getByRole('option', { selected: true })).toContainText('Nadia Okafor')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('heading', { name: 'Glass Weather' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('listbox', { name: /Songs on/ }).getByRole('option', { selected: true })).toContainText('Barometer')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('region', { name: 'Now playing' })).toContainText('Barometer')
+})
+
+test('5,000 songs scroll without dropping below 30 frames a second', async ({ page }) => {
+  await open(page)
+  const list = page.getByRole('listbox', { name: 'Songs' })
+  await expect(list.getByRole('option').first()).toBeVisible()
+  const slowest = await list.evaluate(async (element) => {
+    const gaps: number[] = []
+    let last = performance.now()
+    for (let frame = 0; frame < 120; frame++) {
+      element.scrollTop += 900
+      await new Promise(requestAnimationFrame)
+      const now = performance.now()
+      gaps.push(now - last)
+      last = now
+    }
+    return gaps.sort((a, b) => b - a)[Math.floor(gaps.length * 0.05)] ?? 0
+  })
+  expect(slowest).toBeLessThan(33)
+  expect(await list.getByRole('option').count()).toBeLessThan(80)
+})
+
+test('a search with no results offers a way back', async ({ page }) => {
+  await open(page)
+  await page.getByRole('searchbox').fill('zzzz')
+  await page.getByRole('button', { name: 'Show all songs' }).click()
+  await expect(page.getByRole('listbox', { name: 'Songs' })).toBeVisible()
+})
+
+test('the iPod page shows each kind of difference', async ({ page }) => {
+  await open(page, 'ipod')
+  for (const name of [/Only on the iPod/, /Only in your library/, /Everything/]) {
+    await page.getByRole('tab', { name }).click()
+    await expect(page.getByRole('option').first()).toBeVisible()
+  }
+  await page.getByRole('tab', { name: /Different tags/ }).click()
+  await expect(page.getByRole('cell', { name: 'Empty' }).first()).toBeVisible()
+})
+
+test('duplicates, tag problems and Claude’s details load', async ({ page }) => {
+  await open(page, 'duplicates')
+  await expect(page.getByRole('button', { name: /^Play / }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Tag problems' }).click()
+  await page.getByRole('button', { name: /No artwork/ }).click()
+  await expect(page.getByRole('option').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Connect Claude' }).click()
+  await expect(page.getByLabel('Address', { exact: true })).toHaveText(/127\.0\.0\.1:\d+\/mcp/)
+  await expect(page.getByLabel('Authorization header', { exact: true })).toContainText('••••')
+})
+
+test('a folder that isn’t there is explained', async ({ page }) => {
+  await open(page, 'settings')
+  await page.getByLabel('Music folder').fill('C:\\does\\not\\exist')
+  await page.getByRole('button', { name: 'Choose another folder' }).click()
+  await expect(page.getByRole('alert')).toContainText('doesn’t exist'.replace('’', "'"))
+})

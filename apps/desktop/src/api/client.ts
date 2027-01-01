@@ -1,0 +1,43 @@
+import createClient, { type Client } from 'openapi-fetch'
+import type { components, paths } from './generated/schema'
+
+export type Song = components['schemas']['Song']
+export type Status = components['schemas']['Status']
+export type Comparison = components['schemas']['Comparison']
+export type TagProblem = components['schemas']['TagProblem']
+export type DuplicateGroup = components['schemas']['DuplicateSongs']
+export type ClaudeConnection = components['schemas']['ClaudeConnection']
+export type Job = components['schemas']['JobInfo']
+
+export interface Connection {
+  base: string
+  api: Client<paths>
+}
+
+/** Inside Tauri the app hands over the address and token. In a browser, Vite does. */
+export async function connect(): Promise<Connection> {
+  const { port, token } = await address()
+  const base = `http://127.0.0.1:${port}`
+  return { base, api: createClient<paths>({ baseUrl: base, headers: { Authorization: `Bearer ${token}` } }) }
+}
+
+async function address(): Promise<{ port: number; token: string }> {
+  if ('__TAURI_INTERNALS__' in window) {
+    const { invoke } = await import('@tauri-apps/api/core')
+    return invoke('service_address')
+  }
+  if (import.meta.env.DEV && import.meta.env.VITE_REDOCK_TOKEN) {
+    return { port: Number(import.meta.env.VITE_REDOCK_PORT ?? 47600), token: import.meta.env.VITE_REDOCK_TOKEN }
+  }
+  throw new Error('not_in_app')
+}
+
+/** The service explains its own errors. Anything else means it couldn't be reached. */
+export async function unwrap<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+  const { data, error, response } = await request.catch(() => {
+    throw new Error('Redock’s service stopped answering. Close Redock and open it again.')
+  })
+  if (response.ok) return data as T
+  const detail = (error as { detail?: unknown } | undefined)?.detail
+  throw new Error(typeof detail === 'string' ? detail : 'That didn’t work. Try again.')
+}
