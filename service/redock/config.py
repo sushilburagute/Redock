@@ -8,7 +8,7 @@ DEFAULT_PORT = 47600
 
 # The packaged app's own origins. Windows uses the http form, macOS the tauri form.
 APP_ORIGINS = ("http://tauri.localhost", "https://tauri.localhost", "tauri://localhost")
-DEV_ORIGINS = ("http://localhost:1420", "http://127.0.0.1:1420")
+DEV_ORIGINS = ("http://localhost:1420", "http://127.0.0.1:1420", "http://127.0.0.1:1421")
 
 
 def default_data_dir() -> Path:

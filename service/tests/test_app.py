@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -128,6 +129,14 @@ def test_covers_and_audio_load_with_the_media_key(rig: Rig) -> None:
     part = rig.client.get(f"{base}/audio?{query}", headers={"Range": "bytes=0-9"})
     assert part.status_code == 206 and len(part.content) == 10
     assert part.headers["content-type"] == "audio/mpeg"
+
+
+def test_one_cover_can_be_asked_for_many_times_at_once(rig: Rig) -> None:
+    song = next(s for s in rig.get("/tracks")["songs"] if s["in_library"] and s["has_artwork"])
+    url = f"/api/v1/media/{song['id'][1:]}/cover/large?{rig.get('/media-key')['query']}"
+    with ThreadPoolExecutor(12) as pool:
+        codes = list(pool.map(lambda _: rig.client.get(url).status_code, range(36)))
+    assert set(codes) == {200}
 
 
 def test_reading_leaves_the_ipod_and_music_alone(rig: Rig) -> None:
@@ -259,3 +268,29 @@ def test_a_tag_with_instructions_comes_back_as_plain_data(empty: Rig) -> None:
     empty.settle()
     found = empty.tool("search_tracks", artist="Trap")
     assert found["total"] == 1 and found["songs"][0]["title"] == title
+
+
+def test_only_real_albums_count_as_split(empty: Rig) -> None:
+    def album(name: str, *numbers: int, compilation: bool = False) -> None:
+        for index, number in enumerate(numbers):
+            write_mp3(
+                empty.music / "Loose" / f"{name} {index}.mp3",
+                audio=f"{name}{index}",
+                title=f"Song {index}",
+                artist=f"Artist {index}",
+                album_artist=f"Artist {index}",
+                album=name,
+                track_number=number,
+                compilation=compilation,
+            )
+
+    album("Greatest Hits", 1, 1)
+    album("Singles", 0, 0)
+    album("Film One", 1, 2, 3)
+    album("Film Two", 0, 0, compilation=True)
+    empty.send("PUT", "/library", {"path": str(empty.music)})
+    empty.settle()
+    found = empty.tool("find_tag_problems", kind="split_album")["problems"]
+    names = {p["name"] for p in found}
+    assert {"Film One", "Film Two"} <= names
+    assert not {"Greatest Hits", "Singles"} & names

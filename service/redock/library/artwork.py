@@ -1,6 +1,7 @@
 """Small covers for the interface, made once and kept in Redock's own folder."""
 
 import io
+import threading
 import warnings
 from pathlib import Path
 
@@ -18,6 +19,9 @@ class Artwork:
         self._db = database
         self._library = library
         self._cache = cache
+        # Windows won't replace a file that is being read, and the interface asks for one
+        # album's cover several times at once. Songs that share a cover share a lock.
+        self._making = [threading.Lock() for _ in range(16)]
 
     def thumbnail(self, track_id: int, size: str) -> Path | None:
         row = (
@@ -28,8 +32,10 @@ class Artwork:
         if row is None or not row["artwork_hash"]:
             return None
         target = self._cache / f"{row['artwork_hash']}-{size}.webp"
-        if target.exists():
-            return target
+        with self._making[int(row["artwork_hash"][:2], 16) % len(self._making)]:
+            return target if target.exists() else self._make(track_id, size, target)
+
+    def _make(self, track_id: int, size: str, target: Path) -> Path | None:
         path = self._library.file(track_id)
         data = read_artwork(path) if path else None
         if data is None:
@@ -49,7 +55,7 @@ class Artwork:
         ):
             return None
         self._cache.mkdir(parents=True, exist_ok=True)
-        partial = self._cache / f"{target.name}.{id(small):x}.tmp"
+        partial = self._cache / f"{target.name}.tmp"
         small.save(partial, "WEBP", quality=82)
         partial.replace(target)
         return target

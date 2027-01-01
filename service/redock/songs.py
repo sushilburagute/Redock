@@ -237,7 +237,9 @@ def tag_problems(songs: Sequence[Song]) -> list[TagProblem]:
             albums[(song.path.rpartition("/")[0], fold(song.album))].append(song)
     for group in albums.values():
         names = _most_used(song.album_artist or song.artist for song in group)
-        if len(names) > 1:
+        # "Greatest Hits" by two bands, or a folder of "Singles", isn't one album. The
+        # songs of a real one share guests, a compilation mark or a run of track numbers.
+        if len(names) > 1 and _is_one_album(group):
             problems.append(
                 TagProblem(
                     kind="split_album",
@@ -274,6 +276,13 @@ def tag_problems(songs: Sequence[Song]) -> list[TagProblem]:
     if untidy:
         problems.append(TagProblem(kind="spacing", subject="", values=[], song_ids=untidy))
     return problems
+
+
+def _is_one_album(songs: Sequence[Song]) -> bool:
+    if any(song.compilation for song in songs):
+        return True
+    numbers = [(song.disc_number, song.track_number) for song in songs if song.track_number]
+    return len(numbers) == len(songs) == len(set(numbers))
 
 
 def _most_used(names: Iterable[str]) -> list[str]:
