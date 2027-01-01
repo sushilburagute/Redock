@@ -392,6 +392,12 @@ class Proposals:
             raise ValueError("Give the change a name.")
         return self._store.add(name, source, self._songs.device_id(), items)
 
+    def has_device(self) -> bool:
+        return bool(self._songs.device_id())
+
+    def save_items(self, title: str, source: Source, items: list[Item]) -> Batch:
+        return self._save(title, source, items, "Choose at least one song.")
+
     def _device(self) -> str:
         device = self._songs.device_id()
         if not device:

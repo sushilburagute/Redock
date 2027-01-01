@@ -290,6 +290,149 @@
         }
       }
     },
+    "/api/v1/intake": {
+      "get": {
+        "summary": "Get Intake",
+        "operationId": "get_intake",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/intake/check": {
+      "post": {
+        "summary": "Check Intake",
+        "operationId": "check_intake",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/intake/folder": {
+      "put": {
+        "summary": "Choose Inbox",
+        "operationId": "choose_inbox",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/intake/batch": {
+      "post": {
+        "summary": "Propose Adding",
+        "operationId": "propose_adding",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sources"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeBatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/intake/set-aside": {
+      "post": {
+        "summary": "Set Aside",
+        "operationId": "set_aside",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sources"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetAside"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/batches": {
       "get": {
         "summary": "List Batches",
@@ -749,6 +892,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/device/lost-songs/seen": {
+      "post": {
+        "summary": "Dismiss Lost Songs",
+        "operationId": "dismiss_lost_songs",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           }
         }
       }
@@ -1829,6 +1983,10 @@
             ],
             "title": "Problem"
           },
+          "lost_songs": {
+            "type": "integer",
+            "title": "Lost Songs"
+          },
           "interrupted": {
             "type": "boolean",
             "title": "Interrupted"
@@ -1847,6 +2005,7 @@
           "free_bytes",
           "last_read",
           "problem",
+          "lost_songs",
           "interrupted"
         ],
         "title": "IPodStatus"
@@ -1863,6 +2022,88 @@
           "id"
         ],
         "title": "ImageInfo"
+      },
+      "InboxChoice": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "InboxChoice"
+      },
+      "IntakeBatch": {
+        "properties": {
+          "batch_id": {
+            "type": "integer",
+            "title": "Batch Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id"
+        ],
+        "title": "IntakeBatch"
+      },
+      "IntakeState": {
+        "properties": {
+          "inbox": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inbox"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/NewSong"
+            },
+            "type": "array",
+            "title": "Songs"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "inbox",
+          "online",
+          "checked",
+          "songs",
+          "last_result"
+        ],
+        "title": "IntakeState"
       },
       "ItemInfo": {
         "properties": {
@@ -2136,6 +2377,112 @@
         "title": "MediaAccess",
         "description": "Add `query` to a `/media` address so an <img> or <audio> element can load it."
       },
+      "NewSong": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "add",
+              "duplicate",
+              "similar",
+              "problem",
+              "busy"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "album": {
+            "type": "string",
+            "title": "Album"
+          },
+          "genre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genre"
+          },
+          "album_artist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Album Artist"
+          },
+          "convert": {
+            "type": "boolean",
+            "title": "Convert"
+          },
+          "match_song_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Song Id"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "bitrate_kbps": {
+            "type": "integer",
+            "title": "Bitrate Kbps"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "decision",
+          "reason",
+          "target",
+          "title",
+          "artist",
+          "album",
+          "genre",
+          "album_artist",
+          "convert",
+          "match_song_id",
+          "duration_ms",
+          "bitrate_kbps",
+          "format"
+        ],
+        "title": "NewSong"
+      },
       "NotDuplicates": {
         "properties": {
           "song_ids": {
@@ -2398,6 +2745,19 @@
         ],
         "title": "Selection"
       },
+      "SetAside": {
+        "properties": {
+          "moved": {
+            "type": "integer",
+            "title": "Moved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "moved"
+        ],
+        "title": "SetAside"
+      },
       "Song": {
         "properties": {
           "id": {
@@ -2610,6 +2970,22 @@
         ],
         "title": "SongList"
       },
+      "Sources": {
+        "properties": {
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sources"
+        ],
+        "title": "Sources"
+      },
       "SpotifyUnmatched": {
         "properties": {
           "uri": {
@@ -2721,6 +3097,10 @@
             "type": "array",
             "title": "Conflicting Apps"
           },
+          "itunes_opens_by_itself": {
+            "type": "boolean",
+            "title": "Itunes Opens By Itself"
+          },
           "tools": {
             "$ref": "#/components/schemas/ToolStatus"
           }
@@ -2737,6 +3117,7 @@
           "waiting_for_ipod",
           "changes_revision",
           "conflicting_apps",
+          "itunes_opens_by_itself",
           "tools"
         ],
         "title": "Status"

@@ -17,7 +17,7 @@ export function IPodPage() {
   const songs = useSongs().data
   const found = useComparison().data
   const { readIPod } = useActions()
-  const { sync, copy } = useBatchActions()
+  const { sync, copy, seenLostSongs } = useBatchActions()
   const [view, setView] = useState<View>('only_ipod')
   const byId = useMemo(() => new Map(songs?.map((song) => [song.id, song])), [songs])
   const pick = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? [])
@@ -61,6 +61,17 @@ export function IPodPage() {
       )}
     >
       {(sync.error ?? copy.error) && <Warning>{(sync.error ?? copy.error)?.message}</Warning>}
+      {ipod.lost_songs > 0 && (
+        <Warning>
+          Another program removed {songCount(ipod.lost_songs)} from this iPod since Redock last read it. That’s usually iTunes syncing. Turn off its syncing first, then use “Review a sync” to put back the ones in your library.{' '}
+          <button type="button" onClick={() => seenLostSongs.mutate()} className="text-lit hover:underline">Dismiss</button>
+        </Warning>
+      )}
+      {status.itunes_opens_by_itself && (
+        <Warning>
+          iTunes is set to open when this iPod is connected, and could sync over what Redock does. In Task Manager, open Startup apps, disable iTunesHelper and restart your PC.
+        </Warning>
+      )}
       {!ipod.supported && <Warning>Redock is made for the iPod Classic 6th gen. It will never write to this model.</Warning>}
       {status.conflicting_apps.length > 0 && (
         <Warning>{status.conflicting_apps.join(' and ')} {status.conflicting_apps.length > 1 ? 'are' : 'is'} running and could change the iPod while you look. Close {status.conflicting_apps.length > 1 ? 'them' : 'it'} to be sure this stays accurate.</Warning>

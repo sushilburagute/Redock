@@ -449,3 +449,31 @@ def test_an_interrupted_restore_leaves_a_choice(empty: Rig, tmp_path: Path, keep
     assert answer.status_code == 204, answer.text
     status = empty.get("/status")["ipod"]
     assert not status["interrupted"] and status["songs"] == (12 if keep else 3)
+
+
+def test_songs_removed_by_another_program_are_noticed(empty: Rig) -> None:
+    def lost() -> int:
+        return int(empty.get("/status")["ipod"]["lost_songs"])
+
+    empty.send("PUT", "/library", {"path": str(empty.music)})
+    empty.settle()
+    empty.gateway.connect(empty.device)
+    empty.redock.ipod.look()
+    empty.redock.ipod.look()
+    assert lost() == 0
+    made = empty.tool("propose_sync")
+    empty.send("POST", f"/batches/{made['batch_id']}/approve")
+    empty.settle()
+    empty.send("POST", f"/batches/{made['batch_id']}/undo")
+    empty.settle()
+    empty.redock.ipod.look()
+    assert lost() == 0, "Redock's own changes don't count"
+
+    # What iTunes did: a library without the songs it doesn't know.
+    now = empty.gateway.load(empty.device.device.device_id)
+    empty.gateway.change_outside(replace(now, tracks=now.tracks[4:]))
+    empty.redock.ipod.look()
+    empty.redock.ipod.look()
+    assert lost() == 4
+    assert empty.send("POST", "/device/lost-songs/seen").status_code == 204
+    assert lost() == 0

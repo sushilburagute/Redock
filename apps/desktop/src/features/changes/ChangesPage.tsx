@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { BatchDetail, BatchItem, BatchSummary, Job } from '../../api/client'
 import { useActions, useBatch, useBatchActions, useBatches, useProposedCover, useSongs, useStatus } from '../../api/queries'
 import { Button } from '../../components/Button'
@@ -77,8 +77,25 @@ function Frame({ children }: { children: React.ReactNode }) {
 
 type Filter = 'all' | 'ticked' | 'unticked' | 'problems'
 
-function Review({ batch }: { batch: BatchDetail }) {
+function Review({ batch: saved }: { batch: BatchDetail }) {
   const { select } = useBatchActions()
+  // Ticks show here at once. They give way to the service's answer when the last one is in.
+  const [ticks, setTicks] = useState<ReadonlyMap<number, boolean>>(new Map())
+  const batch = useMemo(() => {
+    if (!ticks.size) return saved
+    const contents = saved.contents.map((item) => ({ ...item, selected: ticks.get(item.id) ?? item.selected }))
+    const ticked = contents.filter((item) => item.selected)
+    return { ...saved, contents, selected: ticked.length, removals: ticked.filter((item) => ['ipod_remove', 'trash_song'].includes(item.kind)).length }
+  }, [saved, ticks])
+  const waiting = useRef(0)
+  const tick = (items: number[] | null, selected: boolean) => {
+    setTicks((now) => new Map([...now, ...(items ?? saved.contents.map((item) => item.id)).map((id) => [id, selected] as const)]))
+    waiting.current += 1
+    void select.mutateAsync({ id: saved.id, items, selected }).catch(() => undefined).finally(() => {
+      waiting.current -= 1
+      if (!waiting.current) setTicks(new Map())
+    })
+  }
   const [filter, setFilter] = useState<Filter>('all')
   const open = batch.status === 'proposed'
   const problems = batch.contents.filter((item) => item.message).length
@@ -121,7 +138,7 @@ function Review({ batch }: { batch: BatchDetail }) {
                     aria-label="Every song"
                     checked={batch.selected === batch.items}
                     ref={(box) => { if (box) box.indeterminate = batch.selected > 0 && batch.selected < batch.items }}
-                    onChange={(event) => select.mutate({ id: batch.id, items: null, selected: event.target.checked })}
+                    onChange={(event) => tick(null, event.target.checked)}
                     className="size-4 accent-lit"
                   />
                 )}
@@ -133,11 +150,12 @@ function Review({ batch }: { batch: BatchDetail }) {
             </tr>
           </thead>
           {shown.map((item) => (
-            <Row key={item.id} item={item} open={open} onToggle={(selected) => select.mutate({ id: batch.id, items: [item.id], selected })} />
+            <Row key={item.id} item={item} open={open} onToggle={(selected) => tick([item.id], selected)} />
           ))}
         </table>
       </div>
-      <Decision batch={batch} />
+      {select.error && <p role="alert" className="px-6 py-2 text-hold">{select.error.message}</p>}
+      <Decision batch={batch} settling={ticks.size > 0} />
     </section>
   )
 }
@@ -162,7 +180,7 @@ const KIND_WORDS: Partial<Record<BatchItem['kind'], [change: string, now: string
 function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggle: (selected: boolean) => void }) {
   const songs = useSongs().data
   const song = songs?.find((candidate) => candidate.id === item.song_id)
-  const words = item.playlist ? describePlaylist(item.playlist) : KIND_WORDS[item.kind]
+  const words = item.playlist ? describePlaylist(item.playlist) : item.kind === 'add_song' ? addingWords(item) : KIND_WORDS[item.kind]
   const fields = Object.keys(item.after)
   const rows = words ? 1 : fields.length
   const name = item.title || 'No title'
@@ -201,6 +219,12 @@ function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggl
   )
 }
 
+const addingWords = (item: BatchItem): [string, string, string] => [
+  'Add',
+  'In the folder for new music',
+  `${String(item.after.to)}${item.after.convert ? ', converted to MP3' : ''}`,
+]
+
 function describePlaylist({ name_before, name_after, added, removed, songs_before, songs_after, reordered, to_check, missing }: NonNullable<BatchItem['playlist']>): [string, string, string] {
   if (!name_after) return ['Delete', songCount(songs_before), 'Deleted here and on the iPod']
   const list = (names: string[]) => names.slice(0, 5).join('; ') + (names.length > 5 ? `; and ${names.length - 5} more` : '')
@@ -225,7 +249,7 @@ function NewCover({ image }: { image: string }) {
 }
 
 /** The one place a change is approved, continued or undone. */
-function Decision({ batch }: { batch: BatchDetail }) {
+function Decision({ batch, settling }: { batch: BatchDetail; settling: boolean }) {
   const { decide } = useBatchActions()
   const { cancel } = useActions()
   const job = useStatus().data?.jobs.find((item) => item.kind === 'batch')
@@ -248,7 +272,7 @@ function Decision({ batch }: { batch: BatchDetail }) {
           {batch.status === 'proposed' && (
             <>
               <Button quiet disabled={decide.isPending} onClick={() => act('reject')}>Reject</Button>
-              <Button disabled={!batch.selected || decide.isPending} onClick={() => (batch.removals ? setConfirming('approve') : act('approve'))}>
+              <Button disabled={!batch.selected || settling || decide.isPending} onClick={() => (batch.removals ? setConfirming('approve') : act('approve'))}>
                 Approve {countOf(batch)}
               </Button>
             </>

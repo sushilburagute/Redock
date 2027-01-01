@@ -322,7 +322,7 @@ class DeviceChanges:
         by_id: dict[int, DeviceTrack],
         current: DeviceLibrary,
     ) -> list[DeviceEdit]:
-        if _adds(item) and item.device_track_id is None:
+        if _adds(item) and item.device_track_id is None and item.ipod_before:
             self._find_added(item, current)
         track = by_id.get(item.device_track_id or 0)
         if _is_presence(item):
@@ -471,15 +471,20 @@ class DeviceChanges:
         The first time, this records which similar songs the iPod already had. Only one
         that wasn't there then can be the one Redock added.
         """
-        try:
-            audio = read_audio(self._source(item))
-        except UnreadableAudioError as error:
-            raise ItemProblem(str(error)) from error
-        wanted = Song(0, audio.title, audio.artist, audio.album, audio.duration_ms, 0)
+        # Remembered, because undoing may come after the file has left the library.
+        known = item.ipod_before.get("song")
+        if known is None:
+            try:
+                audio = read_audio(self._source(item))
+            except UnreadableAudioError as error:
+                raise ItemProblem(str(error)) from error
+            known = [audio.title, audio.artist, audio.album, audio.duration_ms]
+        title, artist, album, duration_ms = known
+        wanted = Song(0, title, artist, album, duration_ms, 0)
         alike = [
             track.track_id
             for track in current.tracks
-            if track.album == audio.album
+            if track.album == album
             and link(
                 [
                     Song(
@@ -496,6 +501,7 @@ class DeviceChanges:
         ]
         if "others" not in item.ipod_before:
             item.ipod_before["others"] = alike
+            item.ipod_before["song"] = known
             self._store.save(item, "ipod_before")
             self._checkpoint("ipod_recorded")
             return False

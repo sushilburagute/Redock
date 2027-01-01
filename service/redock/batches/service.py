@@ -32,8 +32,13 @@ CAN_UNDO: frozenset[BatchStatus] = frozenset(
 )
 
 
-LIBRARY_KINDS = frozenset({"edit_song", "trash_song", "playlist"})
+LIBRARY_KINDS = frozenset({"edit_song", "trash_song", "playlist", "add_song"})
 IPOD_KINDS = frozenset({"ipod_edit", "ipod_add", "ipod_remove"})
+
+
+def find_ffmpeg() -> Path | None:
+    found = shutil.which("ffmpeg")
+    return Path(found) if found else None
 
 
 class StoppedError(Exception):
@@ -77,6 +82,10 @@ class Batches:
         self._files = FileChanges(
             library, self.store, self.images, self._undo_folder, checkpoint
         )
+        # Imported here because adding music builds on the file handling in this package.
+        from redock.intake.files import IntakeFiles
+
+        self.intake_files = IntakeFiles(library, self.store, find_ffmpeg, checkpoint)
         self._device = DeviceChanges(
             gateway,
             library,
@@ -156,6 +165,11 @@ class Batches:
             if root is None or not root.online:
                 raise NotAllowedError("Connect the drive with your music first.")
             self._undo_folder.mkdir(parents=True, exist_ok=True)
+            arriving = sum(item.size for item in items if item.kind == "add_song")
+            if arriving + SPARE_BYTES > shutil.disk_usage(root.path).free:
+                raise NotAllowedError(
+                    "Your music drive is too full for these. Free some space."
+                )
             needed = bytes_needed(items)
             if needed + SPARE_BYTES > shutil.disk_usage(self._undo_folder).free:
                 raise NotAllowedError(
@@ -239,6 +253,8 @@ class Batches:
                     raise StoppedError("The drive with your music was unplugged.")
                 if item.kind == "trash_song":
                     self._files.trash_song(item, root.path, target)
+                elif item.kind == "add_song":
+                    self.intake_files.move(item, root.path, target)
                 else:
                     self._files.move(item, root.path, target)
             except ItemProblem as problem:

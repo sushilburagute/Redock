@@ -145,18 +145,15 @@ export function useBatchActions() {
   const path = (batch_id: number) => ({ params: { path: { batch_id } } })
   return {
     select: useMutation({
+      // One at a time and in order, so the last tick is the one that counts.
+      mutationKey: ['select'],
+      scope: { id: 'select' },
       mutationFn: ({ id, items, selected }: { id: number; items: number[] | null; selected: boolean }) =>
         unwrap(api.PATCH('/api/v1/batches/{batch_id}/items', { ...path(id), body: { item_ids: items, selected } })),
-      // The tick moves at once. If the service refuses, the real state comes back.
-      onMutate: ({ id, items, selected }) => {
-        client.setQueriesData({ queryKey: ['batch', id] }, (batch: BatchDetail | undefined) => {
-          if (!batch) return batch
-          const contents = batch.contents.map((item) => (!items || items.includes(item.id) ? { ...item, selected } : item))
-          const ticked = contents.filter((item) => item.selected)
-          return { ...batch, contents, selected: ticked.length, removals: ticked.filter((item) => item.kind === 'ipod_remove').length }
-        })
+      onSuccess: (batch) => {
+        // An earlier answer mustn't undo a tick that is still on its way.
+        if (client.isMutating({ mutationKey: ['select'] }) <= 1) show(batch)
       },
-      onSuccess: show,
       onError: (_error, { id }) => client.invalidateQueries({ queryKey: ['batch', id] }),
     }),
     decide: useMutation({
@@ -187,6 +184,7 @@ export function useBatchActions() {
       onSettled,
     }),
     sendWaiting: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/batches/waiting/continue')), onSettled }),
+    seenLostSongs: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/device/lost-songs/seen')), onSettled }),
     eject: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/device/eject')), onSettled }),
   }
 }
@@ -276,6 +274,33 @@ export function useDuplicateActions() {
       mutationFn: (songIds: string[]) => unwrap(api.POST('/api/v1/duplicates/dismissed', { body: { song_ids: songIds } })),
       onSettled: () => client.invalidateQueries({ queryKey: ['duplicates'] }),
     }),
+  }
+}
+
+export function useIntake() {
+  const { api } = useConnection()
+  const status = useStatus().data
+  const working = status?.jobs.some((job) => job.kind === 'intake')
+  return useQuery({
+    queryKey: ['intake', working, status?.library?.online],
+    enabled: status !== undefined,
+    placeholderData: keepPreviousData,
+    queryFn: () => unwrap(api.GET('/api/v1/intake')),
+  })
+}
+
+export function useIntakeActions() {
+  const { api } = useConnection()
+  const client = useQueryClient()
+  const onSettled = async () => {
+    await client.invalidateQueries({ queryKey: ['status'] })
+    await client.invalidateQueries({ queryKey: ['intake'] })
+  }
+  return {
+    check: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/intake/check')), onSettled }),
+    chooseFolder: useMutation({ mutationFn: (path: string) => unwrap(api.PUT('/api/v1/intake/folder', { body: { path } })), onSettled }),
+    add: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/batch', { body: { sources } })), onSettled }),
+    setAside: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/set-aside', { body: { sources } })), onSettled }),
   }
 }
 

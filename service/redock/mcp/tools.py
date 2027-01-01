@@ -639,6 +639,8 @@ def _changes(item: Item) -> dict[str, Any]:
             "songs": [len(c.get("songs", [])) for c in (item.before, item.after)],
             "deleted": not item.after,
         }
+    if item.kind == "add_song":
+        return {"added_to": item.path}
     return {
         name: "new cover" if name == "cover" else [item.before.get(name), value]
         for name, value in item.after.items()

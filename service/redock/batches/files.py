@@ -120,7 +120,7 @@ class FileChanges:
             self._store.save(item, "original_sha")
             self._checkpoint("undo_saved")
 
-        new = self._beside(path)
+        new = self.beside(path)
         current = self._current(path)
         if current is None and item.changed_sha and self._current(new) == item.changed_sha:
             swap_in(new, path)  # the swap itself was cut short
@@ -151,7 +151,7 @@ class FileChanges:
             raise ItemProblem("The drive didn't save this song correctly, so it was put back.")
 
     def _put_back(self, item: Item, path: Path) -> None:
-        self._beside(path).unlink(missing_ok=True)
+        self.beside(path).unlink(missing_ok=True)
         if not item.original_sha:
             return  # never touched
         current = self._current(path)
@@ -167,7 +167,7 @@ class FileChanges:
         kept = self.undo_copy(item)
         if self._current(kept) != item.original_sha:
             raise ItemProblem("The saved original is missing or damaged, so it can't be used.")
-        new = self._beside(path)
+        new = self.beside(path)
         copy_checked(kept, new)
         self._checkpoint("original_written")
         swap_in(new, path)
@@ -232,12 +232,12 @@ class FileChanges:
             target.parent.mkdir(parents=True, exist_ok=True)
             swap_in(path, target)
         if item.path:
-            self._beside(path).unlink(missing_ok=True)
+            self.beside(path).unlink(missing_ok=True)
         item.library_state, item.changed_sha = "original", ""
         self._store.save(item, "library_state", "changed_sha")
 
     @staticmethod
-    def _beside(path: Path) -> Path:
+    def beside(path: Path) -> Path:
         # The leading dot keeps a scan from listing it.
         return path.with_name(f".{path.stem}.redock-new{path.suffix}")
 

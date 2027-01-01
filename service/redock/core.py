@@ -9,6 +9,7 @@ from redock.batches.service import Batches
 from redock.config import Config
 from redock.db.database import Database
 from redock.engine.contract import EngineGateway
+from redock.intake.service import Intake
 from redock.ipod.backups import Backups
 from redock.ipod.watcher import IPodWatcher
 from redock.jobs.runner import Job, JobContext, JobRunner
@@ -60,6 +61,9 @@ class Redock:
         )
         self.playlists = Playlists(
             self.db, self.library, self.batches.playlists, self.batches.propose
+        )
+        self.intake = Intake(
+            self.db, self.library, self.recognizer, self.batches.propose, self.jobs
         )
         self._duplicates_lock = threading.Lock()
         self._duplicates: tuple[object, list[DuplicateGroup]] | None = None

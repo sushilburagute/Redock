@@ -62,6 +62,11 @@ def recover_ipod(choice: Recovery, app: App) -> None:
         raise HTTPException(409, str(error)) from error
 
 
+@router.post("/device/lost-songs/seen", status_code=204)
+def dismiss_lost_songs(app: App) -> None:
+    app.ipod.forget_lost_songs()
+
+
 @router.get("/backups")
 def list_backups(app: App) -> BackupList:
     folder = app.backups.folder()

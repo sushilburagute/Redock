@@ -127,6 +127,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Intake */
+        get: operations["get_intake"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/intake/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Intake */
+        post: operations["check_intake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/intake/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose Inbox */
+        put: operations["choose_inbox"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/intake/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Adding */
+        post: operations["propose_adding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/intake/set-aside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Aside */
+        post: operations["set_aside"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/batches": {
         parameters: {
             query?: never;
@@ -359,6 +444,23 @@ export interface paths {
         put?: never;
         /** Recover Ipod */
         post: operations["recover_ipod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device/lost-songs/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Lost Songs */
+        post: operations["dismiss_lost_songs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -894,6 +996,8 @@ export interface components {
             last_read: number | null;
             /** Problem */
             problem: string | null;
+            /** Lost Songs */
+            lost_songs: number;
             /** Interrupted */
             interrupted: boolean;
         };
@@ -901,6 +1005,28 @@ export interface components {
         ImageInfo: {
             /** Id */
             id: string;
+        };
+        /** InboxChoice */
+        InboxChoice: {
+            /** Path */
+            path: string;
+        };
+        /** IntakeBatch */
+        IntakeBatch: {
+            /** Batch Id */
+            batch_id: number;
+        };
+        /** IntakeState */
+        IntakeState: {
+            /** Inbox */
+            inbox: string | null;
+            /** Online */
+            online: boolean;
+            /** Checked */
+            checked: number | null;
+            /** Songs */
+            songs: components["schemas"]["NewSong"][];
+            last_result: components["schemas"]["JobInfo"] | null;
         };
         /** ItemInfo */
         ItemInfo: {
@@ -998,6 +1124,40 @@ export interface components {
             /** Query */
             query: string;
         };
+        /** NewSong */
+        NewSong: {
+            /** Source */
+            source: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "add" | "duplicate" | "similar" | "problem" | "busy";
+            /** Reason */
+            reason: string;
+            /** Target */
+            target: string;
+            /** Title */
+            title: string;
+            /** Artist */
+            artist: string;
+            /** Album */
+            album: string;
+            /** Genre */
+            genre: string | null;
+            /** Album Artist */
+            album_artist: string | null;
+            /** Convert */
+            convert: boolean;
+            /** Match Song Id */
+            match_song_id: string | null;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Bitrate Kbps */
+            bitrate_kbps: number;
+            /** Format */
+            format: string;
+        };
         /** NotDuplicates */
         NotDuplicates: {
             /** Song Ids */
@@ -1081,6 +1241,11 @@ export interface components {
             /** Selected */
             selected: boolean;
         };
+        /** SetAside */
+        SetAside: {
+            /** Moved */
+            moved: number;
+        };
         /**
          * Song
          * @description A song. `id` starts with `m` for a master file, or `i` if it's only on the iPod.
@@ -1156,6 +1321,11 @@ export interface components {
             /** Songs */
             songs: components["schemas"]["Song"][];
         };
+        /** Sources */
+        Sources: {
+            /** Sources */
+            sources: string[];
+        };
         /** SpotifyUnmatched */
         SpotifyUnmatched: {
             /** Uri */
@@ -1190,6 +1360,8 @@ export interface components {
             changes_revision: string;
             /** Conflicting Apps */
             conflicting_apps: string[];
+            /** Itunes Opens By Itself */
+            itunes_opens_by_itself: boolean;
             tools: components["schemas"]["ToolStatus"];
         };
         /** TagEdit */
@@ -1490,6 +1662,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_intake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeState"];
+                };
+            };
+        };
+    };
+    check_intake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobInfo"];
+                };
+            };
+        };
+    };
+    choose_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_adding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Sources"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeBatch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_aside: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Sources"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetAside"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1896,6 +2205,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    dismiss_lost_songs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
