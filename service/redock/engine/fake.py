@@ -5,12 +5,16 @@ import hashlib
 import itertools
 import random
 import threading
+import time
 from collections.abc import Sequence
 from dataclasses import replace
+from pathlib import Path
 
 import mutagen
 
 from redock.engine.contract import (
+    BackupInfo,
+    BackupStoppedError,
     DeviceEdit,
     DeviceGoneError,
     DeviceInfo,
@@ -60,6 +64,7 @@ class FakeGateway:
         self._loaded: DeviceLibrary | None = None
         self._journal: tuple[str, DeviceLibrary, DeviceLibrary] | None = None
         self._revision = 0
+        self._backups: dict[Path, list[tuple[BackupInfo, DeviceLibrary, dict[int, bytes]]]] = {}
         self.artwork_by_track: dict[int, bytes] = {}
         self.next_write: OutcomeStatus | EngineError | None = None
         """Makes the next approved write end this way instead of being saved."""
@@ -185,6 +190,115 @@ class FakeGateway:
         with self._lock:
             self._loaded = None
 
+    def back_up(
+        self, folder: Path, progress: ProgressCallback, cancel: threading.Event
+    ) -> BackupInfo:
+        """Keep a copy in memory. Nothing is written to the folder."""
+        with self._lock:
+            self._require_loaded()
+            library = self._require_connected()
+            saved = self._backups.setdefault(self._backup_folder(folder), [])
+            for step in range(3):
+                progress(Progress(done=step, total=3, label="Copying the iPod"))
+                if cancel.is_set():
+                    raise BackupStoppedError(
+                        "The backup was stopped. Earlier backups are unchanged."
+                    )
+            if saved:
+                info, latest, artwork = saved[-1]
+                same = (latest.tracks, latest.playlists, artwork) == (
+                    library.tracks,
+                    library.playlists,
+                    self.artwork_by_track,
+                )
+                if same and not info.before_restore:
+                    return info
+            return self._add_backup(saved, library)
+
+    def list_backups(self, folder: Path) -> list[BackupInfo]:
+        with self._lock:
+            saved = self._backups.get(self._backup_folder(folder, listing=True), [])
+            return [info for info, _, _ in reversed(saved)]
+
+    def restore(
+        self,
+        folder: Path,
+        backup_id: str,
+        progress: ProgressCallback,
+        cancel: threading.Event,
+    ) -> Outcome:
+        with self._lock:
+            library = self._require_writable()
+            saved = self._backups.get(self._backup_folder(folder), [])
+            found = next((item for item in saved if item[0].backup_id == backup_id), None)
+            if found is None:
+                raise EngineError(
+                    "That backup isn't in this folder any more. "
+                    "Refresh the list and choose again."
+                )
+            info, backup, artwork = found
+            if info.device_id != library.device.device_id:
+                raise EngineError(
+                    "This backup is from a different iPod. Choose a backup of this iPod."
+                )
+            if cancel.is_set():
+                return Outcome(
+                    status=OutcomeStatus.UNCHANGED, message="Stopped before the iPod changed."
+                )
+            self._add_backup(saved, library, before_restore=True)
+            if (backup.tracks, backup.playlists, artwork) == (
+                library.tracks,
+                library.playlists,
+                self.artwork_by_track,
+            ):
+                return Outcome(
+                    status=OutcomeStatus.UNCHANGED,
+                    message="The iPod already matches this backup.",
+                )
+            after = replace(backup, device=library.device)
+            result = self._commit(
+                library, after, "Restoring the backup", progress, cancel, save_plays=False
+            )
+            if result.status is OutcomeStatus.SAVED:
+                self.artwork_by_track = dict(artwork)
+            return result
+
+    def _add_backup(
+        self,
+        saved: list[tuple[BackupInfo, DeviceLibrary, dict[int, bytes]]],
+        library: DeviceLibrary,
+        *,
+        before_restore: bool = False,
+    ) -> BackupInfo:
+        info = BackupInfo(
+            backup_id=f"sample-backup-{len(saved) + 1}",
+            device_id=library.device.device_id,
+            device_name=library.device.name,
+            created=int(time.time()),
+            songs=len(library.tracks),
+            size_bytes=sum(track.size_bytes for track in library.tracks),
+            complete=True,
+            before_restore=before_restore,
+        )
+        saved.append((info, library, dict(self.artwork_by_track)))
+        return info
+
+    def _backup_folder(self, folder: Path, *, listing: bool = False) -> Path:
+        if not folder.is_dir():
+            raise EngineError(
+                f"The folder “{folder}” can't be found. "
+                "Connect its drive or choose another folder."
+            )
+        folder = folder.resolve()
+        if not listing:
+            ipod = Path(self._require_connected().device.mount_point).resolve()
+            if folder.is_relative_to(ipod):
+                raise EngineError(
+                    "This folder is on the iPod itself. Choose a folder on this PC "
+                    "or on another drive."
+                )
+        return folder
+
     def _store(self, library: DeviceLibrary) -> None:
         content = repr((self._revision, library.device.device_id, library.tracks))
         content += repr(library.playlists)
@@ -227,6 +341,8 @@ class FakeGateway:
         label: str,
         progress: ProgressCallback,
         cancel: threading.Event,
+        *,
+        save_plays: bool = True,
     ) -> Outcome:
         for step in range(3):
             progress(Progress(done=step, total=3, label=label))
@@ -245,10 +361,11 @@ class FakeGateway:
                 status=ending,
                 message="Saving failed, so the earlier library was put back.",
             )
-        # An approved write also saves the plays that were waiting on the iPod.
-        after = replace(
-            after, tracks=tuple(replace(track, pending_plays=0) for track in after.tracks)
-        )
+        if save_plays:
+            # An approved write also saves the plays that were waiting on the iPod.
+            after = replace(
+                after, tracks=tuple(replace(track, pending_plays=0) for track in after.tracks)
+            )
         if ending is OutcomeStatus.NEEDS_RECOVERY:
             journal = f"sample-journal-{self._revision}"
             self._journal = (journal, before, after)

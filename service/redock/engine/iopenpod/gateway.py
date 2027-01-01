@@ -43,6 +43,7 @@ from storage import (
 from storage.media_processing import find_media_tool
 
 from redock.engine.contract import (
+    BackupInfo,
     DeviceEdit,
     DeviceGoneError,
     DeviceInfo,
@@ -58,6 +59,7 @@ from redock.engine.contract import (
 from redock.engine.edits import plan_edits
 from redock.engine.errors import RecoveryNeededError
 from redock.engine.iopenpod import adding, changes, convert
+from redock.engine.iopenpod.backup import Backups
 from redock.engine.iopenpod.guard import GuardedCoordinator, GuardedStorage
 
 logger = logging.getLogger(__name__)
@@ -305,6 +307,11 @@ class IOpenPodGateway:
                     for record in records
                     if record.candidate.readiness is DeviceReadiness.SYNC_RECOVERY_REQUIRED
                 ]
+                backups = self._backups()
+                if not (keep_current and interrupted):
+                    finished = backups.finish(journal)
+                    if finished is not None:
+                        return finished
                 if not interrupted:
                     raise EngineError(
                         "There is nothing to recover on this iPod. Reload it to see its songs."
@@ -323,6 +330,16 @@ class IOpenPodGateway:
                     SyncRestoredCleanupPendingError,
                 ) as error:
                     logger.warning("Recovery finished with a warning", exc_info=error)
+                except StorageError as error:
+                    if not keep_current and (folder := backups.missing_folder()):
+                        raise EngineError(
+                            f"Redock needs the backups in “{folder}” to put the earlier "
+                            "library back. Connect that drive, open the folder under "
+                            "backups and try again, or keep the iPod as it is now."
+                        ) from error
+                    raise
+                if keep_current:
+                    backups.forget(journal)
             if keep_current:
                 return Outcome(
                     status=OutcomeStatus.SAVED, message="The iPod was kept as it is now."
@@ -345,6 +362,42 @@ class IOpenPodGateway:
                 self._opened.close()
                 self._opened = None
 
+    def back_up(
+        self, folder: Path, progress: ProgressCallback, cancel: threading.Event
+    ) -> BackupInfo:
+        with self._lock:
+            loaded = self._require_loaded()
+            device_id = loaded.library.device.device_id
+            current = self._read(device_id)
+            if current.library.fingerprint == loaded.library.fingerprint:
+                self._loaded = current
+            with _plain_errors():
+                return self._backups(progress).back_up(
+                    current.active, device_id, folder, cancel
+                )
+
+    def list_backups(self, folder: Path) -> list[BackupInfo]:
+        with self._lock, _plain_errors():
+            return self._backups().list_backups(folder)
+
+    def restore(
+        self,
+        folder: Path,
+        backup_id: str,
+        progress: ProgressCallback,
+        cancel: threading.Event,
+    ) -> Outcome:
+        """Waiting plays aren't saved first: the copy made before restoring has them."""
+        with self._lock:
+            loaded = self._require_writable()
+            try:
+                with _plain_errors():
+                    return self._backups(progress).restore(
+                        loaded.active, folder, backup_id, cancel
+                    )
+            finally:
+                self._reload(loaded.library.device.device_id)
+
     def _coordinator(self) -> GuardedCoordinator:
         if self._opened is None:
             self._opened = GuardedCoordinator(
@@ -355,6 +408,11 @@ class IOpenPodGateway:
                 )
             )
         return self._opened
+
+    def _backups(self, progress: ProgressCallback = lambda _: None) -> Backups:
+        return Backups(
+            self._coordinator(), self._data_dir, lambda value: _show(progress, value)
+        )
 
     def _info(self, record: Any) -> DeviceInfo:
         """Describe an iPod, using the name in its library once that is known."""
@@ -445,12 +503,15 @@ class IOpenPodGateway:
                     raise EngineError(_CHANGED)
                 return write(active)
         finally:
-            self._loaded = None
-            try:
-                self._loaded = self._read(device_id)
-            except EngineError as error:
-                # The result of the write matters more than this refresh.
-                logger.warning("The iPod couldn't be read again after a write: %s", error)
+            self._reload(device_id)
+
+    def _reload(self, device_id: str) -> None:
+        self._loaded = None
+        try:
+            self._loaded = self._read(device_id)
+        except EngineError as error:
+            # The result of the write matters more than this refresh.
+            logger.warning("The iPod couldn't be read again after a write: %s", error)
 
     def _save(
         self,

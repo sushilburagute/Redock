@@ -185,6 +185,26 @@ class Outcome:
     """Set when the status is NEEDS_RECOVERY; pass it to `recover`."""
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BackupInfo:
+    """One backup of a whole iPod, in a folder the owner chose."""
+
+    backup_id: str
+    device_id: str
+    """The same as `DeviceInfo.device_id`, if Redock made the backup."""
+    device_name: str
+    created: int
+    """Unix time. 0 when it isn't known."""
+    songs: int
+    """Music and video files in the backup."""
+    size_bytes: int
+    """Everything in the backup. Backups share files, so together they use less."""
+    complete: bool
+    """False when it is damaged, and can't be restored."""
+    before_restore: bool = False
+    """Made automatically at the start of a restore. Only the latest few are kept."""
+
+
 @dataclass(frozen=True, slots=True)
 class Progress:
     done: int
@@ -201,6 +221,10 @@ class EngineError(Exception):
 
 class DeviceGoneError(EngineError):
     """The iPod was unplugged or replaced since it was last seen."""
+
+
+class BackupStoppedError(EngineError):
+    """The owner stopped a backup. It left nothing behind."""
 
 
 class EngineGateway(Protocol):
@@ -235,3 +259,33 @@ class EngineGateway(Protocol):
     def eject(self) -> None: ...
 
     def close(self) -> None: ...
+
+    def back_up(
+        self, folder: Path, progress: ProgressCallback, cancel: threading.Event
+    ) -> BackupInfo:
+        """Copy the whole loaded iPod into a folder on another drive. Never writes to it.
+
+        Only new and changed files are copied. Returns the latest backup, with its
+        original time, when nothing has changed since. Raises `BackupStoppedError`
+        when cancelled.
+        """
+        ...
+
+    def list_backups(self, folder: Path) -> list[BackupInfo]:
+        """List the backups in a folder, newest first. No iPod needs to be connected."""
+        ...
+
+    def restore(
+        self,
+        folder: Path,
+        backup_id: str,
+        progress: ProgressCallback,
+        cancel: threading.Event,
+    ) -> Outcome:
+        """Make the loaded iPod match one of its own backups, removing everything else.
+
+        First backs up the iPod as it is now into the same folder. After
+        NEEDS_RECOVERY, `recover` needs that folder to put the earlier library back,
+        and returns SAVED if the restore had in fact finished.
+        """
+        ...
