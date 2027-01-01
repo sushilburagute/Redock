@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The main window may pick a folder. Everything else goes through the service.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-open"]
+}

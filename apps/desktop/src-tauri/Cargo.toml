@@ -1,0 +1,22 @@
+[package]
+name = "redock"
+version = "0.1.0"
+description = "Organize and sync an iPod Classic"
+license = "GPL-3.0-or-later"
+edition = "2024"
+rust-version = "1.94"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+getrandom = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.13", features = [] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-single-instance = "2.5"
+
+[profile.release]
+strip = true
+lto = "thin"
