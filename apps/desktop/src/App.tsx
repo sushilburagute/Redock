@@ -8,6 +8,9 @@ import { Toasts } from './components/Toasts'
 import { Sidebar } from './components/Sidebar'
 import { StatusBar } from './components/StatusBar'
 import { TitleBar } from './components/TitleBar'
+import { Mishap } from './components/Mishap'
+import { ReviewSheet } from './features/changes/ReviewSheet'
+import { WorkingCard } from './features/changes/WorkingCard'
 import { ChangesPage } from './features/changes/ChangesPage'
 import { ClaudePage } from './features/claude/ClaudePage'
 import { DuplicatesPage } from './features/duplicates/DuplicatesPage'
@@ -21,6 +24,7 @@ import { PlaylistsPage } from './features/playlists/PlaylistsPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { SetupPage } from './features/setup/SetupPage'
 import { TagsPage } from './features/tags/TagsPage'
+import { tellService } from './lib/problems'
 import { useIntro } from './lib/intro'
 import { useRoute, type Route } from './lib/route'
 import { useSidebar } from './lib/sidebar'
@@ -50,7 +54,7 @@ export function App() {
   const [problem, setProblem] = useState<string | null>(null)
 
   useEffect(() => {
-    connect().then(setConnection, (error: unknown) => {
+    connect().then((made) => { tellService(made); setConnection(made) }, (error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
       setProblem(START_PROBLEMS[reason] ?? 'Redock’s service didn’t start. Close Redock and open it again.')
     })
@@ -101,11 +105,13 @@ function Shell() {
               <WarningCircle weight="fill" className="shrink-0" />{status.error.message}
             </p>
           )}
-          <Current />
+          <Mishap key={route}><Current /></Mishap>
         </div>
       </div>
       <StatusBar />
     </Window>
+    <WorkingCard />
+    <ReviewSheet />
     <Toasts />
     </SongMenuProvider>
     </PlayerProvider>

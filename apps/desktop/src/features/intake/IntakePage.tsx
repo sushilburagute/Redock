@@ -12,7 +12,7 @@ import { Checkbox } from '../../components/ui/check'
 import { cn } from '../../lib/cn'
 import { Tabs } from '../../components/Tabs'
 import { ago, length, songs as songCount } from '../../lib/format'
-import { go } from '../../lib/route'
+import { review } from '../../lib/review'
 
 type View = 'add' | 'have' | 'problem' | 'busy'
 const VIEW_OF: Record<NewSong['decision'], View> = { add: 'add', duplicate: 'have', similar: 'have', problem: 'problem', busy: 'busy' }
@@ -142,7 +142,7 @@ function Choices({ view, songs, library }: { view: 'add' | 'have' | 'problem'; s
         </p>
         {view !== 'add' && <Button variant="secondary" disabled={!sources.length || setAside.isPending} onClick={() => setAside.mutate(sources)}>Set {songCount(sources.length)} aside</Button>}
         {view !== 'problem' && (
-          <Button disabled={!sources.length || add.isPending} onClick={() => add.mutate(sources, { onSuccess: ({ batch_id }) => go('changes', batch_id) })}>
+          <Button disabled={!sources.length || add.isPending} onClick={() => add.mutate(sources, { onSuccess: ({ batch_id }) => review(batch_id) })}>
             {view === 'have' ? `Add ${songCount(sources.length)} anyway` : `Review ${songCount(sources.length)}`}
           </Button>
         )}

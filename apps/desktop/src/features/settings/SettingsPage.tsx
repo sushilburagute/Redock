@@ -1,4 +1,4 @@
-import { CheckCircle, Desktop, FolderOpen, Globe, Info, Moon, PaintBrush, Sun, Tag, Toolbox, WarningCircle, type Icon } from '@phosphor-icons/react'
+import { Article, CheckCircle, Desktop, FolderOpen, Globe, Info, Moon, PaintBrush, Sun, Tag, Toolbox, WarningCircle, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { useActions, useBackupActions, useBackups, useIntake, useIntakeActions, useStatus } from '../../api/queries'
 import { FolderPicker } from '../../components/FolderPicker'
@@ -10,6 +10,7 @@ import { ago } from '../../lib/format'
 import { replayIntro } from '../../lib/intro'
 import { go, usePart } from '../../lib/route'
 import { setTheme, useTheme, type Theme } from '../../lib/theme'
+import { Logs } from './Logs'
 import { OnlineServices, TagStyle } from './TagSettings'
 
 const GROUPS: { title: string; parts: { id: string; label: string; icon: Icon; show: () => ReactNode }[] }[] = [
@@ -26,6 +27,7 @@ const GROUPS: { title: string; parts: { id: string; label: string; icon: Icon; s
     parts: [
       { id: 'appearance', label: 'Appearance', icon: PaintBrush, show: Appearance },
       { id: 'helpers', label: 'Helper programs', icon: Toolbox, show: Helpers },
+      { id: 'logs', label: 'Logs', icon: Article, show: Logs },
       { id: 'about', label: 'About', icon: Info, show: About },
     ],
   },
@@ -134,7 +136,7 @@ function Helpers() {
   return (
     <Setting title="Helper programs" note="Free programs that Redock uses when they’re installed.">
       <ul className="mt-4">
-        {helper('FFmpeg', 'Draws waveforms, and converts FLAC songs when you add them.', tools?.ffmpeg)}
+        {helper('FFmpeg', 'Draws waveforms, and converts songs the iPod can’t play to MP3.', tools?.ffmpeg)}
         {helper('Chromaprint', 'Finds duplicates by how they sound.', tools?.fpcalc)}
       </ul>
     </Setting>

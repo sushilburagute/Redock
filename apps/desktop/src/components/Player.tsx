@@ -128,27 +128,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 /** The player in the title bar. Always there, so nothing moves when a song starts. */
 export function PlayerBar() {
   const { song, playing, problem, toggle, next, previous } = usePlayer()
-  const control = 'size-8 disabled:opacity-35'
+  const control = 'size-7 disabled:opacity-35'
   return (
     <section aria-label="Now playing" className="flex min-w-0 flex-1 items-center gap-1">
       <Button variant="ghost" size="icon" aria-label="Previous song" disabled={!previous} onClick={() => previous?.()} className={control}><SkipBack weight="fill" /></Button>
       <Button variant="ghost" size="icon" aria-label={playing ? 'Pause' : 'Play'} disabled={!song || Boolean(problem)} onClick={toggle} className={`${control} text-fg`}>
-        {playing ? <Pause weight="fill" size={20} /> : <Play weight="fill" size={20} />}
+        {playing ? <Pause weight="fill" size={18} /> : <Play weight="fill" size={18} />}
       </Button>
       <Button variant="ghost" size="icon" aria-label="Next song" disabled={!next} onClick={() => next?.()} className={control}><SkipForward weight="fill" /></Button>
-      <div className="mx-1 flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-line-subtle bg-surface-1 px-1.5 type-meta">
+      <div className="mx-1 flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-line-subtle bg-surface-1 pr-2 pl-1 type-meta">
         {!song ? <p className="w-full truncate text-center text-fg-quaternary italic">Pick a song to play</p> : (
           <>
-            <Cover song={song} size={36} />
-            <div className="min-w-0 flex-1 pr-1">
-              <p className="truncate leading-4" title={`${song.title}, ${song.artist}`}>
-                <span className="font-ui text-fg">{song.title}</span> <span className="text-fg-tertiary">{song.artist}</span>
-              </p>
-              {problem ? (
-                <p role="alert" className="flex items-center gap-1.5 text-danger" title={problem}><WarningCircle weight="fill" size={14} className="shrink-0" /><span className="truncate">{problem}</span></p>
-              ) : <Seek key={song.id} song={song} />}
-            </div>
-            {!problem && <Visualizer bars={14} width={52} height={28} className="mr-1.5 shrink-0 text-brand-hover max-[960px]:hidden" />}
+            <Cover song={song} size={26} />
+            <p className={`min-w-0 truncate ${problem ? 'max-w-[35%]' : 'w-[34%] shrink-0'}`} title={`${song.title}, ${song.artist}`}>
+              <span className="font-ui text-fg">{song.title}</span> <span className="text-fg-tertiary">{song.artist}</span>
+            </p>
+            {problem ? (
+              <p role="alert" className="flex min-w-0 flex-1 items-center gap-1.5 text-danger" title={problem}><WarningCircle weight="fill" size={14} className="shrink-0" /><span className="truncate">{problem}</span></p>
+            ) : (
+              <>
+                <Seek key={song.id} song={song} />
+                <Visualizer bars={10} width={36} height={18} className="shrink-0 text-brand-hover max-[960px]:hidden" />
+              </>
+            )}
           </>
         )}
       </div>
@@ -167,7 +169,7 @@ function Seek({ song }: { song: Song }) {
   const total = song.duration_ms / 1000
   const now = heard * total
   return (
-    <div className="flex items-center gap-2 text-fg-tertiary">
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 text-fg-tertiary">
       <span className="w-8 shrink-0 text-right">{length(now * 1000)}</span>
       <span className="relative h-6 min-w-0 flex-1">
         <span className="absolute inset-x-0 top-1/2 h-4 -translate-y-1/2">

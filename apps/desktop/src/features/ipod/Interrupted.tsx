@@ -1,6 +1,6 @@
 import { useBackupActions, useBatches } from '../../api/queries'
 import { Button } from '../../components/ui/button'
-import { go } from '../../lib/route'
+import { review } from '../../lib/review'
 
 /** Shown when a write was cut off: one choice, with what each side of it means. */
 export function Interrupted() {
@@ -12,7 +12,7 @@ export function Interrupted() {
       {change ? (
         <>
           <p className="mt-1 max-w-[62ch] type-body">It was working on “{change.title}”. Open that change to finish it or take it back.</p>
-          <Button className="mt-4" onClick={() => go('changes', change.id)}>Open the change</Button>
+          <Button className="mt-4" onClick={() => review(change.id)}>Open the change</Button>
         </>
       ) : (
         <>

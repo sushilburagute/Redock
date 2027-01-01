@@ -8,7 +8,7 @@ import { Input } from '../../components/ui/input'
 import { cn } from '../../lib/cn'
 import { FIELD_NAMES } from '../../components/TagText'
 import { songs as songCount } from '../../lib/format'
-import { go } from '../../lib/route'
+import { review } from '../../lib/review'
 
 const TEXT = ['title', 'artist', 'album', 'album_artist', 'composer', 'genre'] as const
 const NUMBERS = ['year', 'track_number', 'disc_number'] as const
@@ -48,7 +48,7 @@ export function TagEditor({ songs, onClose }: { songs: Song[]; onClose: () => vo
         changes,
         cover,
       },
-      { onSuccess: (batch) => go('changes', batch.id) },
+      { onSuccess: (batch) => { onClose(); review(batch.id) } },
     )
   }
 

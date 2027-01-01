@@ -5,6 +5,7 @@ import type { Status } from '../api/client'
 import { cn } from '../lib/cn'
 import { CONTACTS, litContacts } from '../lib/dock'
 import { ago, gigabytes, number, songs } from '../lib/format'
+import { secondsLeft, timeLeft } from '../lib/eta'
 import { go } from '../lib/route'
 import { Dot } from './Dot'
 import { SyncCard } from './SyncCard'
@@ -25,7 +26,7 @@ export function StatusBar() {
   const { library, ipod, match, jobs } = status
   const joined = Boolean(library?.online && ipod?.connected)
   const total = match.both + match.only_in_library + match.only_on_ipod
-  const reading = jobs.find((job) => job.kind === 'scan' && job.total > 0)
+  const reading = jobs.find((job) => (job.kind === 'scan' || job.kind === 'batch') && job.total > 0)
   const lit = reading ? litContacts(reading.done, reading.total) : litContacts(match.both, total)
   const color = reading ? 'bg-brand' : lit === CONTACTS ? 'bg-success' : 'bg-fg-tertiary'
 
@@ -53,7 +54,7 @@ function summary({ library, ipod, match, jobs }: Status): string {
   const scan = jobs.find((job) => job.kind === 'scan')
   if (scan) return scan.total ? `Reading song ${number(scan.done)} of ${number(scan.total)}` : 'Looking for songs'
   const batch = jobs.find((job) => job.kind === 'batch')
-  if (batch) return batch.total ? `${batch.message}, ${number(batch.done)} of ${number(batch.total)}` : batch.message || 'Starting the change'
+  if (batch) return [batch.total ? `${batch.message}, ${number(batch.done)} of ${number(batch.total)}` : batch.message || 'Starting the change', timeLeft(secondsLeft(batch)).toLowerCase()].filter(Boolean).join(', ')
   if (ipod?.reading) return 'Reading the iPod'
   if (!library) return 'No music folder yet'
   if (!ipod) return 'Connect your iPod to compare'

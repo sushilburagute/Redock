@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
 import { limit } from '../lib/limit'
+import { review } from '../lib/review'
 import { type BatchDetail, type Connection, type OnlineChoice, type Song, type Status, type StyleChoice, type TagValue, unwrap } from './client'
 
 export type { OnlineChoice, StyleChoice }
@@ -56,6 +57,12 @@ export function useComparison() {
     queryFn: () => unwrap(api.GET('/api/v1/reports/ipod')),
     staleTime: Infinity,
   })
+}
+
+/** The service's log, read again every few seconds while someone looks at it. */
+export function useLog() {
+  const { api } = useConnection()
+  return useQuery({ queryKey: ['log'], queryFn: () => unwrap(api.GET('/api/v1/logs')), refetchInterval: 4000, gcTime: 0 })
 }
 
 /** New plays found at each read of the iPod. */
@@ -213,6 +220,12 @@ export function useBatchActions() {
           body: { title: wanted.title, song_ids: wanted.songIds, changes: wanted.changes, cover },
         }))
       },
+      onSettled,
+    }),
+    forget: useMutation({ mutationFn: (id: number) => unwrap<unknown>(api.DELETE('/api/v1/batches/{batch_id}', path(id))), onSettled }),
+    removeSongs: useMutation({
+      mutationFn: (wanted: { title: string; songIds: string[] }) =>
+        unwrap(api.POST('/api/v1/batches/removals', { body: { title: wanted.title, song_ids: wanted.songIds } })),
       onSettled,
     }),
     sync: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/batches/sync')), onSettled }),
@@ -398,7 +411,7 @@ export function useCleanupActions() {
     previewStyle: useMutation({ mutationFn: (style: StyleChoice) => unwrap(api.POST('/api/v1/cleanup/style/preview', { body: style })) }),
     tidy: useMutation({
       mutationFn: () => unwrap(api.POST('/api/v1/cleanup/tidy')),
-      onSuccess: ({ batch_id }) => { window.location.hash = `changes/${batch_id}` },
+      onSuccess: ({ batch_id }) => review(batch_id),
       onSettled: refresh('status'),
     }),
     chooseAlbumArtist: useMutation({

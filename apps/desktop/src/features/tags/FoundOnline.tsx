@@ -9,7 +9,7 @@ import { Checkbox } from '../../components/ui/check'
 import { cn } from '../../lib/cn'
 import { FIELD_NAMES, TagText } from '../../components/TagText'
 import { songs as songCount } from '../../lib/format'
-import { go } from '../../lib/route'
+import { review } from '../../lib/review'
 
 const SOURCES = { musicbrainz: 'MusicBrainz', acoustid: 'AcoustID, by sound' } as const
 const fieldsOf = (found: FoundTags) => [...Object.keys(found.changes), ...(found.cover ? ['cover'] : [])]
@@ -76,7 +76,7 @@ export function FoundOnline({ songs }: { songs: Map<string, Song> }) {
       {found.length > 0 && (
         <ActionBar>
           <p role={useFound.error ? 'alert' : undefined} className={cn('mr-auto type-body', useFound.error && 'text-danger')}>{useFound.error?.message ?? 'Unsure matches start unticked. They may be another song or version.'}</p>
-          <Button disabled={!count || useFound.isPending} onClick={() => useFound.mutate(choices, { onSuccess: ({ batch_id }) => go('changes', batch_id) })}>Review {songCount(count)}</Button>
+          <Button disabled={!count || useFound.isPending} onClick={() => useFound.mutate(choices, { onSuccess: ({ batch_id }) => review(batch_id) })}>Review {songCount(count)}</Button>
         </ActionBar>
       )}
     </>

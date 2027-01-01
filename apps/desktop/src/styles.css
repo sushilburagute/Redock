@@ -146,11 +146,18 @@
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --default-transition-duration: 120ms;
   --animate-pop: pop 140ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-slide: slide 180ms cubic-bezier(0.2, 0, 0, 1);
   --animate-fade: fade 140ms cubic-bezier(0.2, 0, 0, 1);
   @keyframes pop {
     from {
       opacity: 0;
       scale: 0.98;
+    }
+  }
+  @keyframes slide {
+    from {
+      opacity: 0;
+      translate: 24px 0;
     }
   }
   @keyframes fade {

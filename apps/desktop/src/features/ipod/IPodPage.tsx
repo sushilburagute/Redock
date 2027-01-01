@@ -12,7 +12,7 @@ import { Overview } from './Overview'
 import { Backups } from './Backups'
 import { Interrupted } from './Interrupted'
 import { songs as songCount } from '../../lib/format'
-import { go } from '../../lib/route'
+import { review } from '../../lib/review'
 
 export type View = 'overview' | 'different' | 'only_library' | 'only_ipod' | 'everything' | 'backups'
 export function IPodPage() {
@@ -52,7 +52,7 @@ export function IPodPage() {
       title={ipod.name}
       actions={ipod.connected && (
         <div className="flex shrink-0 items-center gap-2">
-          <Button variant={view === 'backups' ? 'secondary' : 'primary'} disabled={sync.isPending} onClick={() => sync.mutate(undefined, { onSuccess: (batch) => go('changes', batch.id) })}>Review a sync</Button>
+          <Button variant={view === 'backups' ? 'secondary' : 'primary'} disabled={sync.isPending} onClick={() => sync.mutate(undefined, { onSuccess: (batch) => review(batch.id) })}>Review a sync</Button>
         </div>
       )}
     >
@@ -90,7 +90,7 @@ export function IPodPage() {
             <p className="type-body">Copy these to your library, so you have them in both places. Videos stay where they are for now.</p>
             <Button variant="secondary" className="ml-auto shrink-0" disabled={copy.isPending} onClick={() => copy.mutate(
               { title: `Copy ${songCount(copyable.length)} from the iPod`, songIds: copyable.map((song) => song.id) },
-              { onSuccess: (batch) => go('changes', batch.id) },
+              { onSuccess: (batch) => review(batch.id) },
             )}>
               Copy {songCount(copyable.length)} to library
             </Button>

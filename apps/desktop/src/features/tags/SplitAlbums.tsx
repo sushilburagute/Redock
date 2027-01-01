@@ -5,7 +5,7 @@ import { Empty, Loading } from '../../components/Page'
 import { Radio } from '../../components/ui/check'
 import { cn } from '../../lib/cn'
 import { songs as songCount } from '../../lib/format'
-import { go } from '../../lib/route'
+import { review } from '../../lib/review'
 
 /** Redock never picks. It shows the real names and how many songs each fits. */
 export function SplitAlbums() {
@@ -31,7 +31,7 @@ function Album({ album, song_ids, names, options }: NonNullable<ReturnType<typeo
   const look = (on: boolean) => cn(box, on ? 'border-brand-border bg-brand-muted text-fg' : 'border-line bg-fill hover:border-line-strong hover:bg-fill-hover')
   return (
     <li className="border-t border-line-subtle py-3">
-      <form onSubmit={(event) => { event.preventDefault(); if (name) chooseAlbumArtist.mutate({ songIds: song_ids, albumArtist: name }, { onSuccess: ({ batch_id }) => go('changes', batch_id) }) }}>
+      <form onSubmit={(event) => { event.preventDefault(); if (name) chooseAlbumArtist.mutate({ songIds: song_ids, albumArtist: name }, { onSuccess: ({ batch_id }) => review(batch_id) }) }}>
         <fieldset>
           <legend className="type-section text-fg">{album}</legend>
           <p className="truncate type-meta text-fg-tertiary" title={names.join('; ')}>{songCount(song_ids.length)}, now under {names.join('; ')}</p>

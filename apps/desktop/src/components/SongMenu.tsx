@@ -1,11 +1,12 @@
-import { ArrowBendDownRight, CopySimple, DotsThreeVertical, PencilSimple, Play, Playlist as PlaylistIcon, Plus, Queue, Shuffle, User, VinylRecord } from '@phosphor-icons/react'
+import { ArrowBendDownRight, CopySimple, DotsThreeVertical, PencilSimple, Play, Playlist as PlaylistIcon, Plus, Queue, Shuffle, Trash, User, VinylRecord } from '@phosphor-icons/react'
 import { DropdownMenu } from 'radix-ui'
 import { useCallback, useState, type ReactNode } from 'react'
-import { usePlaylistActions, usePlaylists } from '../api/queries'
+import { useBatchActions, usePlaylistActions, usePlaylists } from '../api/queries'
 import { TagEditor } from '../features/changes/TagEditor'
 import { NameDialog } from '../features/playlists/NameDialog'
 import { songs as songCount } from '../lib/format'
 import { showAlbum, showArtist } from '../lib/libraryView'
+import { review } from '../lib/review'
 import { shuffled } from '../lib/songs'
 import { say } from '../lib/toast'
 import { usePlayer } from './playerContext'
@@ -32,6 +33,8 @@ export function SongMenuProvider({ children }: { children: ReactNode }) {
   const first = songs[0]
   const many = songs.length > 1 || what?.name !== undefined
   const playable = songs.filter((song) => song.in_library && !song.problem)
+  const owned = songs.filter((song) => song.in_library)
+  const { removeSongs } = useBatchActions()
   const editable = songs.filter((song) => !song.problem)
   const ids = songs.map((song) => song.id)
   const added = (to: string) => say(`Added ${songCount(songs.length)} to ${to}`)
@@ -68,6 +71,8 @@ export function SongMenuProvider({ children }: { children: ReactNode }) {
           {first && sameAlbum && first.album && <MenuItem onSelect={() => showAlbum(first)}><VinylRecord className={ICON} />Go to album</MenuItem>}
           {first && <MenuItem onSelect={() => showArtist(first)}><User className={ICON} />Go to artist</MenuItem>}
           <MenuItem onSelect={() => { void navigator.clipboard.writeText(many ? (what?.name ?? '') : `${first?.title} by ${first?.artist}`).then(() => say('Copied')) }}><CopySimple className={ICON} />{many ? 'Copy name' : 'Copy title and artist'}</MenuItem>
+          <MenuSeparator />
+          <MenuItem disabled={!owned.length} onSelect={() => removeSongs.mutate({ title: `Remove ${many ? (songs.length === owned.length && what?.name ? `“${what.name}”` : songCount(owned.length)) : `“${first?.title || 'one song'}”`}`, songIds: owned.map((song) => song.id) }, { onSuccess: (batch) => review(batch.id), onError: wrong })} className="text-danger data-highlighted:text-danger"><Trash className="shrink-0" />Remove from library…</MenuItem>
         </MenuContent>
       </Menu>
       {doing === 'edit' && <TagEditor songs={editable} onClose={() => setDoing(null)} />}

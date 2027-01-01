@@ -10,7 +10,7 @@ const inApp = '__TAURI_INTERNALS__' in window
 export function TitleBar({ sidebar }: { sidebar?: { open: boolean; toggle: () => void } }) {
   const name = sidebar?.open ? 'Collapse sidebar' : 'Expand sidebar'
   return (
-    <header className="grid h-14 shrink-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,46rem)_minmax(8.5rem,1fr)] items-center">
+    <header className="grid h-11 shrink-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,46rem)_minmax(8.5rem,1fr)] items-center">
       <div className="flex h-full items-center">
       {sidebar && (
         <Tooltip text={name} keys="Ctrl B">
