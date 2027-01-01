@@ -32,7 +32,7 @@ Exact versions are pinned in lockfiles when the repo is set up in phase 0. Versi
 | D5 | Edits write the **master file first**, then the iPod through the engine's **library edit** path (`prepare_library`, `save_library`). The engine's **sync** path only adds and converts files | Sync ignores tag changes on songs iTunes put there, and would also copy fields you didn't approve. Both paths share the engine's checks and recovery | Pushing tag edits through sync |
 | D13 | Redock works out SSD and iPod differences itself, using its own song links | The engine's comparison needs its own sync history, which this iPod doesn't have | Relying on the engine's comparison |
 | D6 | Separate tokens for the interface and Claude; Claude's token can't approve | Enforces "only you approve" through Redock | One shared token |
-| D7 | FLAC converts when added to the library, not during sync | Matches `add_music.py`; the library stays MP3 and M4A | Converting during sync |
+| D7 | FLAC converts when added to the library. A song already there that the iPod can't play is sent as an MP3 copy, and the library keeps its own file | Matches `add_music.py`. The owner asked for the second part, because sync used to skip those songs without saying so | Skipping them, or replacing the library's files |
 | D8 | Undo is a new, checked change back to the old values | Restoring an old iPod database would lose newer plays and edits | Restoring database copies |
 | D9 | No automatic full backups | Owner's decision | Backup before each write |
 | D10 | Spotify data arrives through Claude; the service never calls Spotify | No Spotify app registration or login to maintain | Built-in connection (later) |

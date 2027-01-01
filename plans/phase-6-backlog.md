@@ -18,7 +18,7 @@ Already proven on January 1, 2027: an added album plays, a changed title and cov
 - [x] **A4 Refill the iPod.** iTunes had emptied it. The owner synced it with Redock on January 1, 2027, and says all the songs are there, play, and have the right tags. ([#20](https://github.com/sushilburagute/Redock/pull/20))
 - [ ] **A5 Plays.** Let one song play to the end and check that Redock counts it. No real play has been counted yet.
 - [ ] **A6 Old plays.** Bring back the 63 plays from the database copy Redock saved before iTunes emptied the iPod. Redock can't do this yet. That copy is set aside in the `kept` folder of Redock's own data, because Redock only keeps the last 10.
-- [ ] **A7 Tidy up.** Remove the `Redock test` song and folder from the library.
+- [ ] **A7 Tidy up.** Remove the `Redock test` song and folder from the library. Redock can do it now: “Remove from library” in the song's menu, then Approve. An emptied folder goes too.
 
 **Done when:** the iPod holds the songs it had before, a new comparison shows nothing unexpected, and the owner has checked it by hand.
 
@@ -66,6 +66,7 @@ These features have only been used on made-up music.
 | C21 | See and reorder the player's queue | Songs can be added to it, but not seen or moved | Redesign |
 | C22 | Cover Flow at full speed | Very fast scrolling can drop a few frames | Redesign |
 | C23 | Easier to read small text | The faintest text has about 3:1 contrast. 4.5:1 is the usual advice | Redesign |
+| C24 | Stop a conversion halfway | Stop, or closing Redock, waits for the songs being converted to finish. Closing it during very long songs can leave the change marked as interrupted | Redesign |
 
 **Suggested first:** C1, C14, C12 and C18.
 
