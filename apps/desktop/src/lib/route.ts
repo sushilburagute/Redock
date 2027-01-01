@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export const ROUTES = ['library', 'ipod', 'changes', 'duplicates', 'tags', 'claude', 'settings'] as const
+export const ROUTES = ['library', 'ipod', 'playlists', 'changes', 'duplicates', 'tags', 'claude', 'settings'] as const
 export type Route = (typeof ROUTES)[number]
 
 /** `detail` picks something on the page, such as one change. */

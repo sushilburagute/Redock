@@ -186,6 +186,7 @@ export function useBatchActions() {
         unwrap(api.POST('/api/v1/batches/copies', { body: { title: wanted.title, song_ids: wanted.songIds } })),
       onSettled,
     }),
+    sendWaiting: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/batches/waiting/continue')), onSettled }),
     eject: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/device/eject')), onSettled }),
   }
 }
@@ -218,6 +219,62 @@ export function useBackupActions() {
     recover: useMutation({
       mutationFn: (keep_current: boolean) => unwrap(api.POST('/api/v1/device/recover', { body: { keep_current } })),
       onSettled,
+    }),
+  }
+}
+
+export function usePlaylists() {
+  const { api } = useConnection()
+  const status = useStatus().data
+  const at = changesRevision(status)
+  return useQuery({
+    queryKey: ['playlists', at, status?.ipod?.last_read],
+    enabled: at !== null,
+    placeholderData: keepPreviousData,
+    queryFn: async () => (await unwrap(api.GET('/api/v1/playlists'))).playlists,
+  })
+}
+
+/** Saving a playlist is approving it, so these apply at once. Changes can undo them. */
+export function usePlaylistActions() {
+  const { api } = useConnection()
+  const client = useQueryClient()
+  const onSettled = async () => {
+    await client.invalidateQueries({ queryKey: ['status'] })
+    await client.invalidateQueries({ queryKey: ['playlists'] })
+  }
+  const path = (playlist_id: string) => ({ params: { path: { playlist_id } } })
+  return {
+    save: useMutation({
+      mutationFn: (draft: { id: string | null; name: string; songIds: string[] }) =>
+        unwrap(api.POST('/api/v1/playlists', { body: { id: draft.id, name: draft.name, song_ids: draft.songIds } })),
+      onSettled,
+    }),
+    remove: useMutation({ mutationFn: (id: string) => unwrap(api.DELETE('/api/v1/playlists/{playlist_id}', path(id))), onSettled }),
+    exportTo: useMutation({
+      mutationFn: ({ id, folder }: { id: string; folder: string }) =>
+        unwrap(api.POST('/api/v1/playlists/{playlist_id}/export', { ...path(id), body: { folder } })),
+    }),
+    answer: useMutation({
+      mutationFn: ({ id, uri, songId }: { id: string; uri: string; songId: string | null }) =>
+        unwrap(api.POST('/api/v1/playlists/{playlist_id}/answers', { ...path(id), body: { uri, song_id: songId } })),
+      onSettled,
+    }),
+  }
+}
+
+export function useDuplicateActions() {
+  const { api } = useConnection()
+  const client = useQueryClient()
+  return {
+    propose: useMutation({
+      mutationFn: (groups: { keep: string; remove: string[] }[]) =>
+        unwrap(api.POST('/api/v1/batches/duplicates', { body: { groups } })),
+      onSettled: () => client.invalidateQueries({ queryKey: ['status'] }),
+    }),
+    keepApart: useMutation({
+      mutationFn: (songIds: string[]) => unwrap(api.POST('/api/v1/duplicates/dismissed', { body: { song_ids: songIds } })),
+      onSettled: () => client.invalidateQueries({ queryKey: ['duplicates'] }),
     }),
   }
 }

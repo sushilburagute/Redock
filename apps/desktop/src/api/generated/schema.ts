@@ -4,6 +4,129 @@
  */
 
 export interface paths {
+    "/api/v1/playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Playlists */
+        get: operations["list_playlists"];
+        put?: never;
+        /** Save Playlist */
+        post: operations["save_playlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{playlist_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Playlist */
+        delete: operations["delete_playlist"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{playlist_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Playlist */
+        post: operations["export_playlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlists/{playlist_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Spotify */
+        post: operations["answer_spotify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Removing Duplicates */
+        post: operations["propose_removing_duplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duplicates/dismissed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep Apart */
+        post: operations["keep_apart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/waiting/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue Waiting
+         * @description Send everything that was waiting for the iPod, oldest first.
+         */
+        post: operations["continue_waiting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/batches": {
         parameters: {
             query?: never;
@@ -559,6 +682,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Answer */
+        Answer: {
+            /** Uri */
+            uri: string;
+            /** Song Id */
+            song_id: string | null;
+        };
         /** Backup */
         Backup: {
             /** Id */
@@ -689,6 +819,18 @@ export interface components {
             /** Different */
             different: components["schemas"]["SongDifference"][];
         };
+        /** DuplicateChoice */
+        DuplicateChoice: {
+            /** Keep */
+            keep: string;
+            /** Remove */
+            remove: string[];
+        };
+        /** DuplicateChoices */
+        DuplicateChoices: {
+            /** Groups */
+            groups: components["schemas"]["DuplicateChoice"][];
+        };
         /** DuplicateSongs */
         DuplicateSongs: {
             /**
@@ -703,6 +845,16 @@ export interface components {
         Duplicates: {
             /** Groups */
             groups: components["schemas"]["DuplicateSongs"][];
+        };
+        /** ExportTo */
+        ExportTo: {
+            /** Folder */
+            folder: string;
+        };
+        /** Exported */
+        Exported: {
+            /** Path */
+            path: string;
         };
         /** FieldDifference */
         FieldDifference: {
@@ -758,7 +910,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "edit_song" | "ipod_edit" | "ipod_add" | "ipod_remove" | "copy_to_library";
+            kind: "edit_song" | "ipod_edit" | "ipod_add" | "ipod_remove" | "copy_to_library" | "trash_song" | "add_song" | "playlist";
             /** Song Id */
             song_id: string | null;
             /** Title */
@@ -789,6 +941,7 @@ export interface components {
             message: string;
             /** Size */
             size: number;
+            playlist: components["schemas"]["PlaylistChange"] | null;
         };
         /** JobInfo */
         JobInfo: {
@@ -845,10 +998,81 @@ export interface components {
             /** Query */
             query: string;
         };
+        /** NotDuplicates */
+        NotDuplicates: {
+            /** Song Ids */
+            song_ids: string[];
+        };
+        /** PlaylistChange */
+        PlaylistChange: {
+            /** Name Before */
+            name_before: string | null;
+            /** Name After */
+            name_after: string | null;
+            /** Added */
+            added: string[];
+            /** Removed */
+            removed: string[];
+            /** Songs Before */
+            songs_before: number;
+            /** Songs After */
+            songs_after: number;
+            /** Reordered */
+            reordered: boolean;
+            /** To Check */
+            to_check: number;
+            /** Missing */
+            missing: number;
+        };
+        /** PlaylistDraft */
+        PlaylistDraft: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /** Song Ids */
+            song_ids: string[];
+        };
+        /** PlaylistInfo */
+        PlaylistInfo: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** On Ipod */
+            on_ipod: boolean;
+            /** From Spotify */
+            from_spotify: boolean;
+            /** Songs */
+            songs: components["schemas"]["PlaylistSong"][];
+            /** Unmatched */
+            unmatched: components["schemas"]["SpotifyUnmatched"][];
+        };
+        /** PlaylistList */
+        PlaylistList: {
+            /** Playlists */
+            playlists: components["schemas"]["PlaylistInfo"][];
+        };
+        /** PlaylistSong */
+        PlaylistSong: {
+            /** Song Id */
+            song_id: string;
+            /** Title */
+            title: string;
+            /** Artist */
+            artist: string;
+            /** From Spotify */
+            from_spotify: boolean;
+        };
         /** Recovery */
         Recovery: {
             /** Keep Current */
             keep_current: boolean;
+        };
+        /** Saved */
+        Saved: {
+            /** Batch Id */
+            batch_id: number;
         };
         /** Selection */
         Selection: {
@@ -931,6 +1155,21 @@ export interface components {
         SongList: {
             /** Songs */
             songs: components["schemas"]["Song"][];
+        };
+        /** SpotifyUnmatched */
+        SpotifyUnmatched: {
+            /** Uri */
+            uri: string;
+            /** Title */
+            title: string;
+            /** Artist */
+            artist: string;
+            /** Album */
+            album: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Closest Song Id */
+            closest_song_id: string | null;
         };
         /** Status */
         Status: {
@@ -1017,6 +1256,244 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_playlists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistList"];
+                };
+            };
+        };
+    };
+    save_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaylistDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportTo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exported"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_spotify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_removing_duplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateChoices"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_apart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotDuplicates"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    continue_waiting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     list_batches: {
         parameters: {
             query?: never;

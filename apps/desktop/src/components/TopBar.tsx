@@ -4,6 +4,7 @@ import { go, useRoute, type Route } from '../lib/route'
 const PLACES: { route: Route; label: string }[] = [
   { route: 'library', label: 'Library' },
   { route: 'ipod', label: 'iPod' },
+  { route: 'playlists', label: 'Playlists' },
   { route: 'changes', label: 'Changes' },
   { route: 'duplicates', label: 'Duplicates' },
   { route: 'tags', label: 'Tag problems' },

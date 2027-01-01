@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Song } from '../api/client'
 import { litContacts } from './dock'
 import { ago, length } from './format'
+import { suggestKeep } from './keep'
 import { filterSongs, groupAlbums, groupArtists, sortSongs } from './songs'
 
 const song = (over: Partial<Song>): Song => ({
@@ -68,4 +69,12 @@ it('writes lengths and times the way a person would', () => {
   expect(length(3_725_000)).toBe('1:02:05')
   expect(ago(1000, 1_030_000)).toBe('just now')
   expect(ago(1000, 1_400_000)).toBe('6 minutes ago')
+})
+
+it('suggests the better copy and says why', () => {
+  const plain = song({ id: 'a', bitrate_kbps: 320, track_number: 1 })
+  expect(suggestKeep([song({ id: 'b', bitrate_kbps: 320, missing: ['genre'] }), plain])).toEqual({ song: plain, reason: 'its tags are more complete' })
+  expect(suggestKeep([song({ id: 'b', bitrate_kbps: 128 }), plain])?.reason).toBe('it has the higher quality')
+  expect(suggestKeep([song({ id: 'b', bitrate_kbps: 320 }), plain])?.reason).toBe('it’s part of an album')
+  expect(suggestKeep([plain, song({ ...plain, id: 'c' })])?.song.id).toBe('a')
 })

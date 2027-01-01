@@ -86,10 +86,11 @@ class Playlists:
             raise ValueError("That isn't a Spotify playlist address, like spotify:playlist:….")
         found = self.match(songs)
         existing = self._store.by_spotify(uri)
+        matched = [match for match in found if match.verdict == "matched"]
+        owned = self._propose.entries([f"m{match.track_id}" for match in matched])
         entries = [
-            self._propose.entries([f"m{match.track_id}"])[0].from_spotify(match.song.uri)
-            for match in found
-            if match.verdict == "matched"
+            entry.from_spotify(match.song.uri)
+            for entry, match in zip(owned, matched, strict=True)
         ]
         if existing:
             read = {song.uri for song in songs}

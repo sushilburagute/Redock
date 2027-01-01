@@ -5,6 +5,7 @@ import { Cover } from '../../components/Cover'
 import { Empty, Loading } from '../../components/Page'
 import { SongTable } from '../../components/SongTable'
 import { Button } from '../../components/Button'
+import { AddToPlaylist } from '../playlists/AddToPlaylist'
 import { TagEditor } from '../changes/TagEditor'
 import type { Song } from '../../api/client'
 import { songs as songCount } from '../../lib/format'
@@ -79,6 +80,7 @@ export function LibraryPage() {
           {Object.entries(SHOW_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <p role="status" className="ml-auto text-ink-soft">{songCount(shown.length)}</p>
+        {shown.length > 0 && <AddToPlaylist songs={editable} />}
         {shown.length > 0 && (
           <Button quiet disabled={!editable.length} onClick={() => setEditing(editable)}>
             {editable.length > 1 ? `Edit ${songCount(editable.length)}` : 'Edit tags'}

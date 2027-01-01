@@ -144,10 +144,9 @@ def save_playlist(draft: PlaylistDraft, app: App) -> Saved:
             (f"m{s.track_id}" if s.track_id is not None else f"i{s.device_track_id}"): s
             for s in (before.songs if before else ())
         }
-        songs = [
-            known[song_id] if song_id in known else propose.entries([song_id])[0]
-            for song_id in draft.song_ids
-        ]
+        new = list(dict.fromkeys(i for i in draft.song_ids if i not in known))
+        known.update(zip(new, propose.entries(new), strict=True))
+        songs = [known[song_id] for song_id in draft.song_ids]
         verb = "Change" if before else "Make"
         batch = propose.playlist(
             f"{verb} the playlist {draft.name}", "you", draft.id, draft.name, songs

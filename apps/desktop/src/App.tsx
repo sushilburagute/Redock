@@ -9,6 +9,7 @@ import { ClaudePage } from './features/claude/ClaudePage'
 import { DuplicatesPage } from './features/duplicates/DuplicatesPage'
 import { IPodPage } from './features/ipod/IPodPage'
 import { LibraryPage } from './features/library/LibraryPage'
+import { PlaylistsPage } from './features/playlists/PlaylistsPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { SetupPage } from './features/setup/SetupPage'
 import { TagsPage } from './features/tags/TagsPage'
@@ -17,6 +18,7 @@ import { useRoute, type Route } from './lib/route'
 const PAGES: Record<Route, () => React.ReactNode> = {
   library: LibraryPage,
   ipod: IPodPage,
+  playlists: PlaylistsPage,
   changes: ChangesPage,
   duplicates: DuplicatesPage,
   tags: TagsPage,
