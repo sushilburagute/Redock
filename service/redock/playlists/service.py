@@ -10,6 +10,7 @@ from redock.batches.propose import Proposals
 from redock.batches.store import Batch, Source
 from redock.db.database import Database
 from redock.library.scan import Library
+from redock.playlists.reading import read_playlist, same_path, same_song
 from redock.playlists.store import Entry, Playlist, PlaylistStore
 from redock.spotify.matching import Match, OwnedSong, SpotifySong, match_songs
 
@@ -36,6 +37,17 @@ class Followed:
     matched: int
     check: int
     missing: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Found:
+    """One song of a playlist file, and the library song it seems to be."""
+
+    title: str
+    artist: str
+    track_id: int | None
+    sure: bool
+    why: str
 
 
 class Playlists:
@@ -67,6 +79,50 @@ class Playlists:
             for row in self._db.read().execute("SELECT uri, track_id FROM spotify_choice")
         }
         return match_songs(songs, owned, choices)
+
+    def find(self, filename: str, text: str) -> tuple[str, list[Found]]:
+        """Read a playlist file and find its songs in the library. Nothing is saved."""
+        name, listed = read_playlist(filename, text)
+        rows = {
+            row["id"]: row
+            for row in self._db.read().execute(
+                "SELECT id, path, title, artist FROM track "
+                "WHERE missing_since IS NULL AND supported AND problem IS NULL"
+            )
+        }
+        by_path = same_path(
+            [song.path for song in listed], {i: row["path"] for i, row in rows.items()}
+        )
+        by_name = self.match(
+            [
+                SpotifySong(
+                    uri=f"file:{number}",
+                    title=song.title,
+                    artist=song.artist,
+                    album=song.album,
+                    duration_ms=song.duration_ms,
+                )
+                for number, song in enumerate(listed)
+            ]
+        )
+        found = []
+        for song, path_id, match in zip(listed, by_path, by_name, strict=True):
+            track_id = path_id or match.track_id
+            owned = rows.get(track_id) if track_id else None
+            sure = path_id is not None or match.verdict == "matched"
+            if owned and not sure and not song.duration_ms:
+                # Many files leave lengths out, and then the names have to be enough.
+                sure = same_song(song, owned["title"], owned["artist"])
+            found.append(
+                Found(
+                    title=song.title,
+                    artist=song.artist,
+                    track_id=track_id,
+                    sure=sure,
+                    why="" if sure else match.why,
+                )
+            )
+        return name, found
 
     def follow_spotify(
         self,

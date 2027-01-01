@@ -7,6 +7,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from redock.batches.convert import Converter
+from redock.batches.device import SPARE_BYTES as IPOD_SPARE_BYTES
 from redock.batches.device import DeviceChanges, InterruptedWriteError, WaitForIPodError
 from redock.batches.files import FileChanges, ItemProblem, bytes_needed
 from redock.batches.images import Images
@@ -21,6 +23,7 @@ from redock.songs import Songs
 
 log = logging.getLogger(__name__)
 
+LAST_SYNCED = "last_synced"
 KEPT_BATCHES = 50
 UNDO_LIMIT_BYTES = 20_000_000_000
 SPARE_BYTES = 1_000_000_000
@@ -30,6 +33,15 @@ CAN_CONTINUE: frozenset[BatchStatus] = frozenset(
 CAN_UNDO: frozenset[BatchStatus] = frozenset(
     {"applied", "partial", "waiting_for_ipod", "needs_recovery", "undo_partial"}
 )
+
+
+CAN_DELETE: frozenset[BatchStatus] = frozenset(
+    {"proposed", "rejected", "applied", "partial", "undone"}
+)
+
+
+def size_on_ipod(item: Item) -> int:
+    return int(item.after.get("size") or item.size) if item.kind == "ipod_add" else item.size
 
 
 LIBRARY_KINDS = frozenset({"edit_song", "trash_song", "playlist", "add_song"})
@@ -62,11 +74,16 @@ class Batches:
         ipod_changed: Callable[[DeviceLibrary], None],
         library_changed: Callable[[], None],
         conflicting_apps: Callable[[], list[str]],
+        ipod_free: Callable[[], int | None] = lambda: None,
     ) -> None:
         self.store = BatchStore(database)
         self.images = Images(data_dir / "images")
         self.playlists = PlaylistStore(database)
-        self.propose = Proposals(database, songs, self.store, self.images, self.playlists)
+        self.propose = Proposals(
+            database, songs, self.store, self.images, self.playlists, library
+        )
+        self._converter = Converter(data_dir / "converting", find_ffmpeg)
+        self._ipod_free = ipod_free
         self._db = database
         self._library = library
         self._jobs = jobs
@@ -97,6 +114,7 @@ class Batches:
             checkpoint,
             self.playlists,
             songs.links,
+            self._converter,
         )
         self._lock = threading.Lock()
         self.store.interrupted()
@@ -111,6 +129,19 @@ class Batches:
             self._require(batch_id, {"proposed"}, "This has already been decided.")
             self.store.update(batch_id, status="rejected", finished=int(time.time()))
 
+    def delete(self, batch_id: int) -> None:
+        """Take a change out of the history, with what was kept for undoing it.
+
+        One that is half done can't go: its records are what finishes it or takes it back.
+        """
+        with self._lock:
+            self._require(
+                batch_id, CAN_DELETE, "Finish this or undo it first, then you can delete it."
+            )
+            self.store.delete(batch_id)
+            shutil.rmtree(self._undo_folder / str(batch_id), ignore_errors=True)
+            log.info("Change %d was deleted from the history", batch_id)
+
     def approve(self, batch_id: int) -> Job:
         with self._lock:
             self._require(batch_id, {"proposed"}, "This has already been decided.")
@@ -118,6 +149,7 @@ class Batches:
             if not items:
                 raise NotAllowedError("Tick at least one song first.")
             self._check_ready(items)
+            self._check_fits(items)
             return self._start(batch_id, "changed", recover=False)
 
     def resume(self, batch_id: int) -> Job:
@@ -180,6 +212,25 @@ class Batches:
             if largest * 2 > shutil.disk_usage(root.path).free:
                 raise NotAllowedError("Your music drive is full. Free some space first.")
 
+    def _check_fits(self, items: list[Item]) -> None:
+        """The same sums as the preview, in case the iPod filled up after it was shown."""
+        adding = [item for item in items if item.kind == "ipod_add"]
+        if (
+            any(item.after.get("convert") for item in adding)
+            and not self._converter.available()
+        ):
+            raise NotAllowedError(
+                "Some of these songs have to be converted to MP3, and FFmpeg does that. "
+                "Install it and restart Redock, or untick those songs."
+            )
+        free = self._ipod_free()
+        needed = sum(size_on_ipod(item) for item in adding) + IPOD_SPARE_BYTES
+        if adding and free is not None and needed > free:
+            raise NotAllowedError(
+                f"These songs need {(needed - free) / 1e9:.1f} GB more than the iPod has "
+                "free. Untick some of them."
+            )
+
     def _start(self, batch_id: int, target: Target, *, recover: bool) -> Job:
         status = "applying" if target == "changed" else "undoing"
         self.store.update(batch_id, status=status, target=target, message="", finished=None)
@@ -193,6 +244,9 @@ class Batches:
         batch = self.store.get(batch_id)
         assert batch is not None
         items = self.store.items(batch_id, selected_only=True)
+        log.info(
+            "Change %d (%s): %d items, going to %s", batch_id, batch.title, len(items), target
+        )
         for item in items:
             if item.message:
                 item.message = ""
@@ -230,6 +284,10 @@ class Batches:
         finally:
             self._library_changed()
         self.store.update(batch_id, status=status, message=message, finished=int(time.time()))
+        log.info("Change %d is now %s. %s", batch_id, status, message)
+        for item in items:
+            if item.message:
+                log.warning("Change %d, %r: %s", batch_id, item.title, item.message)
         if status == "undone":
             shutil.rmtree(self._undo_folder / str(batch_id), ignore_errors=True)
         self._clear_old()
@@ -243,7 +301,7 @@ class Batches:
         ]
         for number, item in enumerate(todo):
             job.check()
-            job.report(number, len(todo), "Changing your library")
+            job.report(number, len(todo), "Changing your library", item.title)
             try:
                 if item.kind == "playlist":
                     self._move_playlist(item, target)
@@ -311,6 +369,7 @@ class Batches:
         except (WaitForIPodError, EngineError) as error:
             return str(error)
         self._ipod_changed(after)
+        self._db.set_setting(LAST_SYNCED, str(int(time.time())))
         job.check()
         return ""
 

@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
-import { type BatchDetail, type Connection, type OnlineChoice, type Status, type StyleChoice, type TagValue, unwrap } from './client'
+import { limit } from '../lib/limit'
+import { review } from '../lib/review'
+import { type BatchDetail, type Connection, type OnlineChoice, type Song, type Status, type StyleChoice, type TagValue, unwrap } from './client'
 
 export type { OnlineChoice, StyleChoice }
 
@@ -57,6 +59,25 @@ export function useComparison() {
   })
 }
 
+/** The service's log, read again every few seconds while someone looks at it. */
+export function useLog() {
+  const { api } = useConnection()
+  return useQuery({ queryKey: ['log'], queryFn: () => unwrap(api.GET('/api/v1/logs')), refetchInterval: 4000, gcTime: 0 })
+}
+
+/** New plays found at each read of the iPod. */
+export function useListening() {
+  const { api } = useConnection()
+  const at = revision(useStatus().data)
+  return useQuery({
+    queryKey: ['listening', at],
+    enabled: at !== null,
+    placeholderData: keepPreviousData,
+    queryFn: async () => (await unwrap(api.GET('/api/v1/reports/listening'))).days,
+    staleTime: Infinity,
+  })
+}
+
 export function useTagProblems() {
   const { api } = useConnection()
   const at = revision(useStatus().data)
@@ -91,6 +112,28 @@ function useMediaKey() {
     queryFn: async () => (await unwrap(api.GET('/api/v1/media-key'))).query,
     staleTime: 12 * HOUR,
     refetchInterval: 12 * HOUR,
+  }).data
+}
+
+const fewAtOnce = limit(3)
+
+/** A song's loudness along its length. Null when it can't be drawn. */
+export function useWaveform(song: Song | null): number[] | null | undefined {
+  const { api } = useConnection()
+  return useQuery({
+    queryKey: ['waveform', song?.id],
+    enabled: Boolean(song?.in_library && !song.problem),
+    staleTime: Infinity,
+    gcTime: HOUR,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      // Rows that are only passing by, as a list is scrolled, aren't worth asking about.
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      return fewAtOnce(async () => {
+        const { data } = await api.GET('/api/v1/tracks/{track_id}/waveform', { params: { path: { track_id: Number(song?.id.slice(1)) } } })
+        return data?.levels ?? null
+      }, signal)
+    },
   }).data
 }
 
@@ -179,6 +222,12 @@ export function useBatchActions() {
       },
       onSettled,
     }),
+    forget: useMutation({ mutationFn: (id: number) => unwrap<unknown>(api.DELETE('/api/v1/batches/{batch_id}', path(id))), onSettled }),
+    removeSongs: useMutation({
+      mutationFn: (wanted: { title: string; songIds: string[] }) =>
+        unwrap(api.POST('/api/v1/batches/removals', { body: { title: wanted.title, song_ids: wanted.songIds } })),
+      onSettled,
+    }),
     sync: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/batches/sync')), onSettled }),
     copy: useMutation({
       mutationFn: (wanted: { title: string; songIds: string[] }) =>
@@ -197,6 +246,8 @@ export function useBackups() {
   const working = status?.jobs.filter((job) => job.kind === 'backup' || job.kind === 'restore').map((job) => job.id).join()
   return useQuery({
     queryKey: ['backups', working, status?.ipod?.connected],
+    // A quick one can start and end between two looks at the status.
+    refetchInterval: (query) => (['waiting', 'running'].includes(query.state.data?.last_result?.status ?? '') ? 700 : false),
     placeholderData: keepPreviousData,
     queryFn: () => unwrap(api.GET('/api/v1/backups')),
   })
@@ -235,6 +286,18 @@ export function usePlaylists() {
   })
 }
 
+/** Newer playlist files are UTF-8, and iTunes also writes UTF-16. Older ones use Windows' own letters. */
+async function textOf(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes)
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes)
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes)
+  }
+}
+
 /** Saving a playlist is approving it, so these apply at once. Changes can undo them. */
 export function usePlaylistActions() {
   const { api } = useConnection()
@@ -251,6 +314,8 @@ export function usePlaylistActions() {
       onSettled,
     }),
     remove: useMutation({ mutationFn: (id: string) => unwrap(api.DELETE('/api/v1/playlists/{playlist_id}', path(id))), onSettled }),
+    /** Finds a playlist file's songs in the library. Nothing is saved. */
+    read: useMutation({ mutationFn: async (file: File) => unwrap(api.POST('/api/v1/playlists/read', { body: { filename: file.name, text: await textOf(file) } })) }),
     exportTo: useMutation({
       mutationFn: ({ id, folder }: { id: string; folder: string }) =>
         unwrap(api.POST('/api/v1/playlists/{playlist_id}/export', { ...path(id), body: { folder } })),
@@ -346,7 +411,7 @@ export function useCleanupActions() {
     previewStyle: useMutation({ mutationFn: (style: StyleChoice) => unwrap(api.POST('/api/v1/cleanup/style/preview', { body: style })) }),
     tidy: useMutation({
       mutationFn: () => unwrap(api.POST('/api/v1/cleanup/tidy')),
-      onSuccess: ({ batch_id }) => { window.location.hash = `changes/${batch_id}` },
+      onSuccess: ({ batch_id }) => review(batch_id),
       onSettled: refresh('status'),
     }),
     chooseAlbumArtist: useMutation({

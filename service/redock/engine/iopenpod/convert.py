@@ -99,6 +99,8 @@ def device_track(track: Track, saved_plays: int | None = None) -> DeviceTrack:
         kind=MediaKind(track.media_kind.value),
         has_artwork=track.artwork_id != 0,
         location=track.metadata.location.replace("\\", "/"),
+        last_played=track.metadata.last_played,
+        skips=track.metadata.skip_count,
     )
 
 

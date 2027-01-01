@@ -16,6 +16,7 @@ from redock.jobs.runner import Job, JobContext, JobRunner
 from redock.library.artwork import Artwork
 from redock.library.recognize import Recognizer
 from redock.library.scan import Library
+from redock.library.waveform import Waveforms
 from redock.matching.duplicates import Candidate, DuplicateGroup, find_duplicates
 from redock.metadata.service import Cleanup
 from redock.platform.drives import Drives, WindowsDrives
@@ -44,6 +45,7 @@ class Redock:
         self.library = Library(self.db, drives)
         self.songs = Songs(self.db)
         self.artwork = Artwork(self.db, self.library, config.data_dir / "covers")
+        self.waveforms = Waveforms(self.db, self.library, config.data_dir / "waveforms")
         self.recognizer = Recognizer(self.db, self.library, fpcalc)
         self.ipod = IPodWatcher(self.db, gateway, drives)
         self.batches = Batches(
@@ -56,6 +58,7 @@ class Redock:
             ipod_changed=self.ipod.changed,
             library_changed=self._after_batch,
             conflicting_apps=conflicting_apps,
+            ipod_free=lambda: self.ipod.device.free_bytes if self.ipod.device else None,
         )
         self.backups = Backups(
             self.db, gateway, self.ipod, self.library, self.jobs, conflicting_apps

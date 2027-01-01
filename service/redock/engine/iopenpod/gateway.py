@@ -100,7 +100,11 @@ def _show(progress: ProgressCallback, value: Progress) -> None:
         logger.exception("Progress couldn't be shown")
 
 
-def _report(progress: ProgressCallback) -> Callable[[WriteProgress], None]:
+def _report(
+    progress: ProgressCallback, name: Callable[[str], str] = lambda _item: ""
+) -> Callable[[WriteProgress], None]:
+    """`name` turns the engine's word for a file into the song's own."""
+
     def report(update: WriteProgress) -> None:
         label = next(
             (text for prefix, text in _LABELS if update.phase.startswith(prefix)),
@@ -108,7 +112,12 @@ def _report(progress: ProgressCallback) -> Callable[[WriteProgress], None]:
         )
         _show(
             progress,
-            Progress(done=update.completed or 0, total=update.total or 0, label=label),
+            Progress(
+                done=update.completed or 0,
+                total=update.total or 0,
+                label=label,
+                item=name(update.current_item),
+            ),
         )
 
     return report
@@ -594,7 +603,12 @@ class IOpenPodGateway:
         check = changes.check_additions(addition.locations, len(addition.keys))
         with coordinator.writing(check, addition.keep_only_new_songs):
             result = adding.add(
-                coordinator, active, addition, self._find_tool, _report(progress), cancel
+                coordinator,
+                active,
+                addition,
+                self._find_tool,
+                _report(progress, addition.song_named),
+                cancel,
             )
             refusal = coordinator.refusal
         codes = {issue.code for issue in result.issues}

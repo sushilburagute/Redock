@@ -9,10 +9,10 @@ export const FIELD_NAMES: Record<string, string> = {
 export function TagText({ text }: { text: TagValue | undefined }) {
   if (typeof text === 'boolean') return <>{text ? 'Yes' : 'No'}</>
   const words = text ? String(text) : ''
-  if (!words) return <span className="text-hold">Empty</span>
+  if (!words) return <span className="text-fg-quaternary italic">Empty</span>
   return words.split(/(^\s+|\s+$|\s{2,})/).map((part, index) =>
     part && !part.trim() ? (
-      <span key={index} role="img" aria-label="extra space" className="text-hold">{'␣'.repeat(part.length)}</span>
+      <span key={index} role="img" aria-label="extra space" className="text-warning">{'␣'.repeat(part.length)}</span>
     ) : part,
   )
 }

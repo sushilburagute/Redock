@@ -13,11 +13,12 @@
     "windows": [
       {
         "title": "Redock",
-        "width": 1280,
-        "height": 800,
+        "width": 1360,
+        "height": 860,
         "minWidth": 900,
         "minHeight": 560,
-        "backgroundColor": "#ccd1d3"
+        "decorations": false,
+        "backgroundColor": "#08090a"
       }
     ],
     "security": {
@@ -26,6 +27,8 @@
   },
   "bundle": {
     "active": false,
+    "publisher": "sush.dev",
+    "copyright": "© 2027 Sushil Buragute",
     "icon": ["icons/icon.ico", "icons/icon.png"]
   }
 }

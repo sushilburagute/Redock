@@ -12,7 +12,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from redock.api.common import App
-from redock.batches.service import NotAllowedError
+from redock.batches.device import SPARE_BYTES as IPOD_SPARE_BYTES
+from redock.batches.service import NotAllowedError, size_on_ipod
 from redock.batches.store import Batch, BatchStatus, Item, ItemKind, Side, Source
 from redock.status import JobInfo, job_info
 
@@ -80,6 +81,8 @@ class ItemInfo(BaseModel):
 
 class BatchDetail(BatchSummary):
     contents: list[ItemInfo]
+    spare_bytes: int
+    """What has to stay free on the iPod after songs are added."""
     overlaps: list[int]
     """Other open changes that touch one of the same songs."""
 
@@ -187,11 +190,12 @@ def _detail(app: App, batch_id: int) -> BatchDetail:
                 library=item.library_state,
                 ipod=item.ipod_state,
                 message=item.message,
-                size=item.size,
+                size=size_on_ipod(item),
             )
             for item in items
         ],
         overlaps=app.batches.store.overlapping(batch_id),
+        spare_bytes=IPOD_SPARE_BYTES,
     )
 
 
@@ -235,6 +239,28 @@ def propose_copies(wanted: SongChoice, app: App) -> BatchDetail:
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     return _detail(app, batch.id)
+
+
+@router.post("/batches/removals", status_code=201)
+def propose_removals(wanted: SongChoice, app: App) -> BatchDetail:
+    """Take songs out of the library and off the iPod. They go to Redock's trash."""
+    if any(song_id[:1] != "m" or not song_id[1:].isdigit() for song_id in wanted.song_ids):
+        raise HTTPException(422, "Only songs in your library can be removed here.")
+    try:
+        batch = app.batches.propose.remove_songs(
+            wanted.title, "you", [int(song_id[1:]) for song_id in wanted.song_ids]
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    return _detail(app, batch.id)
+
+
+@router.delete("/batches/{batch_id}", status_code=204)
+def delete_batch(batch_id: int, app: App) -> None:
+    try:
+        app.batches.delete(batch_id)
+    except NotAllowedError as error:
+        raise HTTPException(409, str(error)) from error
 
 
 @router.patch("/batches/{batch_id}/items")

@@ -9,6 +9,7 @@ import pytest
 
 from redock.batches.store import Batch
 from redock.engine.contract import DevicePlaylist
+from redock.playlists.reading import same_path
 from redock.playlists.service import Followed
 from redock.playlists.store import Playlist
 from redock.sample.music import write_mp3
@@ -323,3 +324,71 @@ def test_songs_kept_apart_stop_being_listed(world: World) -> None:
     (group,) = world.redock.duplicates()
     world.redock.keep_apart(list(group.song_ids))
     assert world.redock.duplicates() == []
+
+
+# --- Playlist files from other programs -------------------------------------------------
+
+
+def found(world: World, filename: str, text: str) -> tuple[str, list[tuple[str, bool]]]:
+    titles = {int(i[1:]): title for title, i in world.songs().items() if i[0] == "m"}
+    name, songs = world.redock.playlists.find(filename, text)
+    return name, [(titles.get(s.track_id or 0, ""), s.sure) for s in songs]
+
+
+def test_an_exported_playlist_comes_back_the_same(world: World, tmp_path: Path) -> None:
+    written = world.redock.playlists.export(named(world, "Mix").id, tmp_path)
+    name, songs = found(world, written.name, written.read_text(encoding="utf-8"))
+    assert name == "Mix"
+    mine = [s.title for s in named(world, "Mix").songs if s.track_id]
+    assert songs == [(title, True) for title in mine]
+
+
+def test_a_playlist_file_finds_songs_by_path_or_by_name(world: World) -> None:
+    text = "E:\\Old drive\\Both two.mp3\r\n#EXTINF:185,Artist - Both one\r\nx.mp3\r\n"
+    # The first path doesn't prove which song it is, but its name does.
+    assert found(world, "My list.m3u", text)[0] == "My list"
+    assert found(world, "My list.m3u", text)[1][1] == ("Both one", True)
+    csv = "\ufeffTrack Name,Artist Name(s),Duration (ms)\nBoth one,Artist,185000\nNope,Who,1\n"
+    assert found(world, "Gym.csv", csv) == ("Gym", [("Both one", True), ("", False)])
+    itunes = "Name\tArtist\tTime\nBoth two\tArtist\t\nLibrary only\tArtist\t900\n"
+    assert found(world, "a.txt", itunes)[1] == [("Both two", True), ("Library only", False)]
+    pls = "[playlist]\nFile1=x.mp3\nTitle1=Artist - Both one\nLength1=185\n"
+    assert found(world, "a.pls", pls)[1] == [("Both one", True)]
+
+
+@pytest.mark.parametrize(
+    ("filename", "text", "why"),
+    [
+        ("a.exe", "x", "Choose an"),
+        ("a.m3u", "#EXTM3U\n", "no songs"),
+        ("a.csv", "a,b\n1,2", "column"),
+    ],
+)
+def test_other_files_are_explained(world: World, filename: str, text: str, why: str) -> None:
+    with pytest.raises(ValueError, match=why):
+        world.redock.playlists.find(filename, text)
+
+
+def test_the_same_file_name_in_two_folders_needs_the_folder() -> None:
+    library = {1: "A/One/01 Intro.mp3", 2: "A/Two/01 Intro.mp3", 3: "B/Solo.mp3"}
+    wanted = ["D:\\Music\\A\\Two\\01 intro.MP3", "01 Intro.mp3", "Solo.mp3", "Z/Solo.mp3", ""]
+    assert same_path(wanted, library) == [2, None, 3, None, None]
+
+
+def test_new_plays_are_kept_at_each_read(world: World) -> None:
+    connected = world.gateway._connected
+    assert connected
+    played = replace(connected.tracks[0], play_count=connected.tracks[0].play_count + 4)
+    world.gateway.change_outside(replace(connected, tracks=(played, *connected.tracks[1:])))
+    world.redock.ipod.look()
+    world.redock.ipod.look()
+    rows = world.redock.db.read().execute("SELECT title, plays FROM listening").fetchall()
+    assert [tuple(row) for row in rows] == [(played.title, 4)]
+
+
+def test_playlists_read_before_the_library_find_their_songs_later(world: World) -> None:
+    before = named(world, "Mix").songs
+    with world.redock.db.write() as db:
+        db.execute("UPDATE playlist_song SET track_id = NULL")
+    world.redock.ipod.relink()
+    assert named(world, "Mix").songs == before

@@ -1,16 +1,15 @@
+import { DeviceMobile, HardDrives } from '@phosphor-icons/react'
 import type { Song } from '../api/client'
 
 const WORDS = { both: 'In your library and on the iPod', library: 'Only in your library', ipod: 'Only on the iPod' }
 
-/** Two contacts, as in the dock: the left one is the library, the right one the iPod. */
+/** Marks the songs that are in one place only. Most are in both, and need no mark. */
 export function Where({ song }: { song: Song }) {
-  const words = WORDS[song.in_library ? (song.on_ipod ? 'both' : 'library') : 'ipod']
-  const contact = (on: boolean) =>
-    `h-3.5 w-[5px] rounded-[1px] ${on ? 'bg-contact' : 'border border-edge'}`
+  const place = song.in_library ? (song.on_ipod ? 'both' : 'library') : 'ipod'
+  const Icon = place === 'library' ? HardDrives : DeviceMobile
   return (
-    <span role="img" aria-label={words} title={words} className="inline-flex gap-[3px]">
-      <span className={contact(song.in_library)} />
-      <span className={contact(song.on_ipod)} />
+    <span role="img" aria-label={WORDS[place]} title={WORDS[place]} className="grid size-3.5 place-items-center text-fg-tertiary">
+      {place !== 'both' && <Icon size={14} />}
     </span>
   )
 }

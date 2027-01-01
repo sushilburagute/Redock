@@ -168,6 +168,10 @@ class BatchStore:
                 (*values.values(), batch_id),
             )
 
+    def delete(self, batch_id: int) -> None:
+        with self._db.write() as db:
+            db.execute("DELETE FROM batch WHERE id = ?", (batch_id,))
+
     def select(self, batch_id: int, item_ids: list[int] | None, selected: bool) -> None:
         with self._db.write() as db:
             if item_ids is None:

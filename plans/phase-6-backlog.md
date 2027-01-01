@@ -15,10 +15,10 @@ Already proven on January 1, 2027: an added album plays, a changed title and cov
 - [ ] **A1 Back up first.** Make a real backup before the iPod is refilled, then another after. Restoring one is a separate step that the owner approves.
 - [ ] **A2 Remove a song,** check the iPod, then undo it.
 - [ ] **A3 Edit five songs at once,** check them, then undo.
-- [ ] **A4 Refill the iPod.** iTunes emptied it. About 1,520 songs that were on it before are all in the library. The 377 songs added to the library on January 1 wait until B2.
+- [x] **A4 Refill the iPod.** iTunes had emptied it. The owner synced it with Redock on January 1, 2027, and says all the songs are there, play, and have the right tags. ([#20](https://github.com/sushilburagute/Redock/pull/20))
 - [ ] **A5 Plays.** Let one song play to the end and check that Redock counts it. No real play has been counted yet.
 - [ ] **A6 Old plays.** Bring back the 63 plays from the database copy Redock saved before iTunes emptied the iPod. Redock can't do this yet. That copy is set aside in the `kept` folder of Redock's own data, because Redock only keeps the last 10.
-- [ ] **A7 Tidy up.** Remove the `Redock test` song and folder from the library.
+- [ ] **A7 Tidy up.** Remove the `Redock test` song and folder from the library. Redock can do it now: “Remove from library” in the song's menu, then Approve. An emptied folder goes too.
 
 **Done when:** the iPod holds the songs it had before, a new comparison shows nothing unexpected, and the owner has checked it by hand.
 
@@ -63,6 +63,10 @@ These features have only been used on made-up music.
 | C18 | Test the packaged service | Redock only starts from the project folder so far. Phase 5 needs this first | Phase 0 |
 | C19 | Take personal paths out of `plans/` | The repo is public, and the plans name folders on the owner's PC | Phase 5 |
 | C20 | One command for every check | There is no CI, by the owner's choice, so each check is run by hand | Phase 0 |
+| C21 | See and reorder the player's queue | Songs can be added to it, but not seen or moved | Redesign |
+| C22 | Cover Flow at full speed | Very fast scrolling can drop a few frames | Redesign |
+| C23 | Easier to read small text | The faintest text has about 3:1 contrast. 4.5:1 is the usual advice | Redesign |
+| C24 | Stop a conversion halfway | Stop, or closing Redock, waits for the songs being converted to finish. Closing it during very long songs can leave the change marked as interrupted | Redesign |
 
 **Suggested first:** C1, C14, C12 and C18.
 
@@ -74,6 +78,14 @@ From [Plan.md](Plan.md) section 5. None is promised.
 - Podcasts, photos and Last.fm
 - Syncing by itself when the iPod is connected
 - Offline AI
+
+Suggested during the redesign:
+
+- Ctrl+K to jump to any song, album, artist or page
+- Smart playlists, such as "not heard in six months"
+- Undo from the message that says what just happened
+- Dragging songs onto playlists
+- A yearly recap, once a few months of plays have been kept
 
 ## Exit check
 

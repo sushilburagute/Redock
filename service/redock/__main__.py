@@ -20,6 +20,7 @@ import uvicorn
 from redock.app import build_app
 from redock.config import DEFAULT_PORT, Config, default_data_dir
 from redock.core import Redock
+from redock.logs import start_logging
 from redock.matching.fingerprint import find_fpcalc
 from redock.platform.instance import AlreadyRunningError, InstanceLock
 
@@ -111,9 +112,12 @@ def main() -> int:
         _say(event="failed", reason="port_in_use", port=config.port)
         return EXIT_PORT_IN_USE
 
+    start_logging(config.data_dir)
     redock = _sample(config, options.sample) if options.sample else _real(config)
     server = uvicorn.Server(
-        uvicorn.Config(build_app(redock, token), log_level="warning", access_log=False)
+        uvicorn.Config(
+            build_app(redock, token), log_level="warning", log_config=None, access_log=False
+        )
     )
     if not dev_token:
         threading.Thread(target=_stop_when_parent_goes, args=(server,), daemon=True).start()

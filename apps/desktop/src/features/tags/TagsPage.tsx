@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { Song, TagProblem } from '../../api/client'
 import { useCleanupActions, useFoundOnline, useOnline, useSongs, useStatus, useTagProblems } from '../../api/queries'
-import { Button } from '../../components/Button'
+import { Button } from '../../components/ui/button'
 import { Empty, Loading, Page } from '../../components/Page'
 import { SongTable } from '../../components/SongTable'
+import { cn } from '../../lib/cn'
 import { number, songs as songCount } from '../../lib/format'
 import { go } from '../../lib/route'
 import { FoundOnline } from './FoundOnline'
@@ -35,7 +36,7 @@ export function TagsPage() {
   const showFound = picked === 'found' && (found > 0 || looking)
   const chosen = present.find((item) => item.kind === picked) ?? present[0]
 
-  if (problems.error) return <Page title="Tag problems"><Empty title="Tags couldn’t be checked">{problems.error.message}</Empty></Page>
+  if (problems.error) return <Page title="Tag problems"><Empty wrong title="Tags couldn’t be checked">{problems.error.message}</Empty></Page>
   if (!problems.data || !songs) return <Page title="Tag problems"><Loading>Checking your tags</Loading></Page>
   if (!chosen) return <Page title="Tag problems"><Empty title={songs.length ? 'Your tags are in order' : 'No songs to check yet'} /></Page>
 
@@ -44,19 +45,19 @@ export function TagsPage() {
     <Page
       title="Tag problems"
       intro="What’s missing or inconsistent in your library. You can ask Claude about any of these."
-      actions={<Button quiet onClick={() => go('settings')}>Tidy by rules</Button>}
+      actions={<Button variant="secondary" onClick={() => go('settings', 'tags')}>Tidy by rules</Button>}
     >
-      <div className="grid min-h-0 flex-1 grid-cols-[14rem_minmax(0,1fr)] border-t border-line">
-        <nav aria-label="Kinds of problem" className="scroll-area border-r border-line py-2">
+      <div className="grid min-h-0 flex-1 mt-1 grid-cols-[13rem_minmax(0,1fr)] border-t border-line-subtle">
+        <nav aria-label="Kinds of problem" className="scroll-area space-y-px border-r border-line-subtle p-1.5">
           {(found > 0 || looking) && (
             <button
               type="button"
               aria-current={showFound}
               onClick={() => setPicked('found')}
-              className={`mb-2 flex w-full items-baseline justify-between border-b border-line px-4 pt-1 pb-2.5 text-left -outline-offset-2 ${showFound ? 'bg-lit-dim font-semibold' : 'hover:bg-face-alt'}`}
+              className={cn('flex h-[30px] w-full items-center justify-between gap-2 rounded-md px-2.5 text-left type-ui -outline-offset-2 transition-colors ease-out', showFound ? 'bg-surface-3 text-fg' : 'hover:bg-surface-2 hover:text-fg')}
             >
               Found online
-              <span className="text-sm font-normal text-ink-soft">{looking ? 'Looking' : number(found)}</span>
+              <span className="type-meta text-fg-tertiary">{looking ? 'Looking' : number(found)}</span>
             </button>
           )}
           {present.map((item) => (
@@ -65,10 +66,10 @@ export function TagsPage() {
               type="button"
               aria-current={!showFound && item.kind === chosen.kind}
               onClick={() => setPicked(item.kind)}
-              className={`flex w-full items-baseline justify-between px-4 py-1.5 text-left -outline-offset-2 ${!showFound && item.kind === chosen.kind ? 'bg-lit-dim font-semibold' : 'hover:bg-face-alt'}`}
+              className={cn('flex h-[30px] w-full items-center justify-between gap-2 rounded-md px-2.5 text-left type-ui -outline-offset-2 transition-colors ease-out', !showFound && item.kind === chosen.kind ? 'bg-surface-3 text-fg' : 'hover:bg-surface-2 hover:text-fg')}
             >
               {item.label}
-              <span className="text-sm font-normal text-ink-soft">
+              <span className="type-meta text-fg-tertiary">
                 {number(['split_album', 'artist_spelling'].includes(item.kind) ? item.found.length : item.found.reduce((sum, p) => sum + p.song_ids.length, 0))}
               </span>
             </button>
@@ -77,8 +78,8 @@ export function TagsPage() {
         <section aria-label={showFound ? 'Found online' : chosen.label} className="flex min-h-0 flex-col">
           {showFound ? <FoundOnline songs={byId} /> : (
             <>
-              <div className="flex items-center gap-4 px-5 py-3">
-                <p className="mr-auto text-ink-soft">{chosen.why}</p>
+              <div className="flex items-center gap-4 px-4 py-2.5">
+                <p className="mr-auto type-body">{chosen.why}</p>
                 {!grouped && <LookUp ids={chosen.found.flatMap((problem) => problem.song_ids)} onStart={() => setPicked('found')} />}
               </div>
               {chosen.kind === 'split_album' ? <SplitAlbums /> : grouped ? <Clashes problems={chosen.found} songs={byId} /> : <Affected key={chosen.kind} problems={chosen.found} songs={byId} label={chosen.label} />}
@@ -97,12 +98,12 @@ function LookUp({ ids, onStart }: { ids: string[]; onStart: () => void }) {
   const online = useOnline().data
   const { lookUp } = useCleanupActions()
   if (!online) return null
-  if (!online.musicbrainz && !online.acoustid) return <Button quiet onClick={() => go('settings')}>Set up online lookup</Button>
+  if (!online.musicbrainz && !online.acoustid) return <Button variant="secondary" onClick={() => go('settings', 'online')}>Set up online lookup</Button>
   const some = ids.slice(0, AT_ONCE)
   return (
     <>
-      {lookUp.error && <span role="alert" className="text-hold">{lookUp.error.message}</span>}
-      <Button quiet className="shrink-0" disabled={lookUp.isPending} onClick={() => lookUp.mutate(some, { onSuccess: onStart })}>
+      {lookUp.error && <span role="alert" className="text-danger">{lookUp.error.message}</span>}
+      <Button variant="secondary" className="shrink-0" disabled={lookUp.isPending} onClick={() => lookUp.mutate(some, { onSuccess: onStart })}>
         Look up {some.length < ids.length ? `the first ${number(some.length)}` : songCount(some.length)} online
       </Button>
     </>
@@ -116,19 +117,19 @@ function Affected({ problems, songs, label }: { problems: TagProblem[]; songs: M
 
 function Clashes({ problems, songs }: { problems: TagProblem[]; songs: Map<string, Song> }) {
   return (
-    <ul className="scroll-area min-h-0 flex-1 px-5 pb-5">
+    <ul className="scroll-area min-h-0 flex-1 px-4 pb-4">
       {problems.map((problem) => {
         const members = problem.song_ids.flatMap((id) => songs.get(id) ?? [])
         const uses = (value: string) =>
           members.filter((song) => (problem.kind === 'split_album' ? song.album_artist || song.artist : song.artist) === value).length
         return (
-          <li key={problem.song_ids.join()} className="border-t border-line py-3">
-            <h2 className="font-semibold">{problem.subject}</h2>
-            <ul className="narrow mt-1 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
+          <li key={problem.song_ids.join()} className="border-t border-line-subtle py-3">
+            <h2 className="type-section text-fg">{problem.subject}</h2>
+            <ul className="mt-1 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
               {problem.values.map((value) => (
                 <li key={value} className="flex justify-between gap-3">
                   <span className="truncate" title={value}>{value || 'Empty'}</span>
-                  <span className="shrink-0 text-ink-soft">{songCount(uses(value))}</span>
+                  <span className="shrink-0 text-fg-tertiary">{songCount(uses(value))}</span>
                 </li>
               ))}
             </ul>

@@ -7,7 +7,7 @@ still a batch, and can be undone from Changes.
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from redock.api.common import App
 from redock.batches.service import NotAllowedError
@@ -52,6 +52,27 @@ class PlaylistDraft(BaseModel):
     """Null makes a new playlist."""
     name: str
     song_ids: list[str]
+
+
+class PlaylistFile(BaseModel):
+    filename: str
+    """Its ending says what kind it is: .m3u8, .m3u, .pls, .csv or .txt."""
+    text: str = Field(max_length=10_000_000)
+
+
+class FoundSong(BaseModel):
+    title: str
+    artist: str
+    song_id: str | None
+    """The library song it seems to be. Null when the owner doesn't have it."""
+    sure: bool
+    why: str
+    """What to look at, when it isn't sure."""
+
+
+class FoundPlaylist(BaseModel):
+    name: str
+    songs: list[FoundSong]
 
 
 class Saved(BaseModel):
@@ -154,6 +175,28 @@ def save_playlist(draft: PlaylistDraft, app: App) -> Saved:
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     return _apply(app, batch)
+
+
+@router.post("/playlists/read")
+def read_playlist_file(file: PlaylistFile, app: App) -> FoundPlaylist:
+    """Find a playlist file's songs in the library. Saving it is a separate step."""
+    try:
+        name, found = app.playlists.find(file.filename, file.text)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    return FoundPlaylist(
+        name=name,
+        songs=[
+            FoundSong(
+                title=song.title,
+                artist=song.artist,
+                song_id=None if song.track_id is None else f"m{song.track_id}",
+                sure=song.sure,
+                why=song.why,
+            )
+            for song in found
+        ],
+    )
 
 
 @router.delete("/playlists/{playlist_id}", status_code=202)

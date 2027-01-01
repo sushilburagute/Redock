@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from redock.api import batches, cleanup, device, intake, playlists
+from redock.api import batches, cleanup, device, intake, logs, playlists
 from redock.api.common import App, Key
 from redock.matching.duplicates import GroupKind
 from redock.songs import Comparison, Song, TagProblem, tag_problems
@@ -19,6 +19,7 @@ router.include_router(intake.router)
 router.include_router(cleanup.router)
 router.include_router(batches.router)
 router.include_router(device.router)
+router.include_router(logs.router)
 AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".flac": "audio/flac"}
 
 
@@ -32,6 +33,11 @@ class MediaAccess(BaseModel):
     query: str
 
 
+class Waveform(BaseModel):
+    levels: list[int]
+    """How loud the song is along its length, from 0 to 255."""
+
+
 class DuplicateSongs(BaseModel):
     kind: GroupKind
     song_ids: list[str]
@@ -43,6 +49,17 @@ class Duplicates(BaseModel):
 
 class TagProblems(BaseModel):
     problems: list[TagProblem]
+
+
+class ListeningDay(BaseModel):
+    day: str
+    """When the iPod was read, like 2027-01-31. The plays came at some point before it."""
+    plays: int
+    duration_ms: int
+
+
+class Listening(BaseModel):
+    days: list[ListeningDay]
 
 
 class LibraryChoice(BaseModel):
@@ -129,6 +146,14 @@ def get_audio(track_id: int, app: App) -> FileResponse:
     )
 
 
+@router.get("/tracks/{track_id}/waveform")
+def get_waveform(track_id: int, app: App) -> Waveform:
+    levels = app.waveforms.levels(track_id)
+    if levels is None:
+        raise HTTPException(404, "This song's waveform can't be drawn.")
+    return Waveform(levels=list(levels))
+
+
 @router.get("/reports/duplicates")
 def get_duplicates(app: App) -> Duplicates:
     return Duplicates(
@@ -147,6 +172,17 @@ def get_tag_problems(app: App) -> TagProblems:
 @router.get("/reports/ipod")
 def compare_ipod(app: App) -> Comparison:
     return app.songs.compare()
+
+
+@router.get("/reports/listening")
+def get_listening(app: App) -> Listening:
+    """New plays found at each read of the iPod, for the last year."""
+    rows = app.db.read().execute(
+        "SELECT date(read_at, 'unixepoch', 'localtime') AS day, sum(plays) AS plays, "
+        "sum(plays * duration_ms) AS duration_ms FROM listening "
+        "WHERE read_at > unixepoch('now', '-1 year') GROUP BY day ORDER BY day"
+    )
+    return Listening(days=[ListeningDay(**dict(row)) for row in rows])
 
 
 @router.get("/claude")

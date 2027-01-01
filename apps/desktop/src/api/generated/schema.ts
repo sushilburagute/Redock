@@ -22,6 +22,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/playlists/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Playlist File
+         * @description Find a playlist file's songs in the library. Saving it is a separate step.
+         */
+        post: operations["read_playlist_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/playlists/{playlist_id}": {
         parameters: {
             query?: never;
@@ -363,7 +383,8 @@ export interface paths {
         get: operations["get_batch"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Batch */
+        delete: operations["delete_batch"];
         options?: never;
         head?: never;
         patch?: never;
@@ -414,6 +435,26 @@ export interface paths {
         put?: never;
         /** Propose Copies */
         post: operations["propose_copies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/removals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose Removals
+         * @description Take songs out of the library and off the iPod. They go to Redock's trash.
+         */
+        post: operations["propose_removals"];
         delete?: never;
         options?: never;
         head?: never;
@@ -642,6 +683,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Log */
+        get: operations["get_log"];
+        put?: never;
+        /**
+         * Note Problem
+         * @description Something that went wrong in the interface itself.
+         */
+        post: operations["note_problem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/status": {
         parameters: {
             query?: never;
@@ -818,6 +880,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tracks/{track_id}/waveform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Waveform */
+        get: operations["get_waveform"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/duplicates": {
         parameters: {
             query?: never;
@@ -861,6 +940,26 @@ export interface paths {
         };
         /** Compare Ipod */
         get: operations["compare_ipod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/listening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Listening
+         * @description New plays found at each read of the iPod, for the last year.
+         */
+        get: operations["get_listening"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1001,6 +1100,8 @@ export interface components {
             removals: number;
             /** Contents */
             contents: components["schemas"]["ItemInfo"][];
+            /** Spare Bytes */
+            spare_bytes: number;
             /** Overlaps */
             overlaps: number[];
         };
@@ -1136,6 +1237,26 @@ export interface components {
             found: components["schemas"]["FoundTags"][];
             last_result: components["schemas"]["JobInfo"] | null;
         };
+        /** FoundPlaylist */
+        FoundPlaylist: {
+            /** Name */
+            name: string;
+            /** Songs */
+            songs: components["schemas"]["FoundSong"][];
+        };
+        /** FoundSong */
+        FoundSong: {
+            /** Title */
+            title: string;
+            /** Artist */
+            artist: string;
+            /** Song Id */
+            song_id: string | null;
+            /** Sure */
+            sure: boolean;
+            /** Why */
+            why: string;
+        };
         /** FoundTags */
         FoundTags: {
             /** Song Id */
@@ -1183,6 +1304,8 @@ export interface components {
             free_bytes: number;
             /** Last Read */
             last_read: number | null;
+            /** Last Synced */
+            last_synced: number | null;
             /** Problem */
             problem: string | null;
             /** Lost Songs */
@@ -1275,6 +1398,10 @@ export interface components {
             total: number;
             /** Message */
             message: string;
+            /** Detail */
+            detail: string;
+            /** Since */
+            since: number;
         };
         /** LibraryChoice */
         LibraryChoice: {
@@ -1295,6 +1422,29 @@ export interface components {
             last_scan: number | null;
             /** Waiting To Be Heard */
             waiting_to_be_heard: number;
+        };
+        /** Listening */
+        Listening: {
+            /** Days */
+            days: components["schemas"]["ListeningDay"][];
+        };
+        /** ListeningDay */
+        ListeningDay: {
+            /** Day */
+            day: string;
+            /** Plays */
+            plays: number;
+            /** Duration Ms */
+            duration_ms: number;
+        };
+        /** Log */
+        Log: {
+            /** Text */
+            text: string;
+            /** Details */
+            details: string;
+            /** Folder */
+            folder: string;
         };
         /** LookupRequest */
         LookupRequest: {
@@ -1415,6 +1565,13 @@ export interface components {
             /** Song Ids */
             song_ids: string[];
         };
+        /** PlaylistFile */
+        PlaylistFile: {
+            /** Filename */
+            filename: string;
+            /** Text */
+            text: string;
+        };
         /** PlaylistInfo */
         PlaylistInfo: {
             /** Id */
@@ -1445,6 +1602,11 @@ export interface components {
             artist: string;
             /** From Spotify */
             from_spotify: boolean;
+        };
+        /** Problem */
+        Problem: {
+            /** Message */
+            message: string;
         };
         /** Recovery */
         Recovery: {
@@ -1513,6 +1675,12 @@ export interface components {
             plays: number;
             /** Rating */
             rating: number;
+            /** Last Played */
+            last_played: number;
+            /** Skips */
+            skips: number;
+            /** Added */
+            added: number;
             /** Has Artwork */
             has_artwork: boolean;
             /** Cover */
@@ -1689,6 +1857,11 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** Waveform */
+        Waveform: {
+            /** Levels */
+            levels: number[];
+        };
     };
     responses: never;
     parameters: never;
@@ -1738,6 +1911,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_playlist_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaylistFile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundPlaylist"];
                 };
             };
             /** @description Validation Error */
@@ -2418,6 +2624,35 @@ export interface operations {
             };
         };
     };
+    delete_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     propose_edits: {
         parameters: {
             query?: never;
@@ -2472,6 +2707,39 @@ export interface operations {
         };
     };
     propose_copies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SongChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_removals: {
         parameters: {
             query?: never;
             header?: never;
@@ -2892,6 +3160,57 @@ export interface operations {
             };
         };
     };
+    get_log: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Log"];
+                };
+            };
+        };
+    };
+    note_problem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Problem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_status: {
         parameters: {
             query?: never;
@@ -3144,6 +3463,37 @@ export interface operations {
             };
         };
     };
+    get_waveform: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Waveform"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_duplicates: {
         parameters: {
             query?: never;
@@ -3200,6 +3550,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Comparison"];
+                };
+            };
+        };
+    };
+    get_listening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listening"];
                 };
             };
         };

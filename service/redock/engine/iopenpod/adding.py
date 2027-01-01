@@ -91,6 +91,14 @@ class Addition:
             normalize_podcasts=False,
         )
 
+    def song_named(self, shown: str) -> str:
+        """The file's own name, for what the engine calls it: a name, or a place on the iPod."""
+        place = shown.replace("\\", "/")
+        identity = self.locations.get(place) or next(
+            (i for where, i in self.locations.items() if place and where.endswith(place)), ""
+        )
+        return self.names.get(identity, "")
+
     def missing(self) -> list[str]:
         """Name the files the engine failed to prepare."""
         ready = set(self.locations.values())

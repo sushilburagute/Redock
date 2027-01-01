@@ -4,8 +4,21 @@ An open-source desktop app for organizing and syncing an iPod Classic (6th gen),
 as a built-in helper. Claude can explore the library and propose changes. Only you can approve
 them, in Redock.
 
+![Cover Flow in Redock](screenshots/cover-flow.png)
+
 **Status:** early development. It can edit tags and sync music once you approve a change, and undo
-it. That is proven on simulated iPods only, so don't rely on it for a real one yet.
+it. Most of it is proven on simulated iPods, and it has refilled one real iPod, so back yours up
+before you rely on it.
+
+| | |
+| --- | --- |
+| ![Songs with waveforms](screenshots/library-songs.png) | ![Albums](screenshots/library-albums.png) |
+| ![What a sync would do, and whether it fits](screenshots/sync-preview.png) | ![A sync in progress](screenshots/syncing.png) |
+| ![Duplicates, each marked to keep or remove](screenshots/duplicates.png) | ![The history of changes](screenshots/changes.png) |
+| ![The iPod at a glance](screenshots/ipod.png) | ![Analytics](screenshots/analytics.png) |
+| ![Artists, in the light theme](screenshots/library-artists-light.png) | ![The log](screenshots/logs.png) |
+
+The music in these pictures is made up.
 
 - [Plans](plans/README.md)
 - [Rules for contributors and agents](CLAUDE.md)

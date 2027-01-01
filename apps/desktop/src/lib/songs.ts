@@ -11,7 +11,7 @@ export const SHOW_LABELS: Record<Show, string> = {
   unreadable: 'Can’t be read',
 }
 
-export type SortKey = 'album' | 'title' | 'artist' | 'duration_ms' | 'plays' | 'rating'
+export type SortKey = 'album' | 'title' | 'artist' | 'duration_ms' | 'plays' | 'rating' | 'added' | 'genre'
 export interface Sort {
   key: SortKey
   down: boolean
@@ -65,7 +65,7 @@ const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: tr
 /** Empty names go last, where they're easy to find and out of the way. */
 const byName = (a: string, b: string) => (a === '' ? 1 : 0) - (b === '' ? 1 : 0) || collator.compare(a, b)
 
-const albumArtist = (song: Song) => song.album_artist || song.artist
+export const albumArtist = (song: Song) => song.album_artist || song.artist
 
 function groupBy(songs: Song[], keyOf: (song: Song) => string, describe: (songs: Song[]) => [string, string]) {
   const groups = new Map<string, Song[]>()
@@ -81,8 +81,23 @@ function groupBy(songs: Song[], keyOf: (song: Song) => string, describe: (songs:
   })
 }
 
+export const artistKey = (song: Song) => fold(albumArtist(song))
+export const albumKey = (song: Song) => `${artistKey(song)}\n${fold(song.album)}`
+
+export function shuffled<T>(items: T[]): T[] {
+  const mixed = [...items]
+  for (let last = mixed.length - 1; last > 0; last--) {
+    const other = Math.floor(Math.random() * (last + 1))
+    ;[mixed[last], mixed[other]] = [mixed[other] as T, mixed[last] as T]
+  }
+  return mixed
+}
+
+/** When a group last got a song. */
+export const addedOf = (songs: Song[]) => Math.max(0, ...songs.map((song) => song.added))
+
 export function groupArtists(songs: Song[]): Group[] {
-  return groupBy(songs, (s) => fold(albumArtist(s)), (s) => [albumArtist(first(s)), count(s.length)]).sort((a, b) =>
+  return groupBy(songs, artistKey, (s) => [albumArtist(first(s)), count(s.length)]).sort((a, b) =>
     byName(a.name, b.name),
   )
 }
@@ -90,7 +105,7 @@ export function groupArtists(songs: Song[]): Group[] {
 export function groupAlbums(songs: Song[]): Group[] {
   return groupBy(
     songs,
-    (s) => `${fold(albumArtist(s))}\n${fold(s.album)}`,
+    albumKey,
     (s) => [first(s).album, albumArtist(first(s))],
   ).sort((a, b) => byName(a.name, b.name) || byName(a.detail, b.detail))
 }

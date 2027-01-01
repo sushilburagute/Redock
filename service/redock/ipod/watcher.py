@@ -117,6 +117,38 @@ class IPodWatcher:
         if gone:
             self._db.set_setting(LOST_SONGS, str(self.lost_songs() + gone))
 
+    def _note_plays(self, library: DeviceLibrary) -> None:
+        """Keep what was played since the last read. The iPod itself only keeps totals."""
+        device_id = library.device.device_id
+        now = int(time.time())
+        with self._db.write() as db:
+            before = {
+                row["track_id"]: row
+                for row in db.execute(
+                    "SELECT track_id, title, plays FROM device_track WHERE device_id = ?",
+                    (device_id,),
+                )
+            }
+            db.executemany(
+                "INSERT INTO listening (device_id, read_at, title, artist, duration_ms, plays) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        device_id,
+                        now,
+                        t.title,
+                        t.artist,
+                        t.duration_ms,
+                        t.play_count - was["plays"],
+                    )
+                    for t in library.tracks
+                    # Another program may have given the number to a different song.
+                    if (was := before.get(t.track_id))
+                    and was["title"] == t.title
+                    and t.play_count > was["plays"]
+                ],
+            )
+
     def look(self, *, expect_changes: bool = False) -> bool:
         """Find and read the iPod now. True if one was read.
 
@@ -133,6 +165,7 @@ class IPodWatcher:
                 library = self._gateway.load(device.device_id)
                 if not expect_changes:
                     self._notice_lost_songs(library)
+                    self._note_plays(library)
                 self._save(library)
                 self.relink()
                 self._take_in_playlists(library)
@@ -204,6 +237,13 @@ class IPodWatcher:
                     "VALUES (?, ?, ?, 'tags')",
                     [(device["id"], on_ipod, master) for on_ipod, master in pairs.items()],
                 )
+                # Playlists read from the iPod before the library was scanned.
+                db.execute(
+                    "UPDATE playlist_song SET track_id = l.track_id FROM track_link l "
+                    "WHERE playlist_song.track_id IS NULL AND l.device_id = ? "
+                    "AND l.device_track_id = playlist_song.device_track_id",
+                    (device["id"],),
+                )
 
     def _take_in_playlists(self, library: DeviceLibrary) -> None:
         rows = self._db.read().execute(
@@ -233,7 +273,7 @@ class IPodWatcher:
                 ),
             )
             db.executemany(
-                f"INSERT INTO device_track VALUES ({', '.join('?' * 21)})",
+                f"INSERT INTO device_track VALUES ({', '.join('?' * 23)})",
                 [
                     (
                         d.device_id,
@@ -257,6 +297,8 @@ class IPodWatcher:
                         t.kind.value,
                         t.has_artwork,
                         t.location,
+                        t.last_played,
+                        t.skips,
                     )
                     for t in library.tracks
                 ],

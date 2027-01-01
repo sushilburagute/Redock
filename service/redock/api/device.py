@@ -73,6 +73,8 @@ def list_backups(app: App) -> BackupList:
     device = app.ipod.device
     ended = [job for kind in ("backup", "restore") if (job := app.jobs.last(kind))]
     latest = max(ended, key=lambda job: job.id, default=None)
+    # Read before the list. One that ends in between must not look done with no backup to show.
+    last_result = job_info(latest) if latest else None
     try:
         found = app.backups.all()
     except EngineError as error:
@@ -93,7 +95,7 @@ def list_backups(app: App) -> BackupList:
             )
             for b in found
         ],
-        last_result=job_info(latest) if latest else None,
+        last_result=last_result,
     )
 
 
