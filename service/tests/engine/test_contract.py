@@ -1,6 +1,7 @@
 """What every gateway must do. Runs against the fake and the real engine."""
 
 import io
+from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
 import pytest
@@ -40,6 +41,11 @@ def apply(rig: Rig, *edits: object) -> Outcome:
 
 def reload(rig: Rig) -> DeviceLibrary:
     return rig.gateway.load(rig.device_id)
+
+
+def content(library: DeviceLibrary) -> tuple[object, ...]:
+    """Leave out free space, which on a simulated iPod is this PC's."""
+    return library.tracks, library.playlists, library.fingerprint
 
 
 def test_discover_and_load_agree(rig: Rig) -> None:
@@ -203,7 +209,7 @@ def test_edits_that_cannot_work_are_explained_and_refused(rig: Rig, edit: object
     assert rig.gateway.preview_edits([bad]).problems
     with pytest.raises(EngineError):
         apply(rig, bad)
-    assert reload(rig) == before
+    assert content(reload(rig)) == content(before)
 
 
 def test_a_song_cannot_be_edited_and_removed_at_once(rig: Rig) -> None:
@@ -226,14 +232,14 @@ def test_stopping_early_changes_nothing(rig: Rig) -> None:
         [EditTags(before.tracks[0].track_id, TagChanges(title="Never"))], ignore, cancel
     )
     assert outcome.status is OutcomeStatus.UNCHANGED
-    assert reload(rig) == before
+    assert content(reload(rig)) == content(before)
 
 
 def test_empty_batches_do_nothing(rig: Rig) -> None:
     before = reload(rig)
     assert apply(rig).status is OutcomeStatus.UNCHANGED
     assert rig.gateway.add_files([], ignore, Event()).status is OutcomeStatus.UNCHANGED
-    assert reload(rig) == before
+    assert content(reload(rig)) == content(before)
 
 
 def test_other_ipods_load_but_cannot_be_changed(unsupported_rig: Rig) -> None:
@@ -265,3 +271,14 @@ def test_closing_twice_is_harmless(rig: Rig) -> None:
     reload(rig)
     rig.gateway.close()
     rig.gateway.close()
+
+
+def test_calls_from_several_threads_take_turns(rig: Rig) -> None:
+    library = reload(rig)
+    ids = [track.track_id for track in library.tracks[:3]]
+    with ThreadPoolExecutor(6) as pool:
+        writes = [pool.submit(apply, rig, EditRating(track_id, 40)) for track_id in ids]
+        looks = [pool.submit(rig.gateway.discover) for _ in range(3)]
+        assert all(item.result().status is OutcomeStatus.SAVED for item in writes)
+        assert all(len(item.result()) == 1 for item in looks)
+    assert [track.rating for track in reload(rig).tracks[:3]] == [40, 40, 40]
