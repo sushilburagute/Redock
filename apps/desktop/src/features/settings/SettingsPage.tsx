@@ -2,6 +2,7 @@ import { useActions, useStatus } from '../../api/queries'
 import { FolderPicker } from '../../components/FolderPicker'
 import { Page } from '../../components/Page'
 import { ago } from '../../lib/format'
+import { OnlineServices, TagStyle } from './TagSettings'
 import { setFinish, useFinish, type Finish } from '../../lib/finish'
 
 const FINISHES: { id: Finish; label: string }[] = [
@@ -26,8 +27,10 @@ export function SettingsPage() {
               <span className="block text-sm text-ink-soft">{library.last_scan ? `Scanned ${ago(library.last_scan)}` : 'Not scanned yet'}</span>
             </p>
           )}
-          <FolderPicker label="Choose another folder" name="Music folder" current={library?.path} busy={chooseLibrary.isPending} error={chooseLibrary.error} onChoose={(path) => chooseLibrary.mutate(path)} />
+          <FolderPicker quiet label="Choose another folder" name="Music folder" current={library?.path} busy={chooseLibrary.isPending} error={chooseLibrary.error} onChoose={(path) => chooseLibrary.mutate(path)} />
         </section>
+        <TagStyle />
+        <OnlineServices />
         <fieldset>
           <legend className="text-lg font-semibold">Finish</legend>
           <div className="mt-2 flex gap-2">

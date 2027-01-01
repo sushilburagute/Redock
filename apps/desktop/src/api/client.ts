@@ -14,6 +14,9 @@ export type TagValue = string | number | boolean
 export type Backup = components['schemas']['Backup']
 export type Playlist = components['schemas']['PlaylistInfo']
 export type NewSong = components['schemas']['NewSong']
+export type FoundTags = components['schemas']['FoundTags']
+export type StyleChoice = Required<components['schemas']['StyleChoice']>
+export type OnlineChoice = Required<components['schemas']['OnlineChoice']>
 export type Job = components['schemas']['JobInfo']
 
 export interface Connection {

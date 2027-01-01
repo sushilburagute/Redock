@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
-import { type BatchDetail, type Connection, type Status, type TagValue, unwrap } from './client'
+import { type BatchDetail, type Connection, type OnlineChoice, type Status, type StyleChoice, type TagValue, unwrap } from './client'
+
+export type { OnlineChoice, StyleChoice }
 
 export const ConnectionContext = createContext<Connection | null>(null)
 
@@ -301,6 +303,66 @@ export function useIntakeActions() {
     chooseFolder: useMutation({ mutationFn: (path: string) => unwrap(api.PUT('/api/v1/intake/folder', { body: { path } })), onSettled }),
     add: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/batch', { body: { sources } })), onSettled }),
     setAside: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/set-aside', { body: { sources } })), onSettled }),
+  }
+}
+
+export function useSplitAlbums() {
+  const { api } = useConnection()
+  const at = revision(useStatus().data)
+  return useQuery({
+    queryKey: ['split-albums', at],
+    enabled: at !== null,
+    placeholderData: keepPreviousData,
+    queryFn: async () => (await unwrap(api.GET('/api/v1/cleanup/albums'))).albums,
+  })
+}
+
+export function useFoundOnline() {
+  const { api } = useConnection()
+  const job = useStatus().data?.jobs.find((item) => item.kind === 'lookup')
+  return useQuery({
+    queryKey: ['found-online', job?.id, job?.done],
+    placeholderData: keepPreviousData,
+    queryFn: () => unwrap(api.GET('/api/v1/cleanup/found')),
+  })
+}
+
+export function useStyle() {
+  const { api } = useConnection()
+  return useQuery({ queryKey: ['tag-style'], queryFn: async () => (await unwrap(api.GET('/api/v1/cleanup/style'))) as StyleChoice })
+}
+
+export function useOnline() {
+  const { api } = useConnection()
+  return useQuery({ queryKey: ['online'], queryFn: async () => (await unwrap(api.GET('/api/v1/cleanup/online'))) as OnlineChoice })
+}
+
+export function useCleanupActions() {
+  const { api } = useConnection()
+  const client = useQueryClient()
+  const refresh = (...keys: string[]) => () => Promise.all(keys.map((key) => client.invalidateQueries({ queryKey: [key] })))
+  return {
+    setStyle: useMutation({ mutationFn: (style: StyleChoice) => unwrap(api.PUT('/api/v1/cleanup/style', { body: style })), onSettled: refresh('tag-style') }),
+    previewStyle: useMutation({ mutationFn: (style: StyleChoice) => unwrap(api.POST('/api/v1/cleanup/style/preview', { body: style })) }),
+    tidy: useMutation({
+      mutationFn: () => unwrap(api.POST('/api/v1/cleanup/tidy')),
+      onSuccess: ({ batch_id }) => { window.location.hash = `changes/${batch_id}` },
+      onSettled: refresh('status'),
+    }),
+    chooseAlbumArtist: useMutation({
+      mutationFn: ({ songIds, albumArtist }: { songIds: string[]; albumArtist: string }) =>
+        unwrap(api.POST('/api/v1/cleanup/albums', { body: { song_ids: songIds, album_artist: albumArtist } })),
+      onSettled: refresh('status'),
+    }),
+    setOnline: useMutation({ mutationFn: (online: OnlineChoice) => unwrap(api.PUT('/api/v1/cleanup/online', { body: online })), onSettled: refresh('online') }),
+    lookUp: useMutation({
+      mutationFn: (songIds: string[]) => unwrap(api.POST('/api/v1/cleanup/lookup', { body: { song_ids: songIds } })),
+      onSettled: refresh('status', 'found-online'),
+    }),
+    useFound: useMutation({
+      mutationFn: (choices: Record<string, string[]>) => unwrap(api.POST('/api/v1/cleanup/found', { body: { choices } })),
+      onSettled: refresh('status', 'found-online'),
+    }),
   }
 }
 

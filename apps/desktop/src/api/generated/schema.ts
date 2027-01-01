@@ -212,6 +212,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cleanup/style": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Style */
+        get: operations["get_style"];
+        /** Set Style */
+        put: operations["set_style"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleanup/style/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Style */
+        post: operations["preview_style"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleanup/tidy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Tidy */
+        post: operations["propose_tidy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleanup/albums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Split Albums */
+        get: operations["list_split_albums"];
+        put?: never;
+        /** Choose Album Artist */
+        post: operations["choose_album_artist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleanup/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Online */
+        get: operations["get_online"];
+        /** Set Online */
+        put: operations["set_online"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleanup/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Look Up */
+        post: operations["look_up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cleanup/found": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Found */
+        get: operations["list_found"];
+        put?: never;
+        /** Propose Found */
+        post: operations["propose_found"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/batches": {
         parameters: {
             query?: never;
@@ -784,6 +907,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AlbumArtistChoice */
+        AlbumArtistChoice: {
+            /** Song Ids */
+            song_ids: string[];
+            /** Album Artist */
+            album_artist: string;
+        };
+        /** AlbumArtistOption */
+        AlbumArtistOption: {
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "composer" | "first_artist";
+            /** Songs */
+            songs: number;
+        };
         /** Answer */
         Answer: {
             /** Uri */
@@ -907,6 +1049,11 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** CleanupBatch */
+        CleanupBatch: {
+            /** Batch Id */
+            batch_id: number;
+        };
         /**
          * Comparison
          * @description How the library and the iPod differ, as of the last scan and the last read.
@@ -948,6 +1095,15 @@ export interface components {
             /** Groups */
             groups: components["schemas"]["DuplicateSongs"][];
         };
+        /** Example */
+        Example: {
+            /** Field */
+            field: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+        };
         /** ExportTo */
         ExportTo: {
             /** Folder */
@@ -966,6 +1122,39 @@ export interface components {
             library: string;
             /** Ipod */
             ipod: string;
+        };
+        /** FoundChoices */
+        FoundChoices: {
+            /** Choices */
+            choices: {
+                [key: string]: string[];
+            };
+        };
+        /** FoundList */
+        FoundList: {
+            /** Found */
+            found: components["schemas"]["FoundTags"][];
+            last_result: components["schemas"]["JobInfo"] | null;
+        };
+        /** FoundTags */
+        FoundTags: {
+            /** Song Id */
+            song_id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "musicbrainz" | "acoustid";
+            /** Confident */
+            confident: boolean;
+            /** Changes */
+            changes: {
+                [key: string]: string | number;
+            };
+            /** Cover */
+            cover: string | null;
+            /** Reasons */
+            reasons: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1107,6 +1296,11 @@ export interface components {
             /** Waiting To Be Heard */
             waiting_to_be_heard: number;
         };
+        /** LookupRequest */
+        LookupRequest: {
+            /** Song Ids */
+            song_ids: string[];
+        };
         /** MatchStatus */
         MatchStatus: {
             /** Both */
@@ -1162,6 +1356,34 @@ export interface components {
         NotDuplicates: {
             /** Song Ids */
             song_ids: string[];
+        };
+        /** OnlineChoice */
+        OnlineChoice: {
+            /**
+             * Musicbrainz
+             * @default false
+             */
+            musicbrainz: boolean;
+            /**
+             * Covers
+             * @default false
+             */
+            covers: boolean;
+            /**
+             * Acoustid
+             * @default false
+             */
+            acoustid: boolean;
+            /**
+             * Acoustid Key
+             * @default
+             */
+            acoustid_key: string;
+            /**
+             * Acoustid User Key
+             * @default
+             */
+            acoustid_user_key: string;
         };
         /** PlaylistChange */
         PlaylistChange: {
@@ -1326,6 +1548,22 @@ export interface components {
             /** Sources */
             sources: string[];
         };
+        /** SplitAlbum */
+        SplitAlbum: {
+            /** Album */
+            album: string;
+            /** Song Ids */
+            song_ids: string[];
+            /** Names */
+            names: string[];
+            /** Options */
+            options: components["schemas"]["AlbumArtistOption"][];
+        };
+        /** SplitAlbums */
+        SplitAlbums: {
+            /** Albums */
+            albums: components["schemas"]["SplitAlbum"][];
+        };
         /** SpotifyUnmatched */
         SpotifyUnmatched: {
             /** Uri */
@@ -1363,6 +1601,38 @@ export interface components {
             /** Itunes Opens By Itself */
             itunes_opens_by_itself: boolean;
             tools: components["schemas"]["ToolStatus"];
+        };
+        /** StyleChoice */
+        StyleChoice: {
+            /**
+             * Artist Separator
+             * @default ,
+             * @enum {string}
+             */
+            artist_separator: ", " | "; " | " & ";
+            /**
+             * Featuring
+             * @default leave
+             * @enum {string}
+             */
+            featuring: "title" | "artist" | "leave";
+            /**
+             * Drop Remastered
+             * @default false
+             */
+            drop_remastered: boolean;
+            /**
+             * Drop Soundtrack Suffix
+             * @default false
+             */
+            drop_soundtrack_suffix: boolean;
+        };
+        /** StylePreview */
+        StylePreview: {
+            /** Songs */
+            songs: number;
+            /** Examples */
+            examples: components["schemas"]["Example"][];
         };
         /** TagEdit */
         TagEdit: {
@@ -1790,6 +2060,300 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetAside"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_style: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StyleChoice"];
+                };
+            };
+        };
+    };
+    set_style: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StyleChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_style: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StyleChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StylePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_tidy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupBatch"];
+                };
+            };
+        };
+    };
+    list_split_albums: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitAlbums"];
+                };
+            };
+        };
+    };
+    choose_album_artist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlbumArtistChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupBatch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_online: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnlineChoice"];
+                };
+            };
+        };
+    };
+    set_online: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnlineChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    look_up: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_found: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundList"];
+                };
+            };
+        };
+    };
+    propose_found: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundChoices"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupBatch"];
                 };
             };
             /** @description Validation Error */

@@ -171,3 +171,19 @@ test('a duplicate is removed and brought back', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: /^Undo/ }).click()
   await expect(page.getByText('Everything was put back as it was.')).toBeVisible({ timeout: 30_000 })
 })
+
+test('one name for a split soundtrack is proposed, and can be rejected', async ({ page }) => {
+  await open(page, 'tags')
+  const composer = page.getByRole('radio', { name: /Composer/ }).first()
+  await composer.click()
+  await page.getByRole('button', { name: 'Review', exact: true }).first().click()
+  await expect(page.getByRole('heading', { name: /^File .* under / })).toBeVisible()
+  await page.getByRole('button', { name: 'Reject' }).click()
+  await expect(page.getByText('Nothing was changed.')).toBeVisible()
+})
+
+test('tag rules are previewed before they are used', async ({ page }) => {
+  await open(page, 'settings')
+  await expect(page.getByText(/songs? would change/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('checkbox', { name: /MusicBrainz/ })).not.toBeChecked()
+})
