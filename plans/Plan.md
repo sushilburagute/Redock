@@ -117,10 +117,17 @@ Until phase 2 is done, iTunes handles syncing. After that, **iTunes shouldn't sy
 | **[3. Organizing](phase-3-organizing.md)** | Adding music, duplicates, formatting, playlists, Spotify to iPod | Each works as an approved batch on the real library |
 | **[4. Video](phase-4-video.md)** | Video, recovery, two-week trial | iTunes and iOpenPod are no longer needed |
 | **[5. Mac and release](phase-5-mac-release.md)** | Mac support, installers, docs, GitHub release | The real iPod works on a Mac, and clean installs work on both systems |
+| **[6. Backlog](phase-6-backlog.md)** | Everything postponed from earlier phases | The real iPod and library tests are done, and each leftover is finished or dropped |
+
+Phase 6 was added last but doesn't come last: its real iPod and library tests come before the two-week trial in phase 4.
 
 Music sync moved from phase 4 to phase 2, so edits and new songs can reach the iPod early.
 
 ## 8. Current state (checked January 1, 2027)
+
+**Since this was written:** iTunes emptied the iPod that afternoon. It now holds one album, added by Redock. Everything that was on it is still on the SSD, and the library has grown to 1,911 songs. Refilling the iPod is in [phase-6-backlog.md](phase-6-backlog.md).
+
+Before that:
 
 - **iPod:** FAT32, 116.3 GB with 100.6 GB free. It holds 1,523 MP3, 10 M4A, 4 MP4 and 1 WAV files.
 - **SSD:** exFAT. The master library holds 1,524 MP3 and 10 M4A songs, all with a genre. 395 of them sit loose in its `Music` subfolder.
@@ -133,5 +140,6 @@ Music sync moved from phase 4 to phase 2, so edits and new songs can reach the i
 - **iTunes:** it stops syncing this iPod once phase 2 is done. Until phase 4, no new videos can be added, so add any you want before phase 2 ends.
 - **Soundtrack album artist:** Redock asks for each album, offering the composer or the first artist.
 - **iPod-only songs:** always copied to the SSD before they're removed. If the copy fails, the song isn't removed.
+- **Several artists:** when a new MP3 lists several, Redock keeps them all. `add_music.py` kept only the first.
 - **Installs:** complete. Versions are in [01-tech-stack.md](01-tech-stack.md).
 - **Engine:** the go/no-go checks passed. Results are in [phase-0-foundation.md](phase-0-foundation.md).

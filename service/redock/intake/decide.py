@@ -13,7 +13,6 @@ from typing import Any
 import numpy as np
 from mutagen import MutagenError
 from mutagen.flac import FLAC
-from mutagen.mp3 import MP3
 
 from redock.engine.contract import TagChanges
 from redock.intake.matcher import Matcher, Sound
@@ -312,31 +311,22 @@ def _listen(inbox: Path, song: Candidate, fpcalc: Path) -> _Heard:
 
 
 def _cleaned(path: Path, audio: AudioFile) -> _Tags:
-    """Read the tags the way the script does.
+    """Tidy the tags the way the script does, with one difference the owner asked for.
 
-    It reads them with FFmpeg, which differs from Redock for a few unusual files.
+    The script sees only the first of several separate values in an MP3, so a song by two
+    artists lost one. Redock keeps them all, as it does for FLAC and M4A.
     """
-    title, artist, album = audio.title, audio.artist, audio.album
-    album_artist, genre = audio.album_artist, audio.genre
-    match path.suffix.lower():
-        case ".mp3":
-            tags: Any = MP3(path).tags or {}
-            # FFmpeg only sees the first of several separate values.
-            title, artist, album, album_artist, genre = (
-                next((str(text) for text in tags[name].text if str(text)), "")
-                if name in tags
-                else ""
-                for name in ("TIT2", "TPE1", "TALB", "TPE2", "TCON")
-            )
-        case ".flac" if not album_artist:
-            comments: Any = FLAC(path).tags or {}
-            album_artist = "; ".join(comments.get("album_artist") or ())
+    album_artist = audio.album_artist
+    if path.suffix.lower() == ".flac" and not album_artist:
+        comments: Any = FLAC(path).tags or {}
+        album_artist = "; ".join(comments.get("album_artist") or ())
+    artist = audio.artist
     return _Tags(
-        title.strip(),
+        audio.title.strip(),
         _commas(artist),
-        album.strip(),
+        audio.album.strip(),
         _album_artist(album_artist, artist),
-        genre.strip(),
+        audio.genre.strip(),
     )
 
 

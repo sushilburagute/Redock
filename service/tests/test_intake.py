@@ -44,6 +44,7 @@ from redock.sample.music import make_cover
 FFMPEG = shutil.which("ffmpeg")
 FPCALC = find_fpcalc()
 SCRIPT = os.environ.get("REDOCK_ADD_MUSIC")
+TEXT_TAGS = ("title", "artist", "album", "album_artist", "genre")
 RATE = 44_100
 DAY = 86_400
 HINDI = "तुम ही हो"
@@ -86,7 +87,7 @@ def make(
         input=sound,
         check=True,
     )
-    age(path)
+    os.utime(path, (time.time() - DAY,) * 2)
     return path
 
 
@@ -335,7 +336,14 @@ def test_decisions_and_files_match_the_script(library: Path, tmp_path: Path) -> 
     } == held
     assert [s for s, c in found.items() if c.decision == "busy"] == ["busy.mp3"]
     adding = [song for song in found.values() if song.decision == "add"]
-    assert sorted(song.target for song in adding) == sorted(added)
+    # The one agreed difference: the script keeps only the first of several artists.
+    several = {"split 3.mp3", "split 4.mp3"}
+
+    def their_target(song: Candidate) -> str:
+        return song.target.replace("C, D - ", "C - ") if song.source in several else song.target
+
+    assert several <= {song.source for song in adding}
+    assert sorted(map(their_target, adding)) == sorted(added)
     # The inbox really did cover everything.
     assert set(held.values()) == {"duplicate", "similar", "problem"}
     assert len(added) > 20
@@ -356,9 +364,13 @@ def test_decisions_and_files_match_the_script(library: Path, tmp_path: Path) -> 
                 prepare(source, made, song, ffmpeg=Path(FFMPEG or ""))
             return ""
         prepare(source, made, song, ffmpeg=Path(FFMPEG or ""))
-        ours, other = read_audio(made), read_audio(theirs / song.target)
+        ours, other = read_audio(made), read_audio(theirs / their_target(song))
         # Redock joins several values with "; ", and the script with ";".
-        for name in ("title", "artist", "album", "album_artist", "genre"):
+        if song.source in several:
+            assert (ours.artist, ours.album_artist, ours.genre) == ("A, B", "C, D", "Pop, Rock")
+            assert (other.artist, other.album_artist, other.genre) == ("A", "C", "Pop")
+        names = ("title", "album") if song.source in several else TEXT_TAGS
+        for name in names:
             one, two = (getattr(audio, name).replace("; ", ";") for audio in (ours, other))
             if one != two:
                 return f"{song.source}: {name} is {one!r}, but the script has {two!r}"
@@ -408,6 +420,29 @@ def test_new_song_says_what_will_happen(library: Path, inbox: Path) -> None:
     assert song.duration_ms == 20_000
     assert song.format == "flac"
     assert song.size == (inbox / "a.flac").stat().st_size
+
+
+@needs_tools
+@pytest.mark.parametrize("version", [3, 4])
+def test_every_artist_of_an_mp3_is_kept(library: Path, inbox: Path, version: int) -> None:
+    """The script keeps only the first of several separate values."""
+    path = make(inbox / "a.mp3", 1, title="T", artist="x", album="C")
+    tags = ID3(path)
+    tags.setall("TPE1", [TPE1(encoding=3, text=["अरिजीत", "Two", "Three"])])
+    tags.setall("TCON", [TCON(encoding=3, text=["Pop", "Rock"])])
+    if version == 3:
+        tags.update_to_v23()
+    tags.save(path, v2_version=version, v23_sep=None)
+    os.utime(path, (time.time() - DAY,) * 2)
+    song = look(library)["a.mp3"]
+    assert song.artist == "अरिजीत, Two, Three"
+    assert (song.tags.artist, song.tags.album_artist) == ("अरिजीत, Two, Three", "अरिजीत")
+    assert song.tags.genre is None, "both genres are already there"
+    assert song.target == "अरिजीत - C/a.mp3"
+    made = inbox.parent / "made.mp3"
+    prepare(path, made, song, ffmpeg=Path(FFMPEG or ""))
+    after = read_audio(made)
+    assert (after.artist, after.genre) == ("अरिजीत, Two, Three", "Pop, Rock")
 
 
 @needs_tools
@@ -735,7 +770,7 @@ def flac(inbox: Path) -> Path:
         audio.add_picture(picture)
     audio["tidal_data"] = "secret"
     audio.save()
-    age(path)
+    os.utime(path, (time.time() - DAY,) * 2)
     return path
 
 
@@ -812,7 +847,7 @@ def test_song_that_stops_early_is_refused(
     assert FFMPEG
     path = make(inbox / f"a.{ending}", 1, title="T", artist="A", album="C")
     path.write_bytes(path.read_bytes()[: path.stat().st_size // 2])
-    age(path)
+    os.utime(path, (time.time() - DAY,) * 2)
     before = snapshot(inbox)
     song = look(library)[path.name]
     assert song.decision == "add"  # like the script, which only reads the header here

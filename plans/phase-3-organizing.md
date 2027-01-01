@@ -15,7 +15,7 @@ Changed while building:
 - AcoustID now needs a user key as well as an application key.
 - Claude can look up songs on MusicBrainz, but album artists for soundtracks stay the owner's choice.
 
-Still open: drag and drop, comparing a playlist that changed on both sides, and recording codes (ISRC) for Spotify matching.
+Still open: drag and drop, comparing a playlist that changed on both sides, and recording codes (ISRC) for Spotify matching. These, and the exit check on the real library, are now in [phase-6-backlog.md](phase-6-backlog.md).
 
 ## Lanes
 
