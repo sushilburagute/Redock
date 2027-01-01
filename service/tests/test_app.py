@@ -16,7 +16,7 @@ from redock.core import Redock
 from redock.engine.contract import DeviceLibrary, EngineError
 from redock.engine.fake import FakeGateway, sample_library
 from redock.sample.library import write_library
-from redock.sample.music import write_mp3
+from redock.sample.music import make_cover, write_mp3
 from tests.helpers import FakeDrives
 
 TOKEN = "interface-token-for-tests"
@@ -270,27 +270,26 @@ def test_a_tag_with_instructions_comes_back_as_plain_data(empty: Rig) -> None:
     assert found["total"] == 1 and found["songs"][0]["title"] == title
 
 
-def test_only_real_albums_count_as_split(empty: Rig) -> None:
-    def album(name: str, *numbers: int, compilation: bool = False) -> None:
-        for index, number in enumerate(numbers):
-            write_mp3(
-                empty.music / "Loose" / f"{name} {index}.mp3",
-                audio=f"{name}{index}",
-                title=f"Song {index}",
-                artist=f"Artist {index}",
-                album_artist=f"Artist {index}",
-                album=name,
-                track_number=number,
-                compilation=compilation,
-            )
+def test_every_split_album_is_found_but_shared_titles_are_not(empty: Rig) -> None:
+    def song(album: str, artist: str, folder: str = "Loose", cover: str = "") -> None:
+        write_mp3(
+            empty.music / folder / f"{artist} - {album}.mp3",
+            audio=f"{artist}{album}",
+            title="Song",
+            artist=artist,
+            album=album,
+            cover=make_cover(cover) if cover else None,
+        )
 
-    album("Greatest Hits", 1, 1)
-    album("Singles", 0, 0)
-    album("Film One", 1, 2, 3)
-    album("Film Two", 0, 0, compilation=True)
+    for artist in ("One", "Two"):
+        song("Film", artist)
+        song("Film in two folders", artist, folder=artist, cover=artist)
+        song("Greatest Hits", artist, cover=artist)
+        song("Singles", artist)
+        song("Hits", artist, cover="the same picture")
     empty.send("PUT", "/library", {"path": str(empty.music)})
     empty.settle()
     found = empty.tool("find_tag_problems", kind="split_album")["problems"]
     names = {p["name"] for p in found}
-    assert {"Film One", "Film Two"} <= names
+    assert {"Film", "Film in two folders", "Hits"} <= names
     assert not {"Greatest Hits", "Singles"} & names
