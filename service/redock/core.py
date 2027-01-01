@@ -1,5 +1,6 @@
 """Everything Redock can do, shared by the interface's routes and Claude's tools."""
 
+import itertools
 import logging
 import threading
 from pathlib import Path
@@ -17,6 +18,7 @@ from redock.library.scan import Library
 from redock.matching.duplicates import Candidate, DuplicateGroup, find_duplicates
 from redock.platform.drives import Drives, WindowsDrives
 from redock.platform.processes import conflicting_apps
+from redock.playlists.service import Playlists
 from redock.security import new_token
 from redock.songs import Songs
 
@@ -55,6 +57,9 @@ class Redock:
         )
         self.backups = Backups(
             self.db, gateway, self.ipod, self.library, self.jobs, conflicting_apps
+        )
+        self.playlists = Playlists(
+            self.db, self.library, self.batches.playlists, self.batches.propose
         )
         self._duplicates_lock = threading.Lock()
         self._duplicates: tuple[object, list[DuplicateGroup]] | None = None
@@ -128,4 +133,32 @@ class Redock:
                     self.recognizer.fingerprints(),
                 )
                 self._duplicates = (key, groups)
-            return self._duplicates[1]
+            groups = self._duplicates[1]
+        hashes = {row["id"]: row["audio_hash"] for row in rows}
+        apart = {
+            frozenset((row["first_hash"], row["second_hash"]))
+            for row in self.db.read().execute("SELECT * FROM not_duplicate")
+        }
+        return [
+            group
+            for group in groups
+            if not all(
+                frozenset((hashes[a], hashes[b])) in apart
+                for a, b in itertools.combinations(group.song_ids, 2)
+            )
+        ]
+
+    def keep_apart(self, track_ids: list[int]) -> None:
+        """Remember that these aren't duplicates. By their audio, so edits don't undo it."""
+        marks = ", ".join("?" * len(track_ids))
+        hashes = [
+            row["audio_hash"]
+            for row in self.db.read().execute(
+                f"SELECT audio_hash FROM track WHERE id IN ({marks})", track_ids
+            )
+        ]
+        with self.db.write() as db:
+            db.executemany(
+                "INSERT OR IGNORE INTO not_duplicate VALUES (?, ?)",
+                [tuple(sorted(pair)) for pair in itertools.combinations(hashes, 2)],
+            )

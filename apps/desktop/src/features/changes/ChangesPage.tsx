@@ -25,6 +25,7 @@ const NEEDS_YOU = new Set<BatchSummary['status']>(['proposed', 'partial', 'waiti
 
 export function ChangesPage() {
   const batches = useBatches()
+  const { sendWaiting } = useBatchActions()
   const { detail } = useRoute()
   const chosen = detail ?? batches.data?.find((batch) => NEEDS_YOU.has(batch.status))?.id ?? batches.data?.[0]?.id ?? null
   const batch = useBatch(chosen)
@@ -44,6 +45,11 @@ export function ChangesPage() {
     <Frame>
       <div className="grid min-h-0 flex-1 grid-cols-[17rem_minmax(0,1fr)]">
         <nav aria-label="Changes" className="scroll-area border-r border-line py-2">
+          {batches.data.filter((item) => item.status === 'waiting_for_ipod').length > 1 && (
+            <div className="border-b border-line px-4 pt-1 pb-3">
+              <Button quiet disabled={sendWaiting.isPending} onClick={() => sendWaiting.mutate()}>Send all waiting to iPod</Button>
+            </div>
+          )}
           {batches.data.map((item) => (
             <button
               key={item.id}
@@ -149,13 +155,14 @@ function describe(batch: BatchDetail): string {
 const KIND_WORDS: Partial<Record<BatchItem['kind'], [change: string, now: string, after: string]>> = {
   ipod_add: ['Add', 'Only in your library', 'Also on the iPod'],
   ipod_remove: ['Remove', 'Only on the iPod', 'Copied to your library, then removed'],
+  trash_song: ['Remove', 'In your library', 'In Redock’s trash, and off the iPod'],
   copy_to_library: ['Copy', 'Only on the iPod', 'Also in your library'],
 }
 
 function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggle: (selected: boolean) => void }) {
   const songs = useSongs().data
   const song = songs?.find((candidate) => candidate.id === item.song_id)
-  const words = KIND_WORDS[item.kind]
+  const words = item.playlist ? describePlaylist(item.playlist) : KIND_WORDS[item.kind]
   const fields = Object.keys(item.after)
   const rows = words ? 1 : fields.length
   const name = item.title || 'No title'
@@ -173,12 +180,13 @@ function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggl
                 </td>
                 <td rowSpan={rows} className="py-2 pr-4">
                   <span className="block truncate font-medium" title={name}>{name}</span>
-                  <span className="block truncate text-sm text-ink-soft">{item.artist || 'No artist'}</span>
+                  <span className="block truncate text-sm text-ink-soft">{item.playlist ? 'Playlist' : item.artist || 'No artist'}</span>
+                  {item.kind === 'trash_song' && <span className="block truncate text-sm text-ink-soft" title={String(item.after.kept ?? '')}>Keeping {String(item.after.kept ?? '')}</span>}
                   {item.message && <span className="block text-sm text-hold">{item.message}</span>}
                 </td>
               </>
             )}
-            <td className={`py-2 pr-3 ${item.kind === 'ipod_remove' ? 'font-semibold text-hold' : 'text-ink-soft'}`}>{words?.[0] ?? FIELD_NAMES[field] ?? field}</td>
+            <td className={`py-2 pr-3 ${['ipod_remove', 'trash_song'].includes(item.kind) ? 'font-semibold text-hold' : 'text-ink-soft'}`}>{words?.[0] ?? FIELD_NAMES[field] ?? field}</td>
             {words ? (
               <><td className="py-2 pr-4 text-ink-soft">{words[1]}</td><td className="py-2 pr-4">{words[2]}</td></>
             ) : field === 'cover' ? (
@@ -191,6 +199,21 @@ function Row({ item, open, onToggle }: { item: BatchItem; open: boolean; onToggl
       })}
     </tbody>
   )
+}
+
+function describePlaylist({ name_before, name_after, added, removed, songs_before, songs_after, reordered, to_check, missing }: NonNullable<BatchItem['playlist']>): [string, string, string] {
+  if (!name_after) return ['Delete', songCount(songs_before), 'Deleted here and on the iPod']
+  const list = (names: string[]) => names.slice(0, 5).join('; ') + (names.length > 5 ? `; and ${names.length - 5} more` : '')
+  const after = [
+    songCount(songs_after),
+    added.length && `Adds ${list(added)}`,
+    removed.length && `Takes out ${list(removed)}`,
+    reordered && 'Changes the order',
+    to_check && `${songCount(to_check)} to check on the Playlists page`,
+    missing && `${songCount(missing)} you don’t have`,
+  ].filter(Boolean).join('. ')
+  const before = name_before ? `${name_before !== name_after ? `“${name_before}”, ` : ''}${songCount(songs_before)}` : 'Doesn’t exist yet'
+  return [name_before ? 'Change' : 'New', before, `${after}.`]
 }
 
 const settled = (item: BatchItem) => item.library !== 'original' && item.ipod !== 'original'
@@ -226,7 +249,7 @@ function Decision({ batch }: { batch: BatchDetail }) {
             <>
               <Button quiet disabled={decide.isPending} onClick={() => act('reject')}>Reject</Button>
               <Button disabled={!batch.selected || decide.isPending} onClick={() => (batch.removals ? setConfirming('approve') : act('approve'))}>
-                Approve {songCount(batch.selected)}
+                Approve {countOf(batch)}
               </Button>
             </>
           )}
@@ -235,11 +258,15 @@ function Decision({ batch }: { batch: BatchDetail }) {
         </>
       )}
       {confirming === 'approve' && (
-        <Dialog title={`Remove ${songCount(batch.removals)} from the iPod?`} onClose={() => setConfirming(null)}>
-          <p className="mt-3">Each one is copied to your library first. If the copy fails, the song stays on the iPod. You can undo this later.</p>
+        <Dialog title={`Remove ${songCount(batch.removals)}?`} onClose={() => setConfirming(null)}>
+          <p className="mt-3">
+            {batch.contents.some((item) => item.selected && item.kind === 'trash_song')
+              ? 'The files move to Redock’s trash on your music drive, and leave the iPod. You can undo this until you empty the trash.'
+              : 'Each one is copied to your library first. If the copy fails, the song stays on the iPod. You can undo this later.'}
+          </p>
           <div className="mt-6 flex justify-end gap-3">
             <Button quiet onClick={() => setConfirming(null)}>Go back</Button>
-            <Button onClick={() => act('approve')}>Approve {songCount(batch.selected)}</Button>
+            <Button onClick={() => act('approve')}>Approve {countOf(batch)}</Button>
           </div>
         </Dialog>
       )}
@@ -248,13 +275,17 @@ function Decision({ batch }: { batch: BatchDetail }) {
           <p className="mt-3">Redock puts back every song in “{batch.title}” as it was, in your library and on the iPod. Songs you changed again since are left alone.</p>
           <div className="mt-6 flex justify-end gap-3">
             <Button quiet onClick={() => setConfirming(null)}>Keep the change</Button>
-            <Button onClick={() => act('undo')}>Undo {songCount(batch.selected)}</Button>
+            <Button onClick={() => act('undo')}>Undo {countOf(batch)}</Button>
           </div>
         </Dialog>
       )}
     </footer>
   )
 }
+
+/** A playlist isn't a song, so a batch with one in it counts changes. */
+const countOf = (batch: BatchDetail) =>
+  batch.contents.some((item) => item.kind === 'playlist') ? `${number(batch.selected)} ${batch.selected === 1 ? 'change' : 'changes'}` : songCount(batch.selected)
 
 const OUTCOME: Partial<Record<BatchSummary['status'], string>> = {
   proposed: 'Nothing has changed yet.',

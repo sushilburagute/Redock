@@ -5,6 +5,291 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/playlists": {
+      "get": {
+        "summary": "List Playlists",
+        "operationId": "list_playlists",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Playlist",
+        "operationId": "save_playlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/playlists/{playlist_id}": {
+      "delete": {
+        "summary": "Delete Playlist",
+        "operationId": "delete_playlist",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Playlist Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/playlists/{playlist_id}/export": {
+      "post": {
+        "summary": "Export Playlist",
+        "operationId": "export_playlist",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Playlist Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportTo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exported"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/playlists/{playlist_id}/answers": {
+      "post": {
+        "summary": "Answer Spotify",
+        "operationId": "answer_spotify",
+        "parameters": [
+          {
+            "name": "playlist_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Playlist Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Answer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Saved"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Answer Spotify"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/duplicates": {
+      "post": {
+        "summary": "Propose Removing Duplicates",
+        "operationId": "propose_removing_duplicates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateChoices"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/duplicates/dismissed": {
+      "post": {
+        "summary": "Keep Apart",
+        "operationId": "keep_apart",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotDuplicates"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/waiting/continue": {
+      "post": {
+        "summary": "Continue Waiting",
+        "description": "Send everything that was waiting for the iPod, oldest first.",
+        "operationId": "continue_waiting",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/batches": {
       "get": {
         "summary": "List Batches",
@@ -943,6 +1228,31 @@
   },
   "components": {
     "schemas": {
+      "Answer": {
+        "properties": {
+          "uri": {
+            "type": "string",
+            "title": "Uri"
+          },
+          "song_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Song Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uri",
+          "song_id"
+        ],
+        "title": "Answer"
+      },
       "Backup": {
         "properties": {
           "id": {
@@ -1318,6 +1628,43 @@
         "title": "Comparison",
         "description": "How the library and the iPod differ, as of the last scan and the last read."
       },
+      "DuplicateChoice": {
+        "properties": {
+          "keep": {
+            "type": "string",
+            "title": "Keep"
+          },
+          "remove": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remove"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep",
+          "remove"
+        ],
+        "title": "DuplicateChoice"
+      },
+      "DuplicateChoices": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicateChoice"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "DuplicateChoices"
+      },
       "DuplicateSongs": {
         "properties": {
           "kind": {
@@ -1359,6 +1706,32 @@
           "groups"
         ],
         "title": "Duplicates"
+      },
+      "ExportTo": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "title": "ExportTo"
+      },
+      "Exported": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "Exported"
       },
       "FieldDifference": {
         "properties": {
@@ -1504,7 +1877,10 @@
               "ipod_edit",
               "ipod_add",
               "ipod_remove",
-              "copy_to_library"
+              "copy_to_library",
+              "trash_song",
+              "add_song",
+              "playlist"
             ],
             "title": "Kind"
           },
@@ -1590,6 +1966,16 @@
           "size": {
             "type": "integer",
             "title": "Size"
+          },
+          "playlist": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaylistChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1605,7 +1991,8 @@
           "library",
           "ipod",
           "message",
-          "size"
+          "size",
+          "playlist"
         ],
         "title": "ItemInfo"
       },
@@ -1749,6 +2136,215 @@
         "title": "MediaAccess",
         "description": "Add `query` to a `/media` address so an <img> or <audio> element can load it."
       },
+      "NotDuplicates": {
+        "properties": {
+          "song_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Song Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "song_ids"
+        ],
+        "title": "NotDuplicates"
+      },
+      "PlaylistChange": {
+        "properties": {
+          "name_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Before"
+          },
+          "name_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name After"
+          },
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed"
+          },
+          "songs_before": {
+            "type": "integer",
+            "title": "Songs Before"
+          },
+          "songs_after": {
+            "type": "integer",
+            "title": "Songs After"
+          },
+          "reordered": {
+            "type": "boolean",
+            "title": "Reordered"
+          },
+          "to_check": {
+            "type": "integer",
+            "title": "To Check"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name_before",
+          "name_after",
+          "added",
+          "removed",
+          "songs_before",
+          "songs_after",
+          "reordered",
+          "to_check",
+          "missing"
+        ],
+        "title": "PlaylistChange"
+      },
+      "PlaylistDraft": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "song_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Song Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "song_ids"
+        ],
+        "title": "PlaylistDraft"
+      },
+      "PlaylistInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "on_ipod": {
+            "type": "boolean",
+            "title": "On Ipod"
+          },
+          "from_spotify": {
+            "type": "boolean",
+            "title": "From Spotify"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/PlaylistSong"
+            },
+            "type": "array",
+            "title": "Songs"
+          },
+          "unmatched": {
+            "items": {
+              "$ref": "#/components/schemas/SpotifyUnmatched"
+            },
+            "type": "array",
+            "title": "Unmatched"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "on_ipod",
+          "from_spotify",
+          "songs",
+          "unmatched"
+        ],
+        "title": "PlaylistInfo"
+      },
+      "PlaylistList": {
+        "properties": {
+          "playlists": {
+            "items": {
+              "$ref": "#/components/schemas/PlaylistInfo"
+            },
+            "type": "array",
+            "title": "Playlists"
+          }
+        },
+        "type": "object",
+        "required": [
+          "playlists"
+        ],
+        "title": "PlaylistList"
+      },
+      "PlaylistSong": {
+        "properties": {
+          "song_id": {
+            "type": "string",
+            "title": "Song Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "from_spotify": {
+            "type": "boolean",
+            "title": "From Spotify"
+          }
+        },
+        "type": "object",
+        "required": [
+          "song_id",
+          "title",
+          "artist",
+          "from_spotify"
+        ],
+        "title": "PlaylistSong"
+      },
       "Recovery": {
         "properties": {
           "keep_current": {
@@ -1761,6 +2357,19 @@
           "keep_current"
         ],
         "title": "Recovery"
+      },
+      "Saved": {
+        "properties": {
+          "batch_id": {
+            "type": "integer",
+            "title": "Batch Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id"
+        ],
+        "title": "Saved"
       },
       "Selection": {
         "properties": {
@@ -2000,6 +2609,51 @@
           "songs"
         ],
         "title": "SongList"
+      },
+      "SpotifyUnmatched": {
+        "properties": {
+          "uri": {
+            "type": "string",
+            "title": "Uri"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "album": {
+            "type": "string",
+            "title": "Album"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "closest_song_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closest Song Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uri",
+          "title",
+          "artist",
+          "album",
+          "duration_ms",
+          "closest_song_id"
+        ],
+        "title": "SpotifyUnmatched"
       },
       "Status": {
         "properties": {

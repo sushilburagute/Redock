@@ -16,6 +16,7 @@ from redock.engine.contract import DeviceInfo, DeviceLibrary, EngineError, Engin
 from redock.engine.errors import RecoveryNeededError
 from redock.matching.linking import Song, link
 from redock.platform.drives import Drives
+from redock.playlists.store import PlaylistStore
 
 log = logging.getLogger(__name__)
 
@@ -98,8 +99,10 @@ class IPodWatcher:
                 self._set(device=device, problem=device.problem if device else None)
                 if device is None:
                     return False
-                self._save(self._gateway.load(device.device_id))
+                library = self._gateway.load(device.device_id)
+                self._save(library)
                 self.relink()
+                self._take_in_playlists(library)
                 return True
             except RecoveryNeededError as error:
                 self._set(problem=str(error), journal=error.journal)
@@ -168,6 +171,17 @@ class IPodWatcher:
                     "VALUES (?, ?, ?, 'tags')",
                     [(device["id"], on_ipod, master) for on_ipod, master in pairs.items()],
                 )
+
+    def _take_in_playlists(self, library: DeviceLibrary) -> None:
+        rows = self._db.read().execute(
+            "SELECT device_track_id, track_id FROM track_link WHERE device_id = ?",
+            (library.device.device_id,),
+        )
+        PlaylistStore(self._db).take_in(
+            library.playlists,
+            {track.track_id: track for track in library.tracks},
+            {row["device_track_id"]: row["track_id"] for row in rows},
+        )
 
     def _save(self, library: DeviceLibrary) -> None:
         d = library.device

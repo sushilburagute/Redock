@@ -12,6 +12,7 @@ export type BatchDetail = components['schemas']['BatchDetail']
 export type BatchItem = components['schemas']['ItemInfo']
 export type TagValue = string | number | boolean
 export type Backup = components['schemas']['Backup']
+export type Playlist = components['schemas']['PlaylistInfo']
 export type Job = components['schemas']['JobInfo']
 
 export interface Connection {

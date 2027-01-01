@@ -282,3 +282,56 @@ def test_a_power_cut_at_every_step(world: World, step: int, choice: str) -> None
     world.redock.batches.undo(batch.id)
     world.check(batch, "undone")
     assert (world.songs(), world.files()) == (songs, files)
+
+
+def test_duplicates_and_playlists_on_the_real_engine(world: World) -> None:
+    """Remove a song, keep another in its place, and make, change and delete playlists."""
+    batches, gateway = world.redock.batches, world.ipod.gateway
+    batches.approve(batches.propose.sync("Add", "you").id)
+    linked = [s for s in world.redock.songs.all() if s.in_library and s.on_ipod]
+    test_song = next(s for s in linked if s.title == "Test song")
+    kept, other = [s for s in linked if s.title != "Test song"][:2]
+    propose = batches.propose
+    made = propose.playlist(
+        "Make",
+        "you",
+        None,
+        "रात Mix",
+        propose.entries([test_song.id, other.id, test_song.id, kept.id]),
+    )
+    batches.approve(made.id)
+    world.check(made, "applied")
+    assert dict(world.playlists())["रात Mix"] == [
+        "Test song",
+        other.title,
+        "Test song",
+        kept.title,
+    ]
+    assert world.redock.ipod.look()
+    names = [p.name for p in batches.playlists.all()]
+    assert sorted(names) == ["Road trip", "रात Mix"], "the iPod's smart playlist stays there"
+    songs, playlists, files = world.songs(), world.playlists(), world.files()
+
+    numbers = int(kept.id[1:]), int(test_song.id[1:])
+    removal = propose.remove_duplicates("Remove", "you", [(numbers[0], [numbers[1]])])
+    road_trip = next(p for p in batches.playlists.all() if p.name == "Road trip")
+    gone = propose.delete_playlist("x", "you", road_trip.id)
+    with world.redock.db.write() as db:
+        db.execute(
+            "UPDATE batch_item SET batch_id = ? WHERE batch_id = ?", (removal.id, gone.id)
+        )
+    batches.approve(removal.id)
+    world.check(removal, "applied")
+    assert "Test song" not in {s[0] for s in world.songs()}
+    now = dict(world.playlists())
+    assert now["रात Mix"] == [kept.title, other.title, kept.title, kept.title]
+    assert "Road trip" not in now and "Five stars" in now
+
+    batches.undo(removal.id)
+    world.check(removal, "undone")
+    assert world.songs() == songs
+    assert sorted(world.playlists()) == sorted(playlists)
+    assert world.files() == files
+    assert world.redock.ipod.look()
+    assert len(batches.playlists.all()) == 2
+    assert gateway.discover()[0].problem is None

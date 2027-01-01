@@ -194,7 +194,14 @@ def test_an_unsupported_ipod_is_named(empty: Rig) -> None:
 
 def test_claude_can_read_and_propose_and_nothing_else(rig: Rig) -> None:
     tools = {t["name"]: t["annotations"] for t in rig.claude("tools/list")["tools"]}
-    proposing = {"propose_tag_edits", "propose_artwork", "propose_sync"}
+    proposing = {
+        "propose_tag_edits",
+        "propose_artwork",
+        "propose_sync",
+        "propose_trash",
+        "propose_playlist",
+        "propose_spotify_playlist",
+    }
     assert {name for name, hints in tools.items() if not hints["readOnlyHint"]} == proposing
     assert tools.keys() - proposing == {
         "get_status",
@@ -206,6 +213,9 @@ def test_claude_can_read_and_propose_and_nothing_else(rig: Rig) -> None:
         "compare_ipod",
         "get_batch",
         "list_batches",
+        "list_playlists",
+        "get_playlist",
+        "match_songs",
     }
 
 
@@ -219,9 +229,10 @@ def test_claudes_token_opens_nothing_else(rig: Rig) -> None:
             url = path.replace("{track_id}", "1").replace("{job_id}", "1")
             url = url.replace("{size}", "small").replace("{batch_id}", "1")
             url = url.replace("{image_id}", "a").replace("{backup_id}", "a")
+            url = url.replace("{playlist_id}", "a")
             assert rig.client.request(method, url, headers=headers).status_code == 401, url
             checked += 1
-    assert checked >= 25
+    assert checked >= 38
 
 
 def test_replacing_claudes_token_shuts_out_the_old_one(empty: Rig) -> None:

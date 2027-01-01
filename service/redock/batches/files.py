@@ -23,6 +23,7 @@ from redock.library.tags import CoverChange, TagWriteError, write_edited_copy
 CHUNK = 1 << 20
 SWAP_ATTEMPTS = 20
 TRASH = ".redock-trash"
+NOT_TAGS = frozenset({"cover", "rating"})
 
 
 class ItemProblem(Exception):  # noqa: N818 - it is an outcome, not a fault
@@ -173,6 +174,54 @@ class FileChanges:
         if sha256(path) != item.original_sha:
             raise ItemProblem("The drive didn't save this song correctly. Try again.")
 
+    def trash_song(self, item: Item, root: Path, target: Target) -> None:
+        """Move a song into Redock's trash on the same drive, or back out of it."""
+        path = root / item.path
+        kept = root / TRASH / str(item.batch_id) / f"{item.id} {path.name}"
+        try:
+            if target == "changed":
+                if not item.original_sha:
+                    stat = path.stat() if path.is_file() else None
+                    if stat is None:
+                        raise ItemProblem("This song has already been moved or deleted.")
+                    if (stat.st_size, stat.st_mtime_ns) != (item.size, item.mtime_ns):
+                        raise ItemProblem(
+                            "This song changed after the proposal. Review it again."
+                        )
+                    item.original_sha = sha256(path)
+                    self._store.save(item, "original_sha")
+                    self._checkpoint("trash_recorded")
+                if self._current(path) is not None:
+                    if self._current(path) != item.original_sha:
+                        raise ItemProblem("Another program changed this song. Review it again.")
+                    kept.parent.mkdir(parents=True, exist_ok=True)
+                    swap_in(path, kept)
+                    self._checkpoint("trashed")
+                elif self._current(kept) != item.original_sha:
+                    raise ItemProblem("This song has been moved or deleted since.")
+            elif item.original_sha and self._current(path) != item.original_sha:
+                if path.exists():
+                    raise ItemProblem("Another file now has this song's name. Move it first.")
+                if self._current(kept) != item.original_sha:
+                    raise ItemProblem("This song is no longer in Redock's trash.")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                swap_in(kept, path)
+                self._checkpoint("put_back")
+        except OSError as error:
+            raise ItemProblem(
+                "Windows couldn't move this song. Check its drive, then try again."
+            ) from error
+        if item.track_id is not None:
+            if target == "changed":
+                self._library.forget(item.track_id)
+            else:
+                self._library.refresh(item.track_id)
+        if target == "original":
+            item.original_sha = ""
+        item.library_state = target
+        self._store.save(item, "library_state", "original_sha")
+        self._checkpoint("library_done")
+
     def trash(self, item: Item, root: Path) -> None:
         """Undo a copy that Redock added. The owner empties the trash."""
         path = root / item.path
@@ -210,4 +259,4 @@ def bytes_needed(items: list[Item]) -> int:
 
 
 def tags_of(values: dict[str, Any]) -> TagChanges:
-    return TagChanges(**{name: value for name, value in values.items() if name != "cover"})
+    return TagChanges(**{name: value for name, value in values.items() if name not in NOT_TAGS})

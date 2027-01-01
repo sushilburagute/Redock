@@ -4,6 +4,7 @@ Only the interface token opens these, so only the owner can approve. Claude prop
 through its own tools, which have no way to call them.
 """
 
+from collections import Counter
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, HTTPException
@@ -34,11 +35,28 @@ class BatchSummary(BaseModel):
     items: int
     selected: int
     removals: int
-    """Selected songs that would be removed from the iPod."""
+    """Selected songs that would leave the iPod or the library."""
 
 
 class BatchList(BaseModel):
     batches: list[BatchSummary]
+
+
+class PlaylistChange(BaseModel):
+    name_before: str | None
+    """Null when the playlist is new."""
+    name_after: str | None
+    """Null when it is deleted."""
+    added: list[str]
+    removed: list[str]
+    songs_before: int
+    songs_after: int
+    reordered: bool
+    """True when the songs that stay are in another order."""
+    to_check: int
+    """Spotify songs that need the owner's eye."""
+    missing: int
+    """Spotify songs the owner doesn't have."""
 
 
 class ItemInfo(BaseModel):
@@ -56,6 +74,8 @@ class ItemInfo(BaseModel):
     ipod: Side
     message: str
     size: int
+    playlist: PlaylistChange | None
+    """For a playlist, what changes in it. `before` and `after` are then empty."""
 
 
 class BatchDetail(BatchSummary):
@@ -100,8 +120,42 @@ def _summary(batch: Batch, items: list[Item]) -> dict[str, Any]:
         "can_undo": batch.can_undo,
         "items": len(items),
         "selected": sum(item.selected for item in items),
-        "removals": sum(item.selected and item.kind == "ipod_remove" for item in items),
+        "removals": sum(
+            item.selected and item.kind in ("ipod_remove", "trash_song") for item in items
+        ),
     }
+
+
+def _playlist_change(item: Item) -> PlaylistChange:
+    before, after = item.before.get("songs", []), item.after.get("songs", [])
+
+    def key(song: dict[str, Any]) -> tuple[object, ...]:
+        return song["track_id"], song["device_track_id"]
+
+    was, now = Counter(map(key, before)), Counter(map(key, after))
+    names = {key(song): f"{song['title']} by {song['artist']}" for song in (*before, *after)}
+    stay = was & now
+    unmatched = item.after.get("unmatched", [])
+
+    def staying(songs: list[dict[str, Any]]) -> list[tuple[object, ...]]:
+        left, order = Counter(stay), []
+        for song in songs:
+            if left[key(song)]:
+                left[key(song)] -= 1
+                order.append(key(song))
+        return order
+
+    return PlaylistChange(
+        name_before=item.before.get("name"),
+        name_after=item.after.get("name"),
+        added=[names[k] for k in (now - was).elements()],
+        removed=[names[k] for k in (was - now).elements()],
+        songs_before=len(before),
+        songs_after=len(after),
+        reordered=staying(before) != staying(after),
+        to_check=sum(song["track_id"] is not None for song in unmatched),
+        missing=sum(song["track_id"] is None for song in unmatched),
+    )
 
 
 def _detail(app: App, batch_id: int) -> BatchDetail:
@@ -122,8 +176,9 @@ def _detail(app: App, batch_id: int) -> BatchDetail:
                 else None,
                 title=item.title,
                 artist=item.artist,
-                before=item.before,
-                after=item.after,
+                before={} if item.kind == "playlist" else item.before,
+                after={} if item.kind == "playlist" else item.after,
+                playlist=_playlist_change(item) if item.kind == "playlist" else None,
                 selected=item.selected,
                 library=item.library_state,
                 ipod=item.ipod_state,
