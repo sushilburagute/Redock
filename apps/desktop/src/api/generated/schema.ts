@@ -450,6 +450,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/device/lost-songs/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Lost Songs */
+        post: operations["dismiss_lost_songs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/backups": {
         parameters: {
             query?: never;
@@ -979,6 +996,8 @@ export interface components {
             last_read: number | null;
             /** Problem */
             problem: string | null;
+            /** Lost Songs */
+            lost_songs: number;
             /** Interrupted */
             interrupted: boolean;
         };
@@ -1341,6 +1360,8 @@ export interface components {
             changes_revision: string;
             /** Conflicting Apps */
             conflicting_apps: string[];
+            /** Itunes Opens By Itself */
+            itunes_opens_by_itself: boolean;
             tools: components["schemas"]["ToolStatus"];
         };
         /** TagEdit */
@@ -2184,6 +2205,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    dismiss_lost_songs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

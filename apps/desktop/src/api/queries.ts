@@ -187,6 +187,7 @@ export function useBatchActions() {
       onSettled,
     }),
     sendWaiting: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/batches/waiting/continue')), onSettled }),
+    seenLostSongs: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/device/lost-songs/seen')), onSettled }),
     eject: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/device/eject')), onSettled }),
   }
 }

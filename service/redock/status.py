@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from redock import __version__
 from redock.core import Redock
 from redock.jobs.runner import Job, JobStatus
-from redock.platform.processes import conflicting_apps
+from redock.platform.processes import conflicting_apps, itunes_opens_by_itself
 
 
 class LibraryStatus(BaseModel):
@@ -32,6 +32,8 @@ class IPodStatus(BaseModel):
     free_bytes: int
     last_read: int | None
     problem: str | None
+    lost_songs: int
+    """Songs another program removed from the iPod since Redock last looked."""
     interrupted: bool
     """A write was cut off. The owner has to choose which library to keep."""
 
@@ -70,6 +72,8 @@ class Status(BaseModel):
     """Differs whenever a change was added or moved on."""
     conflicting_apps: list[str]
     """Running programs that could also change the iPod."""
+    itunes_opens_by_itself: bool
+    """iTunes is set to start when an iPod is connected, and could then sync over it."""
     tools: ToolStatus
 
 
@@ -134,6 +138,7 @@ def read_status(redock: Redock) -> Status:
         waiting_for_ipod=changes["waiting"],
         changes_revision=f"{changes['n']}-{changes['newest']}-{changes['states']}",
         conflicting_apps=conflicting_apps(),
+        itunes_opens_by_itself=itunes_opens_by_itself(),
         tools=ToolStatus(
             fpcalc=redock.recognizer.fpcalc is not None,
             ffmpeg=shutil.which("ffmpeg") is not None,
@@ -162,6 +167,7 @@ def _ipod(redock: Redock, device_id: str, songs: int) -> IPodStatus | None:
             last_read=None,
             problem=redock.ipod.problem,
             interrupted=redock.ipod.interrupted,
+            lost_songs=redock.ipod.lost_songs(),
         )
     return IPodStatus(
         connected=device is not None,
@@ -176,4 +182,5 @@ def _ipod(redock: Redock, device_id: str, songs: int) -> IPodStatus | None:
         last_read=remembered["last_read"] if remembered else None,
         problem=redock.ipod.problem,
         interrupted=redock.ipod.interrupted,
+        lost_songs=redock.ipod.lost_songs(),
     )

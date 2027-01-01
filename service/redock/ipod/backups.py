@@ -85,7 +85,7 @@ class Backups:
             except EngineError as error:
                 raise JobFailedError(str(error)) from error
             finally:
-                self._ipod.look()
+                self._ipod.look(expect_changes=True)
             if outcome.status is not OutcomeStatus.SAVED:
                 raise JobFailedError(outcome.message or "The iPod wasn't restored.")
             return outcome.message or "The iPod was restored."

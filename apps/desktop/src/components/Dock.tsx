@@ -108,8 +108,9 @@ function IPodSide({ status: { ipod, jobs } }: { status: Status }) {
       )}
       <div className="min-w-0">
         <p className="truncate font-semibold">{ipod?.name || 'iPod'}</p>
-        <p className={`truncate text-sm ${ipod?.problem || eject.error ? 'text-hold' : 'text-ink-soft'}`}>
+        <p className={`truncate text-sm ${ipod?.problem || eject.error || (ipod?.connected && ipod.lost_songs > 0) ? 'text-hold' : 'text-ink-soft'}`}>
           {safe ? 'Safe to unplug' : eject.error && ipod?.connected ? eject.error.message : ipod?.problem ??
+            (ipod?.connected && ipod.lost_songs > 0 ? `${songs(ipod.lost_songs)} removed by another program` : null) ??
             (ipod?.connected
               ? `${songs(ipod.songs)}, ${gigabytes(ipod.free_bytes)} free`
               : ipod?.last_read

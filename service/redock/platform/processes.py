@@ -13,6 +13,15 @@ _APPS = {
 """Programs that write to an iPod. iTunesHelper only waits for one, so it isn't here."""
 
 
+_HELPER = "ituneshelper.exe"
+"""Opens iTunes as soon as an iPod is connected, and iTunes may then sync over everything."""
+
+
+def itunes_opens_by_itself() -> bool:
+    """Whether the program that starts iTunes when an iPod is connected is running."""
+    return any(item.casefold() == _HELPER for item in _running_programs())
+
+
 def conflicting_apps() -> list[str]:
     """Return the names of running apps the owner should close before a change."""
     return friendly_names(_running_programs())

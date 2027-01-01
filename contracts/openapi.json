@@ -896,6 +896,17 @@
         }
       }
     },
+    "/api/v1/device/lost-songs/seen": {
+      "post": {
+        "summary": "Dismiss Lost Songs",
+        "operationId": "dismiss_lost_songs",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/api/v1/backups": {
       "get": {
         "summary": "List Backups",
@@ -1972,6 +1983,10 @@
             ],
             "title": "Problem"
           },
+          "lost_songs": {
+            "type": "integer",
+            "title": "Lost Songs"
+          },
           "interrupted": {
             "type": "boolean",
             "title": "Interrupted"
@@ -1990,6 +2005,7 @@
           "free_bytes",
           "last_read",
           "problem",
+          "lost_songs",
           "interrupted"
         ],
         "title": "IPodStatus"
@@ -3081,6 +3097,10 @@
             "type": "array",
             "title": "Conflicting Apps"
           },
+          "itunes_opens_by_itself": {
+            "type": "boolean",
+            "title": "Itunes Opens By Itself"
+          },
           "tools": {
             "$ref": "#/components/schemas/ToolStatus"
           }
@@ -3097,6 +3117,7 @@
           "waiting_for_ipod",
           "changes_revision",
           "conflicting_apps",
+          "itunes_opens_by_itself",
           "tools"
         ],
         "title": "Status"

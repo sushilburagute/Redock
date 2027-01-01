@@ -21,6 +21,7 @@ from redock.playlists.store import PlaylistStore
 log = logging.getLogger(__name__)
 
 CHECK_SECONDS = 2.0
+LOST_SONGS = "ipod_lost_songs"
 SETTLE_ATTEMPTS = 3
 """Windows lists a drive a moment before it can be read."""
 
@@ -67,7 +68,7 @@ class IPodWatcher:
             if journal is None:
                 raise EngineError("There is nothing to recover on this iPod.")
             self._gateway.recover(journal, keep_current=keep_current)
-        self.look()
+        self.look(expect_changes=True)
 
     @contextmanager
     def loaded(self) -> Iterator[DeviceInfo]:
@@ -89,8 +90,38 @@ class IPodWatcher:
             self._thread.join(timeout=30)
         self._gateway.close()
 
-    def look(self) -> bool:
-        """Find and read the iPod now. True if one was read."""
+    def lost_songs(self) -> int:
+        """Songs that vanished from the iPod without Redock removing them."""
+        return int(self._db.setting(LOST_SONGS) or 0)
+
+    def forget_lost_songs(self) -> None:
+        self._db.set_setting(LOST_SONGS, "0")
+
+    def _notice_lost_songs(self, library: DeviceLibrary) -> None:
+        """Compare with the last read. Redock's own changes are always read straight after.
+
+        iTunes can sync over everything within a minute of the iPod being connected, and
+        the owner should hear about it here, not find out on the iPod.
+        """
+        db = self._db.read()
+        unfinished = db.execute(
+            "SELECT 1 FROM batch WHERE status IN ('applying', 'undoing', 'needs_recovery')"
+        ).fetchone()
+        if unfinished:
+            return
+        present = {track.track_id for track in library.tracks}
+        rows = db.execute(
+            "SELECT track_id FROM device_track WHERE device_id = ?", (library.device.device_id,)
+        )
+        gone = sum(row["track_id"] not in present for row in rows)
+        if gone:
+            self._db.set_setting(LOST_SONGS, str(self.lost_songs() + gone))
+
+    def look(self, *, expect_changes: bool = False) -> bool:
+        """Find and read the iPod now. True if one was read.
+
+        `expect_changes` is for right after Redock itself replaced the library.
+        """
         with self._work:
             self._set(reading=True, problem=None, journal=None)
             try:
@@ -100,6 +131,8 @@ class IPodWatcher:
                 if device is None:
                     return False
                 library = self._gateway.load(device.device_id)
+                if not expect_changes:
+                    self._notice_lost_songs(library)
                 self._save(library)
                 self.relink()
                 self._take_in_playlists(library)
