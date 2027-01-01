@@ -8,7 +8,7 @@ Music sync moved here from phase 4, so edits and new songs can reach the iPod ea
 
 ## Status (January 1, 2027)
 
-Lanes A to E and G are built, and proven on simulated iPods with a power cut at every step. **Lane F is partly done on the real iPod:** one album was added and plays, and one title and cover were changed and undone. Still to do, now in [phase-6-backlog.md](phase-6-backlog.md): removing a song, tags on five songs with undo, refilling the iPod, and a real backup.
+Lanes A to E and G are built, and proven on simulated iPods with a power cut at every step. **Lane F is partly done on the real iPod:** one album was added and plays, one title and cover were changed and undone, and the iPod was refilled. Still to do, now in [phase-6-backlog.md](phase-6-backlog.md): removing a song, tags on five songs with undo, and a real backup.
 
 **iTunes erased the iPod during this test.** It opened by itself when the iPod was connected and synced over Redock's first change, and applying a changed setting in it then emptied the iPod. All the music and videos were still on the SSD. Redock now warns about this.
 
