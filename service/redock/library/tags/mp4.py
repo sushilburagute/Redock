@@ -98,15 +98,9 @@ def plan_mp4(file: IO[bytes], size: int, edits: Edits) -> list[Part]:
     parts: list[Part] = [Copied(0, moov.start), bytes(new)]
     done = moov.end
     for box in top:
-        if box.name == b"mfra":
-            # It lists where every fragment starts. Music files don't have one.
-            raise TagWriteError(
-                "This song is stored in an unusual way that Redock can't edit. "
-                "Convert it to a normal M4A file first."
-            )
-        if box.name == b"moof":
+        if fix := {b"moof": _shift_fragment, b"mfra": _shift_index}.get(box.name):
             fragment = bytearray(read_at(file, box.start, box.end - box.start))
-            if _shift_fragment(fragment, moov.end, shift):
+            if fix(fragment, moov.end, shift):
                 parts += [Copied(done, box.start), bytes(fragment)]
                 done = box.end
     return [*parts, Copied(done, size)]
@@ -271,6 +265,27 @@ def _shift_fragment(moof: bytearray, after: int, shift: int) -> bool:
                 if offset >= after:
                     struct.pack_into(">Q", moof, box.body + 8, offset + shift)
                     changed = True
+    return changed
+
+
+def _shift_index(mfra: bytearray, after: int, shift: int) -> bool:
+    """Correct the list of where each fragment starts, which players use to skip ahead."""
+    changed = False
+    for box in boxes(mfra, 8, len(mfra)):
+        if box.name != b"tfra":
+            continue
+        width = 8 if mfra[box.body] else 4
+        sizes = mfra[box.body + 11]
+        entry = 2 * width + sum((sizes >> bits & 3) + 1 for bits in (0, 2, 4))
+        count = int.from_bytes(mfra[box.body + 12 : box.body + 16], "big")
+        if box.body + 16 + count * entry > box.end:
+            raise damaged()
+        for index in range(count):
+            at = box.body + 16 + index * entry + width
+            offset = int.from_bytes(mfra[at : at + width], "big")
+            if offset >= after:
+                mfra[at : at + width] = (offset + shift).to_bytes(width, "big")
+                changed = True
     return changed
 
 

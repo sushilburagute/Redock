@@ -834,19 +834,24 @@ def _moved(data: bytes, shift: int) -> bytes:
 
 def test_m4a_fragments_follow_the_audio(m4a: Path) -> None:
     data = m4a.read_bytes()
-    audio = b"fragment audio"
+    audio = b"later audio"
 
     def moof(offset: int) -> bytes:
         tfhd = box(b"tfhd", b"\0\0\0\x01" + struct.pack(">IQ", 1, offset))
         return box(b"moof", box(b"mfhd", bytes(8)) + box(b"traf", tfhd))
 
     start = len(data) + len(moof(0)) + 8
-    m4a.write_bytes(data + moof(start) + box(b"mdat", audio))
+    index = b"".join(
+        box(b"tfra", struct.pack(f">IIII{code}{code}3B", wide, 1, 0, 1, 0, len(data), 1, 1, 1))
+        for wide, code in ((0, "I"), (1 << 24, "Q"))
+    )
+    m4a.write_bytes(data + moof(start) + box(b"mdat", audio) + box(b"mfra", index))
     after = edit(m4a, title="A").read_bytes()
     at = after.index(b"tfhd") + 12
     offset = int.from_bytes(after[at : at + 8], "big")
     assert after[offset : offset + len(audio)] == audio
-
-    m4a.write_bytes(m4a.read_bytes() + box(b"mfra", b""))
-    with pytest.raises(TagWriteError, match="unusual way"):
-        write_edited_copy(m4a, m4a.with_name("new.m4a"), TagChanges(title="A"))
+    fragment = after.index(b"moof") - 4
+    narrow = after.index(b"tfra") + 4
+    assert int.from_bytes(after[narrow + 20 : narrow + 24], "big") == fragment
+    wide_at = after.index(b"tfra", narrow) + 4
+    assert int.from_bytes(after[wide_at + 24 : wide_at + 32], "big") == fragment
