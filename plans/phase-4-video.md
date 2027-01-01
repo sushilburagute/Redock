@@ -36,7 +36,7 @@ Owns `features/recovery/` and `service/redock/platform/`.
 
 ### C. Replacement trial
 
-Done by the lead and owner. Use only Redock for two weeks:
+Done by the lead and owner, after parts A and B of [phase-6-backlog.md](phase-6-backlog.md). Use only Redock for two weeks:
 
 - [ ] Add at least two albums
 - [ ] Make a playlist and sync one from Spotify

@@ -17,6 +17,7 @@ Start with [Plan.md](Plan.md). The other files hold the detail needed to build i
 | [phase-3-organizing.md](phase-3-organizing.md) | Adding music, duplicates, metadata, playlists, Spotify |
 | [phase-4-video.md](phase-4-video.md) | Video, eject, recovery, replacing iTunes |
 | [phase-5-mac-release.md](phase-5-mac-release.md) | Mac support, installers, public release |
+| [phase-6-backlog.md](phase-6-backlog.md) | Everything postponed so far, and when it has to be done |
 
 ## Order of work
 
@@ -25,9 +26,12 @@ flowchart LR
     P0[0 Foundation] --> P1[1 Read-only]
     P1 --> P2[2 Safe changes and music sync]
     P2 --> P3[3 Organizing]
-    P2 --> P4[4 Video and replacement]
-    P3 --> P5[5 Mac and release]
-    P4 --> P5
+    P2 --> P4[4 Video]
+    P3 --> B[6 Backlog, parts A and B]
+    P4 --> T[4 Two-week trial]
+    B --> T
+    T --> P5[5 Mac and release]
+    C[6 Backlog, part C] --> P5
 ```
 
 Phases 3 and 4 can run at the same time. Inside each phase, work is split into lanes that different agents can take.

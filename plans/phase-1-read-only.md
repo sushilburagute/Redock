@@ -8,7 +8,7 @@
 
 Built. On the real library and iPod, read-only: 1,533 of 1,534 songs link, 11 split albums are listed, and no file on either side changed. Listening to every song took 93 seconds.
 
-Still open: the hand-labelled set of 40 pairs, importing `.music_index.json`, and your verdict on the screens and on Claude's answers.
+Still open: the hand-labelled set of 40 pairs, importing `.music_index.json`, and your verdict on the screens and on Claude's answers. These are now in [phase-6-backlog.md](phase-6-backlog.md).
 
 ## Lanes
 
