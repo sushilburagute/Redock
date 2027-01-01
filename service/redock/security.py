@@ -1,7 +1,8 @@
 """Who may call the service.
 
-The interface and Claude hold different tokens for different doors: the interface
-token opens `/api`, Claude's token opens `/mcp`, and neither opens the other. That is
+The interface and the assistants hold different tokens for different doors: the interface
+token opens `/api`, Claude's token opens `/mcp`, and neither opens the other. Claude's is
+also Codex's, or any other assistant's the owner gives it to. That is
 what makes "only you can approve" true, since approval only exists under `/api`.
 """
 
@@ -105,7 +106,7 @@ class AccessGuard:
         if path == "/mcp" or path.startswith("/mcp/"):
             if _matches(_bearer(headers), self._claude_token()):
                 return None
-            return 401, "Claude's token is missing or has been replaced."
+            return 401, "The key is missing or has been replaced. Copy it again from Redock."
         if path.startswith("/api/"):
             # Preflight requests never carry a token and never reach a route.
             if scope["method"] == "OPTIONS":

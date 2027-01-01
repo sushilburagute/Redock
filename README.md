@@ -1,7 +1,7 @@
 # Redock
 
 An open-source desktop app for organizing and syncing an iPod Classic (6th gen), with Claude
-as a built-in helper. Claude can explore the library and propose changes. Only you can approve
+or Codex as a helper. They can explore the library and propose changes. Only you can approve
 them, in Redock.
 
 ![Cover Flow in Redock](screenshots/cover-flow.png)
@@ -17,9 +17,11 @@ before you rely on it.
 | ![Duplicates, each marked to keep or remove](screenshots/duplicates.png) | ![The history of changes](screenshots/changes.png) |
 | ![The iPod at a glance](screenshots/ipod.png) | ![Analytics](screenshots/analytics.png) |
 | ![Artists, in the light theme](screenshots/library-artists-light.png) | ![The log](screenshots/logs.png) |
+| ![The equalizer](screenshots/equalizer.png) | |
 
 The music in these pictures is made up.
 
+- [Use Redock with Claude or Codex](docs/mcp.md), in T3 Code, Claude Code or Codex
 - [Plans](plans/README.md)
 - [Rules for contributors and agents](CLAUDE.md)
 

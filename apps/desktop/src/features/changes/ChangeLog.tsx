@@ -16,7 +16,7 @@ type Filter = (typeof FILTERS)[number][0]
 
 /**
  * Every change, newest first, drawn like a source history. The straight line is the
- * library. Claude's changes branch off it and join it again once they're approved. One
+ * library. An assistant's changes branch off it and join it again once they're approved. One
  * that is still open, or was rejected, never joins.
  */
 export function ChangeLog({ batches, chosen, onChoose }: { batches: BatchSummary[]; chosen: number | null; onChoose: (id: number) => void }) {
@@ -111,7 +111,7 @@ function Row({ batch, chosen, first, last, onChoose }: { batch: BatchSummary; ch
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate type-ui', NEEDS_YOU.has(batch.status) ? 'font-strong text-fg' : 'text-fg-secondary', ['rejected', 'undone'].includes(batch.status) && 'text-fg-tertiary line-through')}>{batch.title}</span>
         <span className="mt-0.5 block truncate type-meta text-fg-tertiary">
-          <span className={tone === 'quiet' ? undefined : INK[tone]}>{STATUS[batch.status]}</span>{batch.source === 'claude' && ', from Claude'}, {ago(batch.finished ?? batch.created)}
+          <span className={tone === 'quiet' ? undefined : INK[tone]}>{STATUS[batch.status]}</span>{batch.source === 'claude' && ', from an assistant'}, {ago(batch.finished ?? batch.created)}
         </span>
       </span>
     </button>

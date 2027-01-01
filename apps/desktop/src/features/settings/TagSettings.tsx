@@ -63,7 +63,7 @@ export function OnlineServices() {
   return (
     <section>
       <h2 className="type-section text-fg">Online services</h2>
-      <p className="mt-1 max-w-[66ch] type-body">Each one is off until you turn it on. Redock only contacts them when you or Claude look songs up, and sends song names, lengths or sound fingerprints. Never your audio.</p>
+      <p className="mt-1 max-w-[66ch] type-body">Each one is off until you turn it on. Redock only contacts them when you or an assistant look songs up, and sends song names, lengths or sound fingerprints. Never your audio.</p>
       <Tick label="MusicBrainz, to find titles, albums and years by name" checked={saved.musicbrainz} onChange={(musicbrainz) => change({ musicbrainz })} />
       <Tick label="Cover Art Archive, to fill in missing covers" checked={saved.covers} onChange={(covers) => change({ covers })} />
       <Tick label="AcoustID, to recognize songs by sound" checked={saved.acoustid} onChange={(acoustid) => change({ acoustid })} />

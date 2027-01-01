@@ -44,8 +44,8 @@ export function PlaylistsPage() {
       {!chosen ? (
         <>
         <Toolbar><h1 className="type-title text-fg">Playlists</h1></Toolbar>
-        <Empty title="No playlists yet" action={<div className="flex gap-2">{create}{bringIn}<Button variant="secondary" onClick={() => go('claude')}>Connect Claude</Button></div>}>
-          Make one here, import a playlist file, or ask Claude to copy one from Spotify using songs you have. They’re copied to the iPod when it’s connected.
+        <Empty title="No playlists yet" action={<div className="flex gap-2">{create}{bringIn}<Button variant="secondary" onClick={() => go('claude')}>Connect an assistant</Button></div>}>
+          Make one here, import a playlist file, or ask an assistant to copy one from Spotify using songs you have. They’re copied to the iPod when it’s connected.
         </Empty>
         </>
       ) : (

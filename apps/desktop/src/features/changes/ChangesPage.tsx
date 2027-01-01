@@ -18,7 +18,7 @@ export function ChangesPage() {
     return (
       <Page title="Changes">
         <Empty title="No changes yet" action={<Button variant="secondary" onClick={() => go('library')}>Go to your library</Button>}>
-          Choose songs in your library and edit their tags, or ask Claude to suggest something. Every change waits here for you to approve it, and you can undo it later.
+          Choose songs in your library and edit their tags, or ask your assistant to suggest something. Every change waits here for you to approve it, and you can undo it later.
         </Empty>
       </Page>
     )

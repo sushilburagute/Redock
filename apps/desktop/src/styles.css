@@ -344,6 +344,27 @@
   input[type='range'].over:hover::-webkit-slider-thumb {
     width: 6px;
   }
+
+  /* Stands upright, with the highest value at the top. Filled from the middle, where 0 is. */
+  input[type='range'].upright {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 24px;
+  }
+  input[type='range'].upright::-webkit-slider-runnable-track {
+    width: 4px;
+    height: 100%;
+    background: linear-gradient(
+      to top,
+      var(--bg-surface-4) var(--from),
+      var(--text-secondary) var(--from) var(--to),
+      var(--bg-surface-4) var(--to)
+    );
+  }
+  input[type='range'].upright::-webkit-slider-thumb {
+    margin-top: 0;
+    margin-left: -4px;
+  }
 }
 
 @keyframes waiting {

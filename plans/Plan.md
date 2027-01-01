@@ -25,7 +25,7 @@ Detailed plans are listed in [README.md](README.md).
 | Backups | Started by you; no automatic backup before each write |
 | Undo | A small record of what each batch changed, kept automatically |
 | Claude's access | Can read and propose; only you can approve, in Redock |
-| Claude app | T3 Code; Claude in the browser can't reach a service on this computer, so it's not in version 1 |
+| Assistants | Claude and Codex, in T3 Code, Claude Code or Codex ([setup](../docs/mcp.md)). Claude in the browser can't reach a service on this computer, so it's not in version 1 |
 
 **Must-have use cases:**
 
