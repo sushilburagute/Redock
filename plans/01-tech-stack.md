@@ -39,23 +39,21 @@ Exact versions are pinned in lockfiles when the repo is set up in phase 0. Versi
 | D11 | Playlists live in Redock's database, with M3U8 export | Owner's decision | Files as the only source |
 | D12 | Windows code sits behind a small platform interface | Mac comes last without a rewrite | Windows calls throughout |
 
-## Setup needed on this PC
+## Setup on this PC
 
-**Already installed:** Node 24, pnpm 12, FFmpeg 9.1, GitHub CLI, WebView2 and Python 3.13.
+Everything is installed and checked as of January 1, 2027.
 
-**To install, once the owner approves.** Sizes are estimates, except Python, which was measured.
+| Tool | Version | Why |
+| --- | --- | --- |
+| uv | 0.14.0 | Installs the exact Python packages Redock needs |
+| Python | 3.12.16 through uv | iOpenPod only supports 3.12 |
+| Chromaprint (`fpcalc`) | 1.6.2 | Recognizes songs by sound |
+| Rust | 1.101.0, MSVC | Builds the Tauri desktop app |
+| Visual Studio Community 2026 | C++ tools, Windows SDK 10.0.28000 | Linker for Rust; a test program compiled |
+| FFmpeg | 9.1 | Media conversion |
+| Node, pnpm | 24.6.0, 12.4.1 | Interface |
 
-| Tool | Package | Why | Size | Needed for |
-| --- | --- | --- | --- | --- |
-| uv | `astral-sh.uv` | Installs the exact Python packages Redock needs, kept separate from other projects | Under 100 MB | Engine tests and service |
-| Python 3.12 | Downloaded by uv | iOpenPod only supports 3.12; the existing 3.13 isn't changed | 70 MB | Engine tests and service |
-| Chromaprint | `AcoustID.Chromaprint` | Provides `fpcalc`, which recognizes songs by sound | Under 10 MB | Engine tests, adding songs |
-| Rust | `Rustlang.Rustup` | Builds the Tauri desktop app | 1 to 2 GB | Desktop app |
-| C++ Build Tools 2022 | `Microsoft.VisualStudio.2022.BuildTools`, with the C++ workload only | Rust needs Microsoft's linker and Windows SDK | 4 to 8 GB | Desktop app |
-
-- Only the last two are large, and only the desktop app needs them. The engine tests can start with the first three.
-- Project packages and build files will add several more GB over time. C: has 49 GB free.
-- C++ Build Tools needs administrator approval. It's free for this use but isn't open source.
+- C: had 44 GB free before Rust was installed. Watch it as build files grow.
 - People who install the finished app need none of these, apart from FFmpeg and Chromaprint if phase 5 doesn't bundle them.
 
 ## License

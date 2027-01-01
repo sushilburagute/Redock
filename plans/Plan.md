@@ -133,4 +133,5 @@ Music sync moved from phase 4 to phase 2, so edits and new songs can reach the i
 - **iTunes:** it stops syncing this iPod once phase 2 is done. Until phase 4, no new videos can be added, so add any you want before phase 2 ends.
 - **Soundtrack album artist:** Redock asks for each album, offering the composer or the first artist.
 - **iPod-only songs:** always copied to the SSD before they're removed. If the copy fails, the song isn't removed.
-- **Installs:** waiting for approval of the list in [01-tech-stack.md](01-tech-stack.md).
+- **Installs:** complete. Versions are in [01-tech-stack.md](01-tech-stack.md).
+- **Engine:** the go/no-go checks passed. Results are in [phase-0-foundation.md](phase-0-foundation.md).

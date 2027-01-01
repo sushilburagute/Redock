@@ -4,6 +4,20 @@
 
 **Already done:** the engine loads without Qt, its tests pass, and the real iPod is recognized and loads read-only. See [03-iopenpod-reuse.md](03-iopenpod-reuse.md).
 
+## Results so far (January 1, 2027)
+
+**Decision: go.** Checked with throwaway scripts, on the real iPod read-only and on a simulated iPod made from a copy of its database with placeholder song files:
+
+| Task | Result |
+| --- | --- |
+| A2b Edit | Passed: one title changed. All other songs, plays and ratings stayed the same |
+| A2b Remove | Passed: one song and its file were removed, and nothing else changed |
+| A2c Recent plays | Passed: 3 plays and a 4-star rating reached the right songs and survived an edit |
+| A3 Signing | Passed: the real database's signature is valid, and so were the signatures after edits |
+| A4 Linking | Passed: 1,533 of 1,534 link by title, artist and length |
+
+Still open: changing artwork (A2b), real media files and video (A2), the packaged Qt stand-in (A1) and `FakeGateway` (A5). These checks must become permanent tests in the repo.
+
 ## Lane A: Engine proof
 
 Owns `service/redock/engine/`, `service/qt_shim/` and `service/tests/engine/`.

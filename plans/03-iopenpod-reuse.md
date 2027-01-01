@@ -12,10 +12,11 @@ Run on this PC on January 1, 2027, in a temporary environment with Python 3.12 a
 | Recognize the real iPod | Exact match: MB147, 6th gen, HASH58 database signing |
 | Load the real library in a read-only session | 1,538 items, firmware 1.1.2; `iTunesDB` size and modified time unchanged |
 | iOpenPod's own storage, sync, library and backup tests | All runnable tests pass |
-| Skipped tests | 8 sync tests need `fpcalc`; 3 storage and backup tests need a Windows symlink privilege |
+| Skipped tests | 3 storage and backup tests need a Windows symlink privilege |
 
 Notes for whoever repeats this:
 
+- `librosa` is only needed for Genius analysis, which is on by default in `SyncOptions`. Four AAC sync tests fail without it unless Genius is turned off, as our gateway does.
 - `scipy` is required. Sync loads it partway through, so a missing copy fails late.
 - Use the versions in iOpenPod's `uv.lock`.
 - Keep temporary test folders short. Deep paths hit Windows' 260-character limit and fail one backup test.
