@@ -12,7 +12,16 @@ from redock.db.database import Database
 Source = Literal["you", "claude"]
 Side = Literal["none", "original", "changed"]
 Target = Literal["original", "changed"]
-ItemKind = Literal["edit_song", "ipod_edit", "ipod_add", "ipod_remove", "copy_to_library"]
+ItemKind = Literal[
+    "edit_song",
+    "ipod_edit",
+    "ipod_add",
+    "ipod_remove",
+    "copy_to_library",
+    "trash_song",
+    "add_song",
+    "playlist",
+]
 BatchStatus = Literal[
     "proposed",
     "rejected",
@@ -39,6 +48,7 @@ class Item:
     batch_id: int = 0
     track_id: int | None = None
     device_track_id: int | None = None
+    playlist_id: str | None = None
     before: dict[str, Any] = field(default_factory=dict)
     after: dict[str, Any] = field(default_factory=dict)
     selected: bool = True
@@ -94,14 +104,16 @@ class BatchStore:
             assert batch_id is not None
             for item in items:
                 db.execute(
-                    "INSERT INTO batch_item (batch_id, kind, track_id, device_track_id, title, "
-                    "artist, before, after, selected, library_state, ipod_state, path, size, "
-                    "mtime_ns) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO batch_item (batch_id, kind, track_id, device_track_id, "
+                    "playlist_id, title, artist, before, after, selected, library_state, "
+                    "ipod_state, path, size, mtime_ns) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         batch_id,
                         item.kind,
                         item.track_id,
                         item.device_track_id,
+                        item.playlist_id,
                         item.title,
                         item.artist,
                         json.dumps(item.before, ensure_ascii=False),
@@ -183,7 +195,8 @@ class BatchStore:
         rows = self._db.read().execute(
             "SELECT DISTINCT other.batch_id FROM batch_item mine "
             "JOIN batch_item other ON other.batch_id <> mine.batch_id AND other.selected AND ("
-            "  other.track_id = mine.track_id OR other.device_track_id = mine.device_track_id) "
+            "  other.track_id = mine.track_id OR other.device_track_id = mine.device_track_id "
+            "  OR other.playlist_id = mine.playlist_id) "
             "JOIN batch ON batch.id = other.batch_id AND batch.status IN "
             "  ('proposed', 'waiting_for_ipod', 'needs_recovery') "
             "WHERE mine.batch_id = ? AND mine.selected ORDER BY other.batch_id",

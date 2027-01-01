@@ -1,6 +1,7 @@
 """Turns a wish into a batch that can be reviewed. Nothing here changes a song."""
 
 import re
+import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import fields
 from typing import Any
@@ -9,6 +10,7 @@ from redock.batches.images import Images
 from redock.batches.store import Batch, BatchStore, Item, Source
 from redock.db.database import Database
 from redock.engine.contract import TagChanges
+from redock.playlists.store import Content, Entry, PlaylistStore, same_content
 from redock.songs import COMPARED_FIELDS, Songs
 
 MAX_ITEMS = 500
@@ -18,7 +20,15 @@ MAX_TEXT = 1000
 
 
 class Proposals:
-    def __init__(self, database: Database, songs: Songs, store: BatchStore, images: Images):
+    def __init__(
+        self,
+        database: Database,
+        songs: Songs,
+        store: BatchStore,
+        images: Images,
+        playlists: PlaylistStore,
+    ) -> None:
+        self._playlists = playlists
         self._db = database
         self._songs = songs
         self._store = store
@@ -56,9 +66,7 @@ class Proposals:
         items = [
             self._add(rows[int(song_id[1:])])
             for song_id in found.only_in_library
-            if rows[int(song_id[1:])]["supported"]
-            and rows[int(song_id[1:])]["problem"] is None
-            and rows[int(song_id[1:])]["format"] != "flac"
+            if _fits_ipod(rows[int(song_id[1:])])
         ]
         links = self._links(device)
         for difference in found.different:
@@ -112,6 +120,182 @@ class Proposals:
                 )
             )
         return self._save(title, source, items, "Choose at least one song.")
+
+    def remove_duplicates(
+        self, title: str, source: Source, groups: Sequence[tuple[int, Sequence[int]]]
+    ) -> Batch:
+        """Keep one library song of each group and move the rest to Redock's trash.
+
+        Playlists get the kept song in their place, and it keeps the highest rating.
+        """
+        rows, device = self._tracks(), self._songs.device_id()
+        links = self._links(device)
+        swaps: dict[int, int] = {}
+        items: list[Item] = []
+        for kept, removed in groups:
+            if kept in removed or len(set(removed)) != len(removed):
+                raise ValueError("A song can't be both kept and removed.")
+            if kept in swaps or any(track_id in swaps for track_id in removed):
+                raise ValueError("One of those songs is in two groups. Settle one first.")
+            ratings = [0]
+            for track_id in (kept, *removed):
+                row = rows.get(track_id)
+                if row is None:
+                    raise ValueError("One of those songs is gone. Scan your library again.")
+                if track_id in links:
+                    ratings.append(self._device_track(device, links[track_id])["rating"])
+            for track_id in removed:
+                swaps[track_id] = kept
+                row = rows[track_id]
+                items.append(
+                    Item(
+                        kind="trash_song",
+                        track_id=track_id,
+                        device_track_id=links.get(track_id),
+                        title=row["title"],
+                        artist=row["artist"],
+                        path=row["path"],
+                        size=row["size"],
+                        mtime_ns=row["mtime_ns"],
+                        after={"kept": rows[kept]["path"]},
+                        library_state="original",
+                        ipod_state="original" if track_id in links else "none",
+                    )
+                )
+            if kept in links:
+                now = self._device_track(device, links[kept])["rating"]
+                if max(ratings) > now:
+                    items.append(
+                        Item(
+                            kind="ipod_edit",
+                            track_id=kept,
+                            device_track_id=links[kept],
+                            title=rows[kept]["title"],
+                            artist=rows[kept]["artist"],
+                            before={"rating": now},
+                            after={"rating": max(ratings)},
+                            library_state="none",
+                            ipod_state="original",
+                        )
+                    )
+        for playlist in self._playlists.all():
+            if not any(song.track_id in swaps for song in playlist.songs):
+                continue
+            songs = [
+                self._entry(rows[swaps[song.track_id]], song.spotify_uri)
+                if song.track_id in swaps
+                else song
+                for song in playlist.songs
+            ]
+            items.append(
+                self._playlist_item(playlist.id, playlist.content(), playlist.name, songs)
+            )
+        return self._save(title, source, items, "Choose at least one song to remove.")
+
+    def playlist(
+        self,
+        title: str,
+        source: Source,
+        playlist_id: str | None,
+        name: str,
+        songs: Sequence[Entry],
+        *,
+        spotify_uri: str | None = None,
+    ) -> Batch:
+        """Create a playlist, or change one. Songs the iPod lacks are added to it too."""
+        name = " ".join(name.split())
+        if not name or len(name) > 200 or any(ord(c) < 32 for c in name):
+            raise ValueError("Give the playlist a name of up to 200 characters.")
+        existing = self._playlists.get(playlist_id) if playlist_id else None
+        if playlist_id and existing is None:
+            raise ValueError("That playlist no longer exists.")
+        before = existing.content() if existing else {}
+        if spotify_uri is None and existing:
+            spotify_uri = existing.spotify_uri
+        item = self._playlist_item(
+            playlist_id or uuid.uuid4().hex, before, name, songs, spotify_uri=spotify_uri
+        )
+        if same_content(item.before, item.after):
+            raise ValueError("The playlist is already like that.")
+        items = [item]
+        device = self._songs.device_id()
+        if device:
+            rows, links = self._tracks(), self._links(device)
+            wanted = dict.fromkeys(s.track_id for s in songs if s.track_id is not None)
+            items[:0] = [
+                self._add(rows[track_id])
+                for track_id in wanted
+                if track_id not in links and track_id in rows and _fits_ipod(rows[track_id])
+            ]
+        return self._save(title, source, items, "")
+
+    def delete_playlist(self, title: str, source: Source, playlist_id: str) -> Batch:
+        existing = self._playlists.get(playlist_id)
+        if existing is None:
+            raise ValueError("That playlist no longer exists.")
+        item = self._playlist_item(playlist_id, existing.content(), existing.name, None)
+        if existing.device_playlist_id is None:
+            item.ipod_state = "none"
+        return self._save(title, source, [item], "")
+
+    def entries(self, song_ids: Sequence[str]) -> list[Entry]:
+        """Playlist entries for song IDs, in order. Repeats are allowed."""
+        rows = self._tracks()
+        found: list[Entry] = []
+        for song_id in song_ids:
+            number = int(song_id[1:]) if re.fullmatch(r"[mi][0-9]{1,18}", song_id) else -1
+            if song_id[:1] == "m" and number in rows:
+                found.append(self._entry(rows[number]))
+            elif song_id[:1] == "i":
+                row = self._device_track(self._device(), number)
+                found.append(
+                    Entry(
+                        track_id=None,
+                        device_track_id=number,
+                        title=row["title"],
+                        artist=row["artist"],
+                    )
+                )
+            else:
+                raise ValueError(f"There is no song with the ID “{song_id[:20]}”.")
+        return found
+
+    @staticmethod
+    def _entry(row: Mapping[str, Any], spotify_uri: str | None = None) -> Entry:
+        return Entry(
+            track_id=row["id"],
+            title=row["title"],
+            artist=row["artist"],
+            spotify_uri=spotify_uri,
+        )
+
+    def _playlist_item(
+        self,
+        playlist_id: str,
+        before: Content,
+        name: str,
+        songs: Sequence[Entry] | None,
+        *,
+        spotify_uri: str | None = None,
+    ) -> Item:
+        after: Content = {}
+        if songs is not None:
+            after = {
+                **before,
+                "name": name,
+                "songs": [song.as_dict() for song in songs],
+                "spotify_uri": spotify_uri or before.get("spotify_uri"),
+            }
+        return Item(
+            kind="playlist",
+            playlist_id=playlist_id,
+            title=name,
+            artist="",
+            before=before,
+            after=after,
+            library_state="original",
+            ipod_state="original" if self._songs.device_id() else "none",
+        )
 
     # --- Items ------------------------------------------------------------------
 
@@ -237,6 +421,10 @@ class Proposals:
                 "One of those songs is no longer on the iPod. Read the iPod again."
             )
         return {**dict(row), "compilation": bool(row["compilation"])}
+
+
+def _fits_ipod(row: Mapping[str, Any]) -> bool:
+    return bool(row["supported"]) and row["problem"] is None and row["format"] != "flac"
 
 
 def _clean(wanted: Mapping[str, Any]) -> dict[str, Any]:

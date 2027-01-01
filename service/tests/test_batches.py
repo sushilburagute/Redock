@@ -168,7 +168,8 @@ class World:
     def messages(self, batch: Batch) -> list[str]:
         found = self.redock.batches.store.get(batch.id)
         assert found
-        return [found.message, *(i.message for i in self.redock.batches.store.items(batch.id))]
+        items = self.redock.batches.store.items(batch.id)
+        return [found.message, *(i.message for i in items)]
 
 
 @pytest.fixture

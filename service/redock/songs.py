@@ -141,6 +141,14 @@ class Songs:
         )
         return "" if row is None else str(row["id"])
 
+    def links(self) -> dict[int, int]:
+        """Each linked iPod song and its library song."""
+        rows = self._db.read().execute(
+            "SELECT device_track_id, track_id FROM track_link WHERE device_id = ?",
+            (self.device_id(),),
+        )
+        return {row["device_track_id"]: row["track_id"] for row in rows}
+
     def all(self) -> list[Song]:
         rows = self._db.read().execute(
             f"{_LIBRARY} UNION ALL {_IPOD_ONLY}", {"device": self.device_id()}

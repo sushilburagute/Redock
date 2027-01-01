@@ -16,9 +16,11 @@ from redock.batches.files import FileChanges, ItemProblem, original_cover, sha25
 from redock.batches.images import Images
 from redock.batches.store import BatchStore, Item, Target
 from redock.engine.contract import (
+    DeletePlaylist,
     DeviceEdit,
     DeviceGoneError,
     DeviceLibrary,
+    DevicePlaylist,
     DeviceTrack,
     EditArtwork,
     EditPlays,
@@ -37,6 +39,7 @@ from redock.engine.errors import RecoveryNeededError
 from redock.library.audio import UnreadableAudioError, read_audio
 from redock.library.scan import Library
 from redock.matching.linking import Song, link
+from redock.playlists.store import PlaylistStore
 
 COPIED_FOLDER = "Copied from iPod"
 ADD_AT_ONCE = 25
@@ -69,7 +72,11 @@ class DeviceChanges:
         database_copies: Path,
         conflicting_apps: Callable[[], list[str]],
         checkpoint: Callable[[str], None],
+        playlists: PlaylistStore,
+        links: Callable[[], dict[int, int]],
     ) -> None:
+        self._playlists = playlists
+        self._links = links
         self._gateway = gateway
         self._library = library
         self._store = store
@@ -88,8 +95,12 @@ class DeviceChanges:
         recover: bool,
         report: Callable[[int, int, str], None],
         cancel: threading.Event,
+        every: Sequence[Item] = (),
     ) -> DeviceLibrary:
-        """Bring the iPod side of these items to `target`. Returns the iPod as it is after."""
+        """Bring the iPod side of these items to `target`. Returns the iPod as it is after.
+
+        `every` is the whole batch, for finding songs that were added earlier in it.
+        """
         if apps := self._conflicting_apps():
             names = " and ".join(apps)
             raise WaitForIPodError(f"Close {names}, then choose Continue.")
@@ -100,44 +111,188 @@ class DeviceChanges:
         def progress(step: Progress) -> None:
             report(step.done, step.total, step.label)
 
+        every = every or items
+        by_item = {item.id: item for item in items}
         edits: dict[int, list[DeviceEdit]] = {}
         adding: list[tuple[Item, Path]] = []
         returning: list[Item] = []
         by_id = {track.track_id: track for track in current.tracks}
-        for item in items:
-            if cancel.is_set():
-                break
-            try:
-                if item.kind == "copy_to_library":
-                    self._copy_over(item, by_id)
-                elif _is_presence(item) and _should_exist(item, target):
-                    if (
-                        item.kind == "ipod_remove"
-                        and "others" not in item.ipod_before
-                        and item.device_track_id in by_id
-                    ):
-                        self._done(item, target)  # it was never removed
-                    elif not self._find_added(item, current):
-                        adding.append((item, self._source(item)))
-                    elif item.kind == "ipod_remove":
-                        returning.append(item)
-                    else:
-                        self._done(item, target)
-                elif found := self._edits(item, target, by_id, current):
-                    edits[item.id] = found
-            except ItemProblem as problem:
-                self._note(item, str(problem))
-            except EngineError as error:
-                self._note(item, str(error))
 
-        by_item = {item.id: item for item in items}
+        def sort_out(item: Item) -> None:
+            if item.kind == "copy_to_library":
+                self._copy_over(item, by_id)
+            elif _is_presence(item):
+                if (
+                    _removes(item)
+                    and "others" not in item.ipod_before
+                    and item.device_track_id in by_id
+                ):
+                    self._done(item, target)  # it was never removed
+                elif not self._find_added(item, current):
+                    adding.append((item, self._source(item)))
+                elif _removes(item):
+                    returning.append(item)
+                else:
+                    self._done(item, target)
+            elif found := self._edits(item, target, by_id, current):
+                edits[item.id] = found
+
+        # Always in this order, applying or undoing: songs arrive before the playlists that
+        # need them, and leave only once no playlist does.
+        leaving = [i for i in items if _is_presence(i) and not _should_exist(i, target)]
+        playlists = [item for item in items if item.kind == "playlist"]
+        self._each(
+            [i for i in items if i not in leaving and i not in playlists], sort_out, cancel
+        )
         if edits and not cancel.is_set():
             current = self._apply(edits, by_item, target, current, progress, cancel)
         if adding and not cancel.is_set():
             current = self._add(adding, returning, target, current, progress, cancel)
         if returning and not cancel.is_set():
             current = self._give_back(returning, target, current, progress, cancel)
+        if playlists and not cancel.is_set():
+            current = self._put_playlists(playlists, every, target, current, progress, cancel)
+        if leaving and not cancel.is_set():
+            by_id = {track.track_id: track for track in current.tracks}
+            edits = {}
+
+            def remove(item: Item) -> None:
+                if found := self._edits(item, target, by_id, current):
+                    edits[item.id] = found
+
+            self._each(leaving, remove, cancel)
+            if edits and not cancel.is_set():
+                current = self._apply(edits, by_item, target, current, progress, cancel)
         return current
+
+    def _each(
+        self, items: Sequence[Item], do: Callable[[Item], None], cancel: threading.Event
+    ) -> None:
+        for item in items:
+            if cancel.is_set():
+                break
+            try:
+                do(item)
+            except (ItemProblem, EngineError) as problem:
+                self._note(item, str(problem))
+
+    def _put_playlists(
+        self,
+        items: list[Item],
+        every: Sequence[Item],
+        target: Target,
+        current: DeviceLibrary,
+        progress: Callable[[Progress], None],
+        cancel: threading.Event,
+    ) -> DeviceLibrary:
+        """Give the iPod its copy of each playlist, holding the songs that are on it."""
+        present = {track.track_id for track in current.tracks}
+        on_ipod = {
+            track: device for device, track in self._links().items() if device in present
+        }
+        for item in every:
+            if item.track_id is not None and item.device_track_id in present:
+                on_ipod[item.track_id] = item.device_track_id
+        edits: dict[int, DeviceEdit] = {}
+
+        def plan(item: Item) -> None:
+            lists = {playlist.playlist_id: playlist for playlist in current.playlists}
+            linked = item.before.get("device_playlist_id")
+            if "others" not in item.ipod_before:
+                mine = lists.get(int(linked)) if linked else None
+                now = self._playlists.get(str(item.playlist_id))
+                seen = now.device_songs if now else item.before.get("device_songs", [])
+                if target == "changed" and mine and list(mine.track_ids) != seen:
+                    raise ItemProblem(
+                        "This playlist was changed on the iPod too. Compare them first."
+                    )
+                item.ipod_before = {
+                    "id": str(mine.playlist_id) if mine else None,
+                    "others": [str(playlist_id) for playlist_id in lists],
+                }
+                self._store.save(item, "ipod_before")
+                self._checkpoint("ipod_recorded")
+            mine = self._its_playlist(item, current)
+            wanted = item.after if target == "changed" else item.before
+            if target == "original" and item.ipod_before["id"] is None:
+                wanted = {}  # the iPod never had it
+            if not wanted:
+                if mine is None:
+                    self._done(item, target)
+                else:
+                    edits[item.id] = DeletePlaylist(mine.playlist_id)
+                return
+            songs = tuple(
+                found
+                for song in wanted["songs"]
+                if (found := on_ipod.get(song["track_id"], song["device_track_id"])) in present
+            )
+            if mine and (mine.name, mine.track_ids) == (wanted["name"], songs):
+                self._playlists.set_device_copy(str(item.playlist_id), mine.playlist_id, songs)
+                self._done(item, target)
+            elif mine is None and not songs:
+                self._done(item, target)
+            else:
+                edits[item.id] = PutPlaylist(
+                    mine.playlist_id if mine else None, wanted["name"], songs
+                )
+
+        self._each(items, plan, cancel)
+        if not edits or cancel.is_set():
+            return current
+        everything = list(edits.values())
+        preview = self._gateway.preview_edits(everything)
+        problem = " ".join(preview.problems)
+        if not problem and (preview.removed_track_ids or preview.edited_track_ids):
+            problem = "The iPod would have changed in a way you didn't approve, so it wasn't."
+        if not problem:
+            self._copy_database(current)
+            problem = self._problem(
+                self._write(lambda: self._gateway.apply_edits(everything, progress, cancel))
+            )
+        self._checkpoint("ipod_saved")
+        current = self._gateway.load(current.device.device_id)
+        for item in items:
+            edit = edits.get(item.id)
+            if edit is None:
+                continue
+            mine = self._its_playlist(item, current)
+            kept = (
+                mine is None
+                if isinstance(edit, DeletePlaylist)
+                else isinstance(edit, PutPlaylist)
+                and mine is not None
+                and mine.track_ids == edit.track_ids
+            )
+            if problem or not kept:
+                self._note(item, problem or "The iPod didn't keep this playlist.")
+                continue
+            self._playlists.set_device_copy(
+                str(item.playlist_id),
+                mine.playlist_id if mine else None,
+                mine.track_ids if mine else (),
+            )
+            self._done(item, target)
+        return current
+
+    @staticmethod
+    def _its_playlist(item: Item, current: DeviceLibrary) -> DevicePlaylist | None:
+        """The iPod's copy, including one made just before an interruption."""
+        known = item.ipod_before.get("id")
+        for playlist in current.playlists:
+            if str(playlist.playlist_id) == known:
+                return playlist
+        # Made by this batch, or brought back by undoing it, so it has a new ID.
+        others = set(item.ipod_before.get("others", ()))
+        names = {item.before.get("name"), item.after.get("name")}
+        return next(
+            (
+                p
+                for p in current.playlists
+                if str(p.playlist_id) not in others and p.name in names and not p.smart
+            ),
+            None,
+        )
 
     def _load(self, device_id: str, *, recover: bool) -> DeviceLibrary:
         found = self._gateway.discover()
@@ -167,7 +322,7 @@ class DeviceChanges:
         by_id: dict[int, DeviceTrack],
         current: DeviceLibrary,
     ) -> list[DeviceEdit]:
-        if item.kind == "ipod_add" and item.device_track_id is None:
+        if _adds(item) and item.device_track_id is None:
             self._find_added(item, current)
         track = by_id.get(item.device_track_id or 0)
         if _is_presence(item):
@@ -175,7 +330,7 @@ class DeviceChanges:
                 self._done(item, target)
                 return []
             self._check_identity(item, track)
-            if item.kind == "ipod_remove":
+            if _removes(item):
                 self._keep_before_removing(item, track, current)
             return [RemoveTrack(track.track_id)]
         if track is None:
@@ -199,8 +354,10 @@ class DeviceChanges:
         if any(now[name] not in (wanted[name], other[name]) for name in names):
             raise ItemProblem("This song was changed on the iPod since. Review it again.")
         edits: list[DeviceEdit] = []
-        if any(now[name] != wanted[name] for name in names):
+        if any(now[name] != wanted[name] for name in names if name != "rating"):
             edits.append(EditTags(track.track_id, tags_of(wanted)))
+        if "rating" in names and now["rating"] != wanted["rating"]:
+            edits.append(EditRating(track.track_id, wanted["rating"]))
         if "cover" in wanted:
             cover = wanted["cover"]
             if cover or track.has_artwork:
@@ -233,7 +390,7 @@ class DeviceChanges:
         self, item: Item, track: DeviceTrack, current: DeviceLibrary
     ) -> None:
         """Save everything that removing would lose. If any of it fails, the song stays."""
-        if item.library_state == "original":
+        if item.kind == "ipod_remove" and item.library_state == "original":
             self._copy_over(item, {track.track_id: track})
         item.ipod_before = {
             "title": track.title,
@@ -363,7 +520,9 @@ class DeviceChanges:
         everything = [edit for group in edits.values() for edit in group]
         preview = self._gateway.preview_edits(everything)
         removing = {e.track_id for e in everything if isinstance(e, RemoveTrack)}
-        editing = {e.track_id for e in everything if isinstance(e, EditTags | EditArtwork)}
+        editing = {
+            e.track_id for e in everything if isinstance(e, EditTags | EditArtwork | EditRating)
+        }
         problem = " ".join(preview.problems)
         if not problem and (
             preview.removed_track_ids != removing or not preview.edited_track_ids <= editing
@@ -426,7 +585,7 @@ class DeviceChanges:
                     self._note(item, problem or "The iPod didn't keep this song.")
                     continue
                 self._store.save(item, "device_track_id")
-                if item.kind == "ipod_remove":
+                if _removes(item):
                     returning.append(item)
                 else:
                     self._done(item, target)
@@ -521,12 +680,20 @@ class DeviceChanges:
         self._store.save(item, "message")
 
 
+def _adds(item: Item) -> bool:
+    return item.kind in ("ipod_add", "add_song")
+
+
+def _removes(item: Item) -> bool:
+    return item.kind in ("ipod_remove", "trash_song")
+
+
 def _is_presence(item: Item) -> bool:
-    return item.kind in ("ipod_add", "ipod_remove")
+    return _adds(item) or _removes(item)
 
 
 def _should_exist(item: Item, target: Target) -> bool:
-    return (item.kind == "ipod_add") == (target == "changed")
+    return _adds(item) == (target == "changed")
 
 
 def _happened(edit: DeviceEdit, by_id: dict[int, DeviceTrack]) -> bool:
@@ -540,6 +707,9 @@ def _happened(edit: DeviceEdit, by_id: dict[int, DeviceTrack]) -> bool:
                 for name in changes.__slots__
                 if (value := getattr(changes, name)) is not None
             )
+        case EditRating(track_id, rating):
+            track = by_id.get(track_id)
+            return track is not None and track.rating == rating
         case EditArtwork(track_id, image):
             track = by_id.get(track_id)
             return track is not None and track.has_artwork == (image is not None)

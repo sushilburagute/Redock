@@ -16,6 +16,7 @@ from redock.db.database import Database
 from redock.engine.contract import DeviceLibrary, EngineError, EngineGateway
 from redock.jobs.runner import Job, JobCancelledError, JobContext, JobRunner
 from redock.library.scan import Library
+from redock.playlists.store import PlaylistStore, same_content
 from redock.songs import Songs
 
 log = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ CAN_UNDO: frozenset[BatchStatus] = frozenset(
 )
 
 
+LIBRARY_KINDS = frozenset({"edit_song", "trash_song", "playlist"})
 IPOD_KINDS = frozenset({"ipod_edit", "ipod_add", "ipod_remove"})
 
 
@@ -58,7 +60,9 @@ class Batches:
     ) -> None:
         self.store = BatchStore(database)
         self.images = Images(data_dir / "images")
-        self.propose = Proposals(database, songs, self.store, self.images)
+        self.playlists = PlaylistStore(database)
+        self.propose = Proposals(database, songs, self.store, self.images, self.playlists)
+        self._db = database
         self._library = library
         self._jobs = jobs
         self._undo_folder = data_dir / "undo"
@@ -82,6 +86,8 @@ class Batches:
             data_dir / "ipod-databases",
             conflicting_apps,
             checkpoint,
+            self.playlists,
+            songs.links,
         )
         self._lock = threading.Lock()
         self.store.interrupted()
@@ -122,6 +128,11 @@ class Batches:
             self._check_ready(self.store.items(batch_id, selected_only=True))
             return self._start(batch_id, "original", recover=True)
 
+    def resume_waiting(self) -> list[Job]:
+        """Send every change that is waiting for the iPod, oldest first."""
+        waiting = [b.id for b in self.store.all() if b.status == "waiting_for_ipod"]
+        return [self.resume(batch_id) for batch_id in reversed(waiting)]
+
     def _require(
         self, batch_id: int, allowed: set[BatchStatus] | frozenset[BatchStatus], otherwise: str
     ) -> Batch:
@@ -136,7 +147,11 @@ class Batches:
 
     def _check_ready(self, items: list[Item]) -> None:
         """Refuse before anything starts, if it clearly can't finish."""
-        if any(item.library_state != "none" or item.kind == "ipod_add" for item in items):
+        if any(
+            (item.library_state != "none" and item.kind != "playlist")
+            or item.kind == "ipod_add"
+            for item in items
+        ):
             root = self._library.root()
             if root is None or not root.online:
                 raise NotAllowedError("Connect the drive with your music first.")
@@ -210,18 +225,38 @@ class Batches:
         todo = [
             item
             for item in items
-            if item.kind == "edit_song" and not item.library_settled(target)
+            if item.kind in LIBRARY_KINDS and not item.library_settled(target)
         ]
         for number, item in enumerate(todo):
             job.check()
             job.report(number, len(todo), "Changing your library")
-            root = self._library.root()
-            if root is None or not root.online:
-                raise StoppedError("The drive with your music was unplugged.")
             try:
-                self._files.move(item, root.path, target)
+                if item.kind == "playlist":
+                    self._move_playlist(item, target)
+                    continue
+                root = self._library.root()
+                if root is None or not root.online:
+                    raise StoppedError("The drive with your music was unplugged.")
+                if item.kind == "trash_song":
+                    self._files.trash_song(item, root.path, target)
+                else:
+                    self._files.move(item, root.path, target)
             except ItemProblem as problem:
                 self._note(item, problem)
+
+    def _move_playlist(self, item: Item, target: Target) -> None:
+        assert item.playlist_id is not None
+        wanted, other = item.after, item.before
+        if target == "original":
+            wanted, other = other, wanted
+        now = self.playlists.get(item.playlist_id)
+        if not same_content(now.content() if now else {}, other):
+            raise ItemProblem("This playlist was changed again. Undo the later change first.")
+        with self._db.write():
+            self.playlists.put(item.playlist_id, wanted)
+            item.library_state = target
+            self.store.save(item, "library_state")
+        self.checkpoint("library_done")
 
     def _ipod_side(
         self, batch: Batch, items: list[Item], target: Target, recover: bool, job: JobContext
@@ -231,8 +266,8 @@ class Batches:
             item
             for item in items
             if (
-                # The iPod never gets ahead of a master file that couldn't be changed.
-                item.kind == "edit_song"
+                # The iPod never gets ahead of a library change that couldn't be made.
+                item.kind in LIBRARY_KINDS
                 and item.library_state == target
                 and not item.ipod_settled(target)
             )
@@ -255,6 +290,7 @@ class Batches:
                 recover=recover,
                 report=job.report,
                 cancel=job.cancel,
+                every=items,
             )
         except (WaitForIPodError, EngineError) as error:
             return str(error)

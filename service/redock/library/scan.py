@@ -119,8 +119,8 @@ class Library:
             .execute("SELECT root_id, path FROM track WHERE id = ?", (track_id,))
             .fetchone()
         )
-        path = self.file(track_id)
-        if row is None or path is None:
+        root = self.root()
+        if row is None or root is None or not (path := root.path / row["path"]).is_file():
             return
         stat = path.stat()
         found = FoundFile(row["path"], stat.st_size, stat.st_mtime_ns)
@@ -128,6 +128,13 @@ class Library:
             self._save(row["root_id"], found, read_audio(path), None, set())
         except UnreadableAudioError as error:
             self._save(row["root_id"], found, None, str(error), set())
+
+    def forget(self, track_id: int) -> None:
+        """Stop listing a song that Redock just moved to its trash."""
+        with self._db.write() as db:
+            db.execute(
+                "UPDATE track SET missing_since = ? WHERE id = ?", (int(time.time()), track_id)
+            )
 
     def scan(self, job: JobContext) -> str:
         with self.changing:

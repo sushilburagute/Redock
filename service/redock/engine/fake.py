@@ -144,7 +144,7 @@ class FakeGateway:
                 raise EngineError(" ".join(planned.preview.problems))
             if not edits:
                 return Outcome(status=OutcomeStatus.UNCHANGED, message="Nothing to change.")
-            after = replace(planned.result, playlists=_number_playlists(planned))
+            after = replace(planned.result, playlists=_number_playlists(planned, library))
             result = self._commit(library, after, "Saving changes", progress, cancel)
             if result.status is OutcomeStatus.SAVED:
                 for track_id in planned.preview.removed_track_ids:
@@ -400,10 +400,13 @@ class FakeGateway:
         return Outcome(status=OutcomeStatus.SAVED)
 
 
-def _number_playlists(planned: PlannedEdits) -> tuple[DevicePlaylist, ...]:
-    """Give new playlists the next free IDs."""
+def _number_playlists(
+    planned: PlannedEdits, before: DeviceLibrary
+) -> tuple[DevicePlaylist, ...]:
+    """Give new playlists the next IDs, never one that a deleted playlist had."""
     playlists = planned.result.playlists
-    next_id = itertools.count(max((0, *(item.playlist_id for item in playlists))) + 1)
+    used = (item.playlist_id for item in (*playlists, *before.playlists))
+    next_id = itertools.count(max((0, *used)) + 1)
     return tuple(
         replace(item, playlist_id=next(next_id)) if item.playlist_id < 0 else item
         for item in playlists
