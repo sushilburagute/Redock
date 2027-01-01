@@ -1,0 +1,94 @@
+"""Starts the service.
+
+The Tauri app runs this as a child process. It writes the interface token as the first
+line of standard input and then keeps the pipe open. When the pipe closes, whether the
+app quit or crashed, the service stops. No token ever reaches the disk or a command line.
+"""
+
+import argparse
+import contextlib
+import json
+import os
+import socket
+import sys
+import threading
+
+import uvicorn
+
+from redock.app import build_app
+from redock.config import DEFAULT_PORT, Config, default_data_dir
+from redock.platform.instance import AlreadyRunningError, InstanceLock
+
+EXIT_ALREADY_RUNNING = 3
+EXIT_PORT_IN_USE = 4
+
+
+def _say(**message: object) -> None:
+    """One JSON line for the Tauri app, which reads standard output."""
+    print(json.dumps(message), flush=True)
+
+
+def _stop_when_parent_goes(server: uvicorn.Server) -> None:
+    # Reads the raw descriptor: a daemon thread inside sys.stdin's lock would abort the
+    # interpreter when it shuts down for any other reason.
+    with contextlib.suppress(OSError):
+        while os.read(0, 1024):
+            pass
+    server.should_exit = True
+
+
+def _first_line() -> str:
+    line = bytearray()
+    while (byte := os.read(0, 1)) and byte != b"\n":
+        line += byte
+    return line.decode("ascii").strip()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="redock-service")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument(
+        "--dev",
+        action="store_true",
+        help="allow the Vite dev server, and take the token from REDOCK_DEV_TOKEN",
+    )
+    options = parser.parse_args()
+    config = Config(data_dir=default_data_dir(), port=options.port, dev=options.dev)
+
+    dev_token = os.environ.get("REDOCK_DEV_TOKEN", "") if options.dev else ""
+    token = dev_token or _first_line()
+    if len(token) < 20:
+        _say(event="failed", reason="no_token")
+        return 2
+
+    try:
+        lock = InstanceLock(config.data_dir)
+    except AlreadyRunningError:
+        _say(event="failed", reason="already_running")
+        return EXIT_ALREADY_RUNNING
+
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if sys.platform == "win32":
+        # Without this, Windows lets another program listen on the same port.
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    try:
+        listener.bind(("127.0.0.1", config.port))
+    except OSError:
+        _say(event="failed", reason="port_in_use", port=config.port)
+        return EXIT_PORT_IN_USE
+
+    server = uvicorn.Server(
+        uvicorn.Config(build_app(config, token), log_level="warning", access_log=False)
+    )
+    if not dev_token:
+        threading.Thread(target=_stop_when_parent_goes, args=(server,), daemon=True).start()
+    _say(event="listening", port=config.port)
+    try:
+        server.run(sockets=[listener])
+    finally:
+        lock.release()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

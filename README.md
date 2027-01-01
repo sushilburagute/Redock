@@ -1,0 +1,27 @@
+# Redock
+
+An open-source desktop app for organizing and syncing an iPod Classic (6th gen), with Claude
+as a built-in helper. Claude can explore the library and propose changes. Only you can approve
+them, in Redock.
+
+**Status:** early development. It can't write to an iPod yet.
+
+- [Plans](plans/README.md)
+- [Rules for contributors and agents](CLAUDE.md)
+
+## Set up for development
+
+Windows 11, with uv, Node 24, pnpm, Rust (MSVC), FFmpeg and Chromaprint's `fpcalc`.
+
+```powershell
+git clone --recurse-submodules https://github.com/sushilburagute/Redock
+cd Redock
+powershell -File scripts/check-setup.ps1
+uv sync --project service
+```
+
+## License
+
+GPL-3.0-or-later. Redock includes the iPod engine from
+[iOpenPod](https://github.com/TheRealSavi/iOpenPod) by John Gibbons, under the same license.
+Redock isn't affiliated with Apple, Spotify or iOpenPod.
