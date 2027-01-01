@@ -79,8 +79,8 @@ These features have only been used on made-up music.
 | # | What | PR |
 | --- | --- | --- |
 | C25 | Keep finished video copies when a change stops, so nothing is converted twice | [#24](https://github.com/sushilburagute/Redock/pull/24) |
-| C18 | Test the packaged service | PRNUMBER |
-| C19 | Take personal paths out of `plans/`. Older commits still have them | PRNUMBER |
+| C18 | Test the packaged service | [#25](https://github.com/sushilburagute/Redock/pull/25) |
+| C19 | Take personal paths out of `plans/`. Older commits still have them | [#25](https://github.com/sushilburagute/Redock/pull/25) |
 
 ## D. Ideas for later
 
