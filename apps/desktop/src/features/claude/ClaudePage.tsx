@@ -8,7 +8,7 @@ const QUESTIONS = [
   'Which songs have I never played on my iPod?',
   'Do I have any songs twice?',
   'Which soundtracks are split into several albums, and why?',
-  'Suggest one album artist for each split soundtrack.',
+  'Copy my Gym playlist from Spotify, using songs I have.',
 ]
 
 export function ClaudePage() {

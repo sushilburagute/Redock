@@ -433,6 +433,302 @@
         }
       }
     },
+    "/api/v1/cleanup/style": {
+      "get": {
+        "summary": "Get Style",
+        "operationId": "get_style",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StyleChoice"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set Style",
+        "operationId": "set_style",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StyleChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cleanup/style/preview": {
+      "post": {
+        "summary": "Preview Style",
+        "operationId": "preview_style",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StyleChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StylePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cleanup/tidy": {
+      "post": {
+        "summary": "Propose Tidy",
+        "operationId": "propose_tidy",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupBatch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cleanup/albums": {
+      "get": {
+        "summary": "List Split Albums",
+        "operationId": "list_split_albums",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitAlbums"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Choose Album Artist",
+        "operationId": "choose_album_artist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlbumArtistChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupBatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cleanup/online": {
+      "get": {
+        "summary": "Get Online",
+        "operationId": "get_online",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineChoice"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set Online",
+        "operationId": "set_online",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnlineChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cleanup/lookup": {
+      "post": {
+        "summary": "Look Up",
+        "operationId": "look_up",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cleanup/found": {
+      "get": {
+        "summary": "List Found",
+        "operationId": "list_found",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Propose Found",
+        "operationId": "propose_found",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoundChoices"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupBatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/batches": {
       "get": {
         "summary": "List Batches",
@@ -1382,6 +1678,54 @@
   },
   "components": {
     "schemas": {
+      "AlbumArtistChoice": {
+        "properties": {
+          "song_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Song Ids"
+          },
+          "album_artist": {
+            "type": "string",
+            "title": "Album Artist"
+          }
+        },
+        "type": "object",
+        "required": [
+          "song_ids",
+          "album_artist"
+        ],
+        "title": "AlbumArtistChoice"
+      },
+      "AlbumArtistOption": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "composer",
+              "first_artist"
+            ],
+            "title": "Role"
+          },
+          "songs": {
+            "type": "integer",
+            "title": "Songs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "role",
+          "songs"
+        ],
+        "title": "AlbumArtistOption"
+      },
       "Answer": {
         "properties": {
           "uri": {
@@ -1744,6 +2088,19 @@
         ],
         "title": "ClaudeConnection"
       },
+      "CleanupBatch": {
+        "properties": {
+          "batch_id": {
+            "type": "integer",
+            "title": "Batch Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id"
+        ],
+        "title": "CleanupBatch"
+      },
       "Comparison": {
         "properties": {
           "matched": {
@@ -1861,6 +2218,29 @@
         ],
         "title": "Duplicates"
       },
+      "Example": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before"
+          },
+          "after": {
+            "type": "string",
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "Example"
+      },
       "ExportTo": {
         "properties": {
           "folder": {
@@ -1909,6 +2289,114 @@
           "ipod"
         ],
         "title": "FieldDifference"
+      },
+      "FoundChoices": {
+        "properties": {
+          "choices": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Choices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "choices"
+        ],
+        "title": "FoundChoices"
+      },
+      "FoundList": {
+        "properties": {
+          "found": {
+            "items": {
+              "$ref": "#/components/schemas/FoundTags"
+            },
+            "type": "array",
+            "title": "Found"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "found",
+          "last_result"
+        ],
+        "title": "FoundList"
+      },
+      "FoundTags": {
+        "properties": {
+          "song_id": {
+            "type": "string",
+            "title": "Song Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "musicbrainz",
+              "acoustid"
+            ],
+            "title": "Source"
+          },
+          "confident": {
+            "type": "boolean",
+            "title": "Confident"
+          },
+          "changes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Changes"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "song_id",
+          "source",
+          "confident",
+          "changes",
+          "cover",
+          "reasons"
+        ],
+        "title": "FoundTags"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2340,6 +2828,22 @@
         ],
         "title": "LibraryStatus"
       },
+      "LookupRequest": {
+        "properties": {
+          "song_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Song Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "song_ids"
+        ],
+        "title": "LookupRequest"
+      },
       "MatchStatus": {
         "properties": {
           "both": {
@@ -2498,6 +3002,37 @@
           "song_ids"
         ],
         "title": "NotDuplicates"
+      },
+      "OnlineChoice": {
+        "properties": {
+          "musicbrainz": {
+            "type": "boolean",
+            "title": "Musicbrainz",
+            "default": false
+          },
+          "covers": {
+            "type": "boolean",
+            "title": "Covers",
+            "default": false
+          },
+          "acoustid": {
+            "type": "boolean",
+            "title": "Acoustid",
+            "default": false
+          },
+          "acoustid_key": {
+            "type": "string",
+            "title": "Acoustid Key",
+            "default": ""
+          },
+          "acoustid_user_key": {
+            "type": "string",
+            "title": "Acoustid User Key",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "OnlineChoice"
       },
       "PlaylistChange": {
         "properties": {
@@ -2986,6 +3521,59 @@
         ],
         "title": "Sources"
       },
+      "SplitAlbum": {
+        "properties": {
+          "album": {
+            "type": "string",
+            "title": "Album"
+          },
+          "song_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Song Ids"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Names"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/AlbumArtistOption"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "album",
+          "song_ids",
+          "names",
+          "options"
+        ],
+        "title": "SplitAlbum"
+      },
+      "SplitAlbums": {
+        "properties": {
+          "albums": {
+            "items": {
+              "$ref": "#/components/schemas/SplitAlbum"
+            },
+            "type": "array",
+            "title": "Albums"
+          }
+        },
+        "type": "object",
+        "required": [
+          "albums"
+        ],
+        "title": "SplitAlbums"
+      },
       "SpotifyUnmatched": {
         "properties": {
           "uri": {
@@ -3121,6 +3709,63 @@
           "tools"
         ],
         "title": "Status"
+      },
+      "StyleChoice": {
+        "properties": {
+          "artist_separator": {
+            "type": "string",
+            "enum": [
+              ", ",
+              "; ",
+              " & "
+            ],
+            "title": "Artist Separator",
+            "default": ", "
+          },
+          "featuring": {
+            "type": "string",
+            "enum": [
+              "title",
+              "artist",
+              "leave"
+            ],
+            "title": "Featuring",
+            "default": "leave"
+          },
+          "drop_remastered": {
+            "type": "boolean",
+            "title": "Drop Remastered",
+            "default": false
+          },
+          "drop_soundtrack_suffix": {
+            "type": "boolean",
+            "title": "Drop Soundtrack Suffix",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "StyleChoice"
+      },
+      "StylePreview": {
+        "properties": {
+          "songs": {
+            "type": "integer",
+            "title": "Songs"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/Example"
+            },
+            "type": "array",
+            "title": "Examples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "songs",
+          "examples"
+        ],
+        "title": "StylePreview"
       },
       "TagEdit": {
         "properties": {

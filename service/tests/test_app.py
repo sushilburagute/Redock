@@ -216,6 +216,7 @@ def test_claude_can_read_and_propose_and_nothing_else(rig: Rig) -> None:
         "list_playlists",
         "get_playlist",
         "match_songs",
+        "lookup_metadata",
     }
 
 

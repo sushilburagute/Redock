@@ -20,6 +20,7 @@ from redock.batches.store import Batch, Item
 from redock.core import Redock
 from redock.library.audio import read_artwork
 from redock.matching.text import fold
+from redock.metadata.online import MetadataError
 from redock.songs import Song, search, tag_problems
 from redock.spotify.matching import SpotifySong
 from redock.status import read_status
@@ -136,6 +137,13 @@ def build_mcp(redock: Redock) -> MCPServer:
     proposes = server.tool(
         annotations=ToolAnnotations(
             read_only_hint=False, destructive_hint=False, open_world_hint=False
+        ),
+        structured_output=False,
+    )
+
+    asks = server.tool(
+        annotations=ToolAnnotations(
+            read_only_hint=True, destructive_hint=False, open_world_hint=True
         ),
         structured_output=False,
     )
@@ -482,6 +490,36 @@ def build_mcp(redock: Redock) -> MCPServer:
                     {"id": b.id, "title": b.title, "by": b.source, "status": b.status}
                     for b in batches[offset : offset + limit]
                 ],
+            }
+        )
+
+    @asks
+    def lookup_metadata(
+        ids: Annotated[list[str], Field(min_length=1, max_length=10)],
+    ) -> str:
+        """Ask MusicBrainz about up to 10 library songs. Takes a few seconds for each.
+
+        Only works if the user turned it on. Below 0.8 confidence it may be another song.
+        Hindi film songs are often missing or spelled differently. Always tell the user
+        which suggestions came from here and which are your own guess.
+        """
+        try:
+            found = redock.cleanup.ask(ids)
+        except (ValueError, MetadataError) as error:
+            raise ToolError(str(error)) from error
+        return _reply(
+            {
+                "songs": {
+                    song_id: [
+                        {
+                            "confidence": round(s.confidence, 2),
+                            "changes": s.changes,
+                            "why": list(s.reasons),
+                        }
+                        for s in suggestions[:3]
+                    ]
+                    for song_id, suggestions in found.items()
+                }
             }
         )
 

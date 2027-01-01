@@ -17,6 +17,7 @@ from redock.library.artwork import Artwork
 from redock.library.recognize import Recognizer
 from redock.library.scan import Library
 from redock.matching.duplicates import Candidate, DuplicateGroup, find_duplicates
+from redock.metadata.service import Cleanup
 from redock.platform.drives import Drives, WindowsDrives
 from redock.platform.processes import conflicting_apps
 from redock.playlists.service import Playlists
@@ -65,6 +66,15 @@ class Redock:
         self.intake = Intake(
             self.db, self.library, self.recognizer, self.batches.propose, self.jobs
         )
+        self.cleanup = Cleanup(
+            self.db,
+            self.songs,
+            self.recognizer,
+            self.batches.propose,
+            self.batches.images,
+            self.jobs,
+            config.data_dir / "lookups",
+        )
         self._duplicates_lock = threading.Lock()
         self._duplicates: tuple[object, list[DuplicateGroup]] | None = None
         if not self.db.setting(CLAUDE_TOKEN):
@@ -78,6 +88,7 @@ class Redock:
 
     def close(self) -> None:
         self.jobs.close()
+        self.cleanup.close()
         self.ipod.close()
         self.db.close()
 

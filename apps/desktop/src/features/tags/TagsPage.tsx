@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react'
 import type { Song, TagProblem } from '../../api/client'
-import { useSongs, useTagProblems } from '../../api/queries'
+import { useCleanupActions, useFoundOnline, useOnline, useSongs, useStatus, useTagProblems } from '../../api/queries'
+import { Button } from '../../components/Button'
 import { Empty, Loading, Page } from '../../components/Page'
 import { SongTable } from '../../components/SongTable'
 import { number, songs as songCount } from '../../lib/format'
+import { go } from '../../lib/route'
+import { FoundOnline } from './FoundOnline'
+import { SplitAlbums } from './SplitAlbums'
 
 type Kind = TagProblem['kind']
 const KINDS: { kind: Kind; label: string; why: string }[] = [
@@ -23,9 +27,12 @@ const KINDS: { kind: Kind; label: string; why: string }[] = [
 export function TagsPage() {
   const problems = useTagProblems()
   const songs = useSongs().data
-  const [picked, setPicked] = useState<Kind | null>(null)
+  const [picked, setPicked] = useState<Kind | 'found' | null>(null)
+  const found = useFoundOnline().data?.found.length ?? 0
+  const looking = useStatus().data?.jobs.some((job) => job.kind === 'lookup')
   const byId = useMemo(() => new Map(songs?.map((song) => [song.id, song])), [songs])
   const present = KINDS.map((item) => ({ ...item, found: problems.data?.filter((p) => p.kind === item.kind) ?? [] })).filter((item) => item.found.length)
+  const showFound = picked === 'found' && (found > 0 || looking)
   const chosen = present.find((item) => item.kind === picked) ?? present[0]
 
   if (problems.error) return <Page title="Tag problems"><Empty title="Tags couldn’t be checked">{problems.error.message}</Empty></Page>
@@ -34,16 +41,31 @@ export function TagsPage() {
 
   const grouped = chosen.kind === 'split_album' || chosen.kind === 'artist_spelling'
   return (
-    <Page title="Tag problems" intro="What’s missing or inconsistent in your library. You can ask Claude about any of these.">
+    <Page
+      title="Tag problems"
+      intro="What’s missing or inconsistent in your library. You can ask Claude about any of these."
+      actions={<Button quiet onClick={() => go('settings')}>Tidy by rules</Button>}
+    >
       <div className="grid min-h-0 flex-1 grid-cols-[14rem_minmax(0,1fr)] border-t border-line">
         <nav aria-label="Kinds of problem" className="scroll-area border-r border-line py-2">
+          {(found > 0 || looking) && (
+            <button
+              type="button"
+              aria-current={showFound}
+              onClick={() => setPicked('found')}
+              className={`mb-2 flex w-full items-baseline justify-between border-b border-line px-4 pt-1 pb-2.5 text-left -outline-offset-2 ${showFound ? 'bg-lit-dim font-semibold' : 'hover:bg-face-alt'}`}
+            >
+              Found online
+              <span className="text-sm font-normal text-ink-soft">{looking ? 'Looking' : number(found)}</span>
+            </button>
+          )}
           {present.map((item) => (
             <button
               key={item.kind}
               type="button"
-              aria-current={item.kind === chosen.kind}
+              aria-current={!showFound && item.kind === chosen.kind}
               onClick={() => setPicked(item.kind)}
-              className={`flex w-full items-baseline justify-between px-4 py-1.5 text-left -outline-offset-2 ${item.kind === chosen.kind ? 'bg-lit-dim font-semibold' : 'hover:bg-face-alt'}`}
+              className={`flex w-full items-baseline justify-between px-4 py-1.5 text-left -outline-offset-2 ${!showFound && item.kind === chosen.kind ? 'bg-lit-dim font-semibold' : 'hover:bg-face-alt'}`}
             >
               {item.label}
               <span className="text-sm font-normal text-ink-soft">
@@ -52,12 +74,38 @@ export function TagsPage() {
             </button>
           ))}
         </nav>
-        <section aria-label={chosen.label} className="flex min-h-0 flex-col">
-          <p className="px-5 py-3 text-ink-soft">{chosen.why}</p>
-          {grouped ? <Clashes problems={chosen.found} songs={byId} /> : <Affected key={chosen.kind} problems={chosen.found} songs={byId} label={chosen.label} />}
+        <section aria-label={showFound ? 'Found online' : chosen.label} className="flex min-h-0 flex-col">
+          {showFound ? <FoundOnline songs={byId} /> : (
+            <>
+              <div className="flex items-center gap-4 px-5 py-3">
+                <p className="mr-auto text-ink-soft">{chosen.why}</p>
+                {!grouped && <LookUp ids={chosen.found.flatMap((problem) => problem.song_ids)} onStart={() => setPicked('found')} />}
+              </div>
+              {chosen.kind === 'split_album' ? <SplitAlbums /> : grouped ? <Clashes problems={chosen.found} songs={byId} /> : <Affected key={chosen.kind} problems={chosen.found} songs={byId} label={chosen.label} />}
+            </>
+          )}
         </section>
       </div>
     </Page>
+  )
+}
+
+const AT_ONCE = 300
+
+/** Asks the services the owner turned on. Long lists go in parts. */
+function LookUp({ ids, onStart }: { ids: string[]; onStart: () => void }) {
+  const online = useOnline().data
+  const { lookUp } = useCleanupActions()
+  if (!online) return null
+  if (!online.musicbrainz && !online.acoustid) return <Button quiet onClick={() => go('settings')}>Set up online lookup</Button>
+  const some = ids.slice(0, AT_ONCE)
+  return (
+    <>
+      {lookUp.error && <span role="alert" className="text-hold">{lookUp.error.message}</span>}
+      <Button quiet className="shrink-0" disabled={lookUp.isPending} onClick={() => lookUp.mutate(some, { onSuccess: onStart })}>
+        Look up {some.length < ids.length ? `the first ${number(some.length)}` : songCount(some.length)} online
+      </Button>
+    </>
   )
 }
 

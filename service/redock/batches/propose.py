@@ -41,18 +41,24 @@ class Proposals:
         edits: Mapping[str, Mapping[str, Any]],
         cover: str | None = None,
     ) -> Batch:
-        """Change tags by song ID. `cover` is an image for all of them, or "" for none."""
+        """Change tags by song ID. `cover` is an image for all of them, or "" for none.
+
+        An edit can also have a `cover` of its own.
+        """
         if cover:
             self._images.read(cover)
         items: list[Item] = []
         for song_id, wanted in edits.items():
             if not re.fullmatch(r"[mi][0-9]{1,18}", song_id):
                 raise ValueError(f"There is no song with the ID “{song_id[:20]}”.")
-            changes = _clean(wanted)
+            own_cover = wanted.get("cover")
+            if own_cover is not None:
+                self._images.read(own_cover)
+            changes = _clean({k: v for k, v in wanted.items() if k != "cover"})
             item = (
-                self._library_edit(int(song_id[1:]), changes, cover)
+                self._library_edit(int(song_id[1:]), changes, own_cover or cover)
                 if song_id.startswith("m")
-                else self._ipod_edit(int(song_id[1:]), changes, cover)
+                else self._ipod_edit(int(song_id[1:]), changes, own_cover or cover)
             )
             if item:
                 items.append(item)

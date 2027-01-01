@@ -4,6 +4,19 @@
 
 Every feature creates a batch and uses the approval, undo and sync from phase 2.
 
+## Status (January 1, 2027)
+
+Every lane is built and tested on simulated iPods and made-up music, with a power cut at every step of each new kind of change. Nothing in this phase has been used on the real library, the real iPod or a real Spotify playlist yet.
+
+Changed while building:
+
+- Originals of every added song move to `_Originals`, not only FLACs, so adding can be undone.
+- "Replace my copy" is two steps: add the song anyway, then choose which to keep under Duplicates.
+- AcoustID now needs a user key as well as an application key.
+- Claude can look up songs on MusicBrainz, but album artists for soundtracks stay the owner's choice.
+
+Still open: drag and drop, comparing a playlist that changed on both sides, and recording codes (ISRC) for Spotify matching.
+
 ## Lanes
 
 | Lane | Owns | Builds |
