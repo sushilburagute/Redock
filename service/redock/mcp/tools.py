@@ -684,6 +684,8 @@ def _changes(item: Item) -> dict[str, Any]:
         }
     if item.kind == "add_song":
         return {"added_to": item.path}
+    if item.video:
+        return {"video": item.video["details"]["kind"]}
     return {
         name: "new cover" if name == "cover" else [item.before.get(name), value]
         for name, value in item.after.items()

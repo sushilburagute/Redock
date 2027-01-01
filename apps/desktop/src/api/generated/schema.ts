@@ -704,6 +704,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Videos */
+        get: operations["get_videos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/videos/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Videos */
+        post: operations["check_videos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/videos/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Video Folder */
+        post: operations["add_video_folder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/videos/folders/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Video Folder */
+        post: operations["remove_video_folder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Describe Video */
+        put: operations["describe_video"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/videos/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Videos */
+        post: operations["send_videos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/status": {
         parameters: {
             query?: never;
@@ -1223,6 +1325,11 @@ export interface components {
             library: string;
             /** Ipod */
             ipod: string;
+        };
+        /** FolderChoice */
+        FolderChoice: {
+            /** Path */
+            path: string;
         };
         /** FoundChoices */
         FoundChoices: {
@@ -1856,6 +1963,98 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VideoBatch */
+        VideoBatch: {
+            /** Batch Id */
+            batch_id: number;
+        };
+        /** VideoChoice */
+        VideoChoice: {
+            /** Ids */
+            ids: number[];
+            /**
+             * Quality
+             * @enum {string}
+             */
+            quality: "screen" | "tv";
+        };
+        /** VideoDetails */
+        VideoDetails: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "movie" | "tv_show" | "music_video";
+            /** Title */
+            title: string;
+            /** Artist */
+            artist: string;
+            /** Show */
+            show: string;
+            /** Season */
+            season: number;
+            /** Episode */
+            episode: number;
+        };
+        /** VideoFolder */
+        VideoFolder: {
+            /** Path */
+            path: string;
+            /** Online */
+            online: boolean;
+        };
+        /** VideoInfo */
+        VideoInfo: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "movie" | "tv_show" | "music_video";
+            /** Title */
+            title: string;
+            /** Artist */
+            artist: string;
+            /** Show */
+            show: string;
+            /** Season */
+            season: number;
+            /** Episode */
+            episode: number;
+            /** Id */
+            id: number;
+            /** Path */
+            path: string;
+            /** Problem */
+            problem: string | null;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Ready */
+            ready: boolean;
+            /** On Ipod */
+            on_ipod: boolean;
+            /** Ready Copy */
+            ready_copy: number | null;
+            /** Size Screen */
+            size_screen: number;
+            /** Size Tv */
+            size_tv: number;
+            /** Loses Subtitles */
+            loses_subtitles: boolean;
+            /** Audio Tracks */
+            audio_tracks: number;
+        };
+        /** VideoList */
+        VideoList: {
+            /** Folders */
+            folders: components["schemas"]["VideoFolder"][];
+            /** Videos */
+            videos: components["schemas"]["VideoInfo"][];
+            last_result: components["schemas"]["JobInfo"] | null;
         };
         /** Waveform */
         Waveform: {
@@ -3199,6 +3398,176 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_videos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoList"];
+                };
+            };
+        };
+    };
+    check_videos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobInfo"];
+                };
+            };
+        };
+    };
+    add_video_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_video_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    describe_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoDetails"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_videos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoBatch"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -188,6 +188,12 @@ class Batches:
 
     def _check_ready(self, items: list[Item]) -> None:
         """Refuse before anything starts, if it clearly can't finish."""
+        films = [item for item in items if item.video]
+        items = [item for item in items if not item.video]
+        if sum(map(size_on_ipod, films)) + SPARE_BYTES > self._converter.free() and films:
+            raise NotAllowedError(
+                "This PC is too full to prepare these videos. Free some space, or untick some."
+            )
         if any(
             (item.library_state != "none" and item.kind != "playlist")
             or item.kind == "ipod_add"
@@ -222,6 +228,10 @@ class Batches:
             raise NotAllowedError(
                 "Some of these songs have to be converted to MP3, and FFmpeg does that. "
                 "Install it and restart Redock, or untick those songs."
+            )
+        if any(item.video for item in adding) and not self._converter.available():
+            raise NotAllowedError(
+                "FFmpeg prepares videos for the iPod. Install it, then restart Redock."
             )
         free = self._ipod_free()
         needed = sum(size_on_ipod(item) for item in adding) + IPOD_SPARE_BYTES

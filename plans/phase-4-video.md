@@ -4,6 +4,20 @@
 
 Can run at the same time as phase 3.
 
+## Status (January 2, 2027)
+
+**Lane A is built**, and tested on simulated iPods with made-up videos. No real video has been sent to the real iPod yet, so its "done when" is still open.
+
+Changed while building:
+
+- Every video gets a copy made in Redock's own folder, because that is where the title you chose is written. If the video already fits the iPod, the picture and sound are copied without being converted.
+- The engine accepts these copies as they are, and doesn't convert them a second time.
+- Frame rates above 30 are halved, so motion stays even.
+- Redock guesses the kind, show, season and episode from the file's name and length. You can correct them.
+- Assistants can't propose videos. There is no MCP tool for it.
+
+**Lane B hasn't been started.**
+
 ## Lanes
 
 ### A. Video

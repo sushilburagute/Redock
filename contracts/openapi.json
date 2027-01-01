@@ -1463,6 +1463,191 @@
         }
       }
     },
+    "/api/v1/videos": {
+      "get": {
+        "summary": "Get Videos",
+        "operationId": "get_videos",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos/check": {
+      "post": {
+        "summary": "Check Videos",
+        "operationId": "check_videos",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos/folders": {
+      "post": {
+        "summary": "Add Video Folder",
+        "operationId": "add_video_folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos/folders/remove": {
+      "post": {
+        "summary": "Remove Video Folder",
+        "operationId": "remove_video_folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos/{video_id}": {
+      "put": {
+        "summary": "Describe Video",
+        "operationId": "describe_video",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoDetails"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos/batch": {
+      "post": {
+        "summary": "Send Videos",
+        "operationId": "send_videos",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoBatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/status": {
       "get": {
         "summary": "Get Status",
@@ -2508,6 +2693,19 @@
           "ipod"
         ],
         "title": "FieldDifference"
+      },
+      "FolderChoice": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "FolderChoice"
       },
       "FoundChoices": {
         "properties": {
@@ -4349,6 +4547,278 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VideoBatch": {
+        "properties": {
+          "batch_id": {
+            "type": "integer",
+            "title": "Batch Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id"
+        ],
+        "title": "VideoBatch"
+      },
+      "VideoChoice": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Ids"
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "screen",
+              "tv"
+            ],
+            "title": "Quality"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "quality"
+        ],
+        "title": "VideoChoice"
+      },
+      "VideoDetails": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "tv_show",
+              "music_video"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title"
+          },
+          "artist": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Artist"
+          },
+          "show": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Show"
+          },
+          "season": {
+            "type": "integer",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Season"
+          },
+          "episode": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Episode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "artist",
+          "show",
+          "season",
+          "episode"
+        ],
+        "title": "VideoDetails"
+      },
+      "VideoFolder": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "online"
+        ],
+        "title": "VideoFolder"
+      },
+      "VideoInfo": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "tv_show",
+              "music_video"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title"
+          },
+          "artist": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Artist"
+          },
+          "show": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Show"
+          },
+          "season": {
+            "type": "integer",
+            "maximum": 999.0,
+            "minimum": 0.0,
+            "title": "Season"
+          },
+          "episode": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Episode"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "on_ipod": {
+            "type": "boolean",
+            "title": "On Ipod"
+          },
+          "ready_copy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready Copy"
+          },
+          "size_screen": {
+            "type": "integer",
+            "title": "Size Screen"
+          },
+          "size_tv": {
+            "type": "integer",
+            "title": "Size Tv"
+          },
+          "loses_subtitles": {
+            "type": "boolean",
+            "title": "Loses Subtitles"
+          },
+          "audio_tracks": {
+            "type": "integer",
+            "title": "Audio Tracks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "artist",
+          "show",
+          "season",
+          "episode",
+          "id",
+          "path",
+          "problem",
+          "duration_ms",
+          "width",
+          "height",
+          "ready",
+          "on_ipod",
+          "ready_copy",
+          "size_screen",
+          "size_tv",
+          "loses_subtitles",
+          "audio_tracks"
+        ],
+        "title": "VideoInfo"
+      },
+      "VideoList": {
+        "properties": {
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/VideoFolder"
+            },
+            "type": "array",
+            "title": "Folders"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/VideoInfo"
+            },
+            "type": "array",
+            "title": "Videos"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "folders",
+          "videos",
+          "last_result"
+        ],
+        "title": "VideoList"
       },
       "Waveform": {
         "properties": {

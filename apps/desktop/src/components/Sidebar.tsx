@@ -1,4 +1,4 @@
-import { ChartBar, ClockCounterClockwise, Copy, DeviceMobile, FolderPlus, GearSix, MusicNotes, Playlist, PlugsConnected, Tag, VinylRecord, type Icon } from '@phosphor-icons/react'
+import { ChartBar, ClockCounterClockwise, Copy, DeviceMobile, FilmStrip, FolderPlus, GearSix, MusicNotes, Playlist, PlugsConnected, Tag, VinylRecord, type Icon } from '@phosphor-icons/react'
 import { useStatus } from '../api/queries'
 import { cn } from '../lib/cn'
 import { go, useRoute, type Route } from '../lib/route'
@@ -15,6 +15,7 @@ const MUSIC: Place[] = [
   { route: 'coverflow', label: 'Cover Flow', icon: VinylRecord },
   { route: 'library', label: 'Library', icon: MusicNotes },
   { route: 'playlists', label: 'Playlists', icon: Playlist },
+  { route: 'videos', label: 'Videos', icon: FilmStrip },
   { route: 'ipod', label: 'iPod', icon: DeviceMobile },
   { route: 'analytics', label: 'Analytics', icon: ChartBar },
 ]

@@ -184,6 +184,12 @@ def _detail(app: App, batch_id: int) -> BatchDetail:
                 if item.kind == "add_song"
                 else {}
                 if item.kind == "playlist"
+                else {
+                    "video": item.video["details"]["kind"],
+                    "fits": item.video["facts"]["picture_fits"],
+                    "quality": item.video["quality"],
+                }
+                if item.video
                 else item.after,
                 playlist=_playlist_change(item) if item.kind == "playlist" else None,
                 selected=item.selected,
