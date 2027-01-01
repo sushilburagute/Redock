@@ -28,7 +28,7 @@ from redock.engine.contract import (
 )
 from redock.engine.edits import PlannedEdits, plan_edits
 
-SUPPORTED_SUFFIXES = {".mp3", ".m4a", ".m4v", ".mp4", ".mov"}
+SUPPORTED_SUFFIXES = {".mp3", ".m4a", ".flac", ".m4v", ".mp4", ".mov"}
 VIDEO_SUFFIXES = {".m4v", ".mp4", ".mov"}
 
 
@@ -326,6 +326,8 @@ _SOUNDTRACKS: tuple[tuple[str, int, str, tuple[str, ...]], ...] = (
         ("सपनों का शहर", "Tera Naam", "Jaane Do Na", "धीरे धीरे"),
     ),
 )
+_PLAYLIST_ID = 7588850375616680431
+"""Real playlist IDs are this large, which is more than a JavaScript number can hold."""
 _SINGERS = ("Anaya Sen", "Rohit Malhar", "Kavya Nair", "Zubin Dasgupta", "Meher Ali")
 _VIDEOS = (
     ("Harbour (Official Video)", "Paper Lanterns", MediaKind.MUSIC_VIDEO),
@@ -387,17 +389,17 @@ def sample_library(
     ids = [track.track_id for track in numbered]
     playlists = (
         DevicePlaylist(
-            playlist_id=501,
+            playlist_id=_PLAYLIST_ID,
             name="Late night drive",
             track_ids=tuple(rng.sample(ids, min(12, len(ids)))),
         ),
         DevicePlaylist(
-            playlist_id=502,
+            playlist_id=_PLAYLIST_ID + 1,
             name="हिंदी गाने",
             track_ids=tuple(t.track_id for t in numbered if t.genre == "Bollywood")[:25],
         ),
         DevicePlaylist(
-            playlist_id=503,
+            playlist_id=_PLAYLIST_ID + 2,
             name="Top rated",
             track_ids=tuple(t.track_id for t in numbered if t.rating >= 80),
             smart=True,
