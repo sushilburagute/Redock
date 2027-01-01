@@ -5,6 +5,8 @@ import { Cover } from '../../components/Cover'
 import { Empty, Loading } from '../../components/Page'
 import { SongTable } from '../../components/SongTable'
 import { Button } from '../../components/Button'
+import { TagEditor } from '../changes/TagEditor'
+import type { Song } from '../../api/client'
 import { songs as songCount } from '../../lib/format'
 import { filterSongs, groupAlbums, groupArtists, SHOW_LABELS, type Show } from '../../lib/songs'
 
@@ -15,6 +17,8 @@ export function LibraryPage() {
   const [show, setShow] = useState<Show>('all')
   const [artist, setArtist] = useState<string | null>(null)
   const [album, setAlbum] = useState<string | null>(null)
+  const [picked, setPicked] = useState<Song[]>([])
+  const [editing, setEditing] = useState<Song[] | null>(null)
   const search = useRef<HTMLInputElement>(null)
   const typed = useDeferredValue(query)
 
@@ -37,6 +41,9 @@ export function LibraryPage() {
   const albums = useMemo(() => groupAlbums(byArtist), [byArtist])
   const chosenAlbum = albums.find((group) => group.key === album)
   const shown = chosenAlbum?.songs ?? byArtist
+
+  const ids = new Set(shown.map((song) => song.id))
+  const editable = picked.filter((song) => ids.has(song.id) && !song.problem)
 
   if (all.error) return <Frame><Empty title="Your songs couldn’t be loaded">{all.error.message}</Empty></Frame>
   if (!all.data) return <Frame><Loading>Loading your songs</Loading></Frame>
@@ -72,7 +79,13 @@ export function LibraryPage() {
           {Object.entries(SHOW_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <p role="status" className="ml-auto text-ink-soft">{songCount(shown.length)}</p>
+        {shown.length > 0 && (
+          <Button quiet disabled={!editable.length} onClick={() => setEditing(editable)}>
+            {editable.length > 1 ? `Edit ${songCount(editable.length)}` : 'Edit tags'}
+          </Button>
+        )}
       </div>
+      {editing && <TagEditor songs={editing} onClose={() => setEditing(null)} />}
       {found.length === 0 ? (
         <Empty title="Nothing matches" action={<Button quiet onClick={() => { setQuery(''); setShow('all') }}>Show all songs</Button>}>
           {query ? 'Try fewer words, or part of a name.' : `No songs are in “${SHOW_LABELS[show]}”.`}
@@ -96,7 +109,7 @@ export function LibraryPage() {
                 </div>
               </header>
             )}
-            <SongTable songs={shown} label={chosenAlbum ? `Songs on ${chosenAlbum.name}` : 'Songs'} inAlbum={Boolean(chosenAlbum)} />
+            <SongTable songs={shown} label={chosenAlbum ? `Songs on ${chosenAlbum.name}` : 'Songs'} inAlbum={Boolean(chosenAlbum)} onSelect={setPicked} />
           </div>
         </div>
       )}

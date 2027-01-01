@@ -4,6 +4,7 @@ import { ConnectionContext, useStatus } from './api/queries'
 import { Dock } from './components/Dock'
 import { Player } from './components/Player'
 import { TopBar } from './components/TopBar'
+import { ChangesPage } from './features/changes/ChangesPage'
 import { ClaudePage } from './features/claude/ClaudePage'
 import { DuplicatesPage } from './features/duplicates/DuplicatesPage'
 import { IPodPage } from './features/ipod/IPodPage'
@@ -16,6 +17,7 @@ import { useRoute, type Route } from './lib/route'
 const PAGES: Record<Route, () => React.ReactNode> = {
   library: LibraryPage,
   ipod: IPodPage,
+  changes: ChangesPage,
   duplicates: DuplicatesPage,
   tags: TagsPage,
   claude: ClaudePage,
@@ -50,7 +52,7 @@ export function App() {
 
 function Shell() {
   const status = useStatus()
-  const route = useRoute()
+  const { route } = useRoute()
   if (status.error && !status.data) return <Notice title="Redock can’t start">{status.error.message}</Notice>
   if (!status.data) return <Notice title="Starting Redock" />
   if (!status.data.library) {

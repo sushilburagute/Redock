@@ -7,6 +7,10 @@ export type Comparison = components['schemas']['Comparison']
 export type TagProblem = components['schemas']['TagProblem']
 export type DuplicateGroup = components['schemas']['DuplicateSongs']
 export type ClaudeConnection = components['schemas']['ClaudeConnection']
+export type BatchSummary = components['schemas']['BatchSummary']
+export type BatchDetail = components['schemas']['BatchDetail']
+export type BatchItem = components['schemas']['ItemInfo']
+export type TagValue = string | number | boolean
 export type Job = components['schemas']['JobInfo']
 
 export interface Connection {

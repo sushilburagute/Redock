@@ -1,29 +1,29 @@
 import { useMemo, useState } from 'react'
 import type { Comparison, Song } from '../../api/client'
-import { useActions, useComparison, useSongs, useStatus } from '../../api/queries'
+import { useActions, useBatchActions, useComparison, useSongs, useStatus } from '../../api/queries'
 import { Button } from '../../components/Button'
 import { Empty, Loading, Page } from '../../components/Page'
 import { SongTable } from '../../components/SongTable'
 import { Tabs } from '../../components/Tabs'
-import { ago, gigabytes } from '../../lib/format'
+import { FIELD_NAMES, TagText } from '../../components/TagText'
+import { ago, gigabytes, songs as songCount } from '../../lib/format'
+import { go } from '../../lib/route'
 
 type View = 'different' | 'only_library' | 'only_ipod' | 'everything'
-const FIELD_NAMES: Record<string, string> = {
-  title: 'Title', artist: 'Artist', album: 'Album', album_artist: 'Album artist', genre: 'Genre',
-  year: 'Year', track_number: 'Track number', disc_number: 'Disc number',
-}
-
 export function IPodPage() {
   const status = useStatus().data
   const songs = useSongs().data
   const found = useComparison().data
   const { readIPod } = useActions()
+  const { sync, copy } = useBatchActions()
   const [view, setView] = useState<View>('only_ipod')
   const byId = useMemo(() => new Map(songs?.map((song) => [song.id, song])), [songs])
   const pick = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? [])
   const onlyIPod = useMemo(() => pick(found?.only_on_ipod ?? []), [found, byId]) // eslint-disable-line react-hooks/exhaustive-deps
   const onlyLibrary = useMemo(() => pick(found?.only_in_library ?? []), [found, byId]) // eslint-disable-line react-hooks/exhaustive-deps
   const everything = useMemo(() => songs?.filter((song) => song.on_ipod) ?? [], [songs])
+
+  const copyable = onlyIPod.filter((song) => song.kind === 'music')
 
   const ipod = status?.ipod
   if (!status || !found || !songs) return <Page title="iPod"><Loading>Comparing your library and iPod</Loading></Page>
@@ -44,16 +44,20 @@ export function IPodPage() {
   return (
     <Page
       title={ipod.name}
-      intro={`${ipod.model}${ipod.firmware ? `, version ${ipod.firmware}` : ''}. Read ${ago(ipod.last_read)}. Redock can’t change your iPod yet; this shows what a sync would need to settle.`}
+      intro={`${ipod.model}${ipod.firmware ? `, version ${ipod.firmware}` : ''}. Read ${ago(ipod.last_read)}. Nothing changes until you approve it.`}
       actions={ipod.connected && ipod.capacity_bytes > 0 && (
-        <div className="w-56 shrink-0 pt-2">
+        <div className="flex shrink-0 items-start gap-6">
+        <Button disabled={sync.isPending} onClick={() => sync.mutate(undefined, { onSuccess: (batch) => go('changes', batch.id) })}>Review a sync</Button>
+        <div className="w-56 pt-2">
           <div className="h-2.5 overflow-hidden rounded-[2px] bg-face-alt ring-1 ring-line">
             <div className="h-full bg-ink-soft" style={{ width: `${(used / ipod.capacity_bytes) * 100}%` }} />
           </div>
           <p className="mt-1 text-right text-sm text-ink-soft">{gigabytes(ipod.free_bytes)} free of {gigabytes(ipod.capacity_bytes)}</p>
         </div>
+        </div>
       )}
     >
+      {(sync.error ?? copy.error) && <Warning>{(sync.error ?? copy.error)?.message}</Warning>}
       {!ipod.supported && <Warning>Redock is made for the iPod Classic 6th gen. It will never write to this model.</Warning>}
       {status.conflicting_apps.length > 0 && (
         <Warning>{status.conflicting_apps.join(' and ')} {status.conflicting_apps.length > 1 ? 'are' : 'is'} running and could change the iPod while you look. Close {status.conflicting_apps.length > 1 ? 'them' : 'it'} to be sure this stays accurate.</Warning>
@@ -69,6 +73,17 @@ export function IPodPage() {
           { id: 'everything', label: 'Everything on the iPod', count: everything.length },
         ]}
       >
+        {view === 'only_ipod' && copyable.length > 0 && (
+          <div className="flex items-center gap-4 border-b border-line px-5 py-2.5">
+            <p className="text-ink-soft">Copy these to your library, so you have them in both places. Videos stay where they are for now.</p>
+            <Button quiet className="ml-auto shrink-0" disabled={copy.isPending} onClick={() => copy.mutate(
+              { title: `Copy ${songCount(copyable.length)} from the iPod`, songIds: copyable.map((song) => song.id) },
+              { onSuccess: (batch) => go('changes', batch.id) },
+            )}>
+              Copy {songCount(copyable.length)} to library
+            </Button>
+          </div>
+        )}
         {view === 'different' ? (
           <Differences items={found.different} songs={byId} />
         ) : (
@@ -109,29 +124,13 @@ function Differences({ items, songs }: { items: Comparison['different']; songs: 
               <tr key={`${item.song_id}-${field.field}`} className={index === 0 ? 'border-t border-line' : ''}>
                 <td className="truncate py-1.5 pr-4">{index === 0 && (songs.get(item.song_id)?.title || 'No title')}</td>
                 <td className="pr-4 text-ink-soft">{FIELD_NAMES[field.field] ?? field.field}</td>
-                <Value text={field.library} />
-                <Value text={field.ipod} />
+                <td className="truncate pr-4" title={field.library}><TagText text={field.library} /></td>
+                <td className="truncate pr-4" title={field.ipod}><TagText text={field.ipod} /></td>
               </tr>
             )),
           )}
         </tbody>
       </table>
     </div>
-  )
-}
-
-/** Extra spaces are drawn, since they can be the only difference. */
-function Value({ text }: { text: string }) {
-  const parts = text.split(/(^\s+|\s+$|\s{2,})/)
-  return (
-    <td className={`truncate pr-4 ${text ? '' : 'text-hold'}`} title={text}>
-      {text
-        ? parts.map((part, index) =>
-            part && !part.trim() ? (
-              <span key={index} role="img" aria-label="extra space" className="text-hold">{'␣'.repeat(part.length)}</span>
-            ) : part,
-          )
-        : 'Empty'}
-    </td>
   )
 }
