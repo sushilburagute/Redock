@@ -9,7 +9,7 @@ import threading
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from redock.db.database import Database
@@ -43,6 +43,15 @@ class FoundFile:
     relative: str
     size: int
     mtime_ns: int
+    added: int
+    """When the file came to be here, in Unix time."""
+
+
+def _found(relative: str, stat: os.stat_result) -> FoundFile:
+    # A copied file keeps its old change time and an edited one its old birth time, so the
+    # earlier of the two is the best guess at when the owner got the song.
+    born = getattr(stat, "st_birthtime", stat.st_mtime)
+    return FoundFile(relative, stat.st_size, stat.st_mtime_ns, int(min(born, stat.st_mtime)))
 
 
 class Library:
@@ -123,7 +132,7 @@ class Library:
         if row is None or root is None or not (path := root.path / row["path"]).is_file():
             return
         stat = path.stat()
-        found = FoundFile(row["path"], stat.st_size, stat.st_mtime_ns)
+        found = _found(row["path"], stat)
         try:
             self._save(row["root_id"], found, read_audio(path), None, set())
         except UnreadableAudioError as error:
@@ -137,7 +146,7 @@ class Library:
         stat = path.stat()
         self._save(
             root.id,
-            FoundFile(relative, stat.st_size, stat.st_mtime_ns),
+            replace(_found(relative, stat), added=int(time.time())),
             read_audio(path),
             None,
             set(),
@@ -172,10 +181,20 @@ class Library:
         known = {
             row["path"]: row
             for row in self._db.read().execute(
-                "SELECT id, path, size, mtime_ns, missing_since FROM track WHERE root_id = ?",
+                "SELECT id, path, size, mtime_ns, missing_since, added FROM track "
+                "WHERE root_id = ?",
                 (root.id,),
             )
         }
+        undated = [path for path, row in known.items() if not row["added"] and path in found]
+        with self._db.write() as db:
+            db.executemany(
+                "UPDATE track SET added = ? WHERE id = ?",
+                [(found[path].added, known[path]["id"]) for path in undated],
+            )
+        if root.last_scan is not None:
+            # A file that wasn't here last time is new, however old its dates are.
+            found = {p: replace(f, added=int(time.time())) for p, f in found.items()}
         changed = [
             file
             for file in found.values()
@@ -251,8 +270,9 @@ class Library:
                 """
                 INSERT INTO track (root_id, path, size, mtime_ns, audio_hash, format, supported,
                     title, artist, album, album_artist, composer, genre, year, track_number,
-                    disc_number, compilation, duration_ms, bitrate_kbps, artwork_hash, problem)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    disc_number, compilation, duration_ms, bitrate_kbps, artwork_hash, problem,
+                    added)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (root_id, path) DO UPDATE SET
                     fingerprint = CASE WHEN audio_hash = excluded.audio_hash
                         THEN fingerprint END,
@@ -288,6 +308,7 @@ class Library:
                     a.bitrate_kbps,
                     a.artwork_hash,
                     problem,
+                    file.added,
                 ),
             )
 
@@ -316,9 +337,7 @@ class Library:
                 if self._drives.is_hidden(path):
                     continue
                 stat = path.stat()
-                yield FoundFile(
-                    path.relative_to(root).as_posix(), stat.st_size, stat.st_mtime_ns
-                )
+                yield _found(path.relative_to(root).as_posix(), stat)
 
     def _volume(self, root_id: int) -> str:
         row = (

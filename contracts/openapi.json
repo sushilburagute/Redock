@@ -59,6 +59,45 @@
         }
       }
     },
+    "/api/v1/playlists/read": {
+      "post": {
+        "summary": "Read Playlist File",
+        "description": "Find a playlist file's songs in the library. Saving it is a separate step.",
+        "operationId": "read_playlist_file",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundPlaylist"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/playlists/{playlist_id}": {
       "delete": {
         "summary": "Delete Playlist",
@@ -1585,6 +1624,45 @@
         }
       }
     },
+    "/api/v1/tracks/{track_id}/waveform": {
+      "get": {
+        "summary": "Get Waveform",
+        "operationId": "get_waveform",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Waveform"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/duplicates": {
       "get": {
         "summary": "Get Duplicates",
@@ -1632,6 +1710,25 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/listening": {
+      "get": {
+        "summary": "Get Listening",
+        "description": "New plays found at each read of the iPod, for the last year.",
+        "operationId": "get_listening",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listening"
                 }
               }
             }
@@ -2336,6 +2433,67 @@
         ],
         "title": "FoundList"
       },
+      "FoundPlaylist": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/FoundSong"
+            },
+            "type": "array",
+            "title": "Songs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "songs"
+        ],
+        "title": "FoundPlaylist"
+      },
+      "FoundSong": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "song_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Song Id"
+          },
+          "sure": {
+            "type": "boolean",
+            "title": "Sure"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "artist",
+          "song_id",
+          "sure",
+          "why"
+        ],
+        "title": "FoundSong"
+      },
       "FoundTags": {
         "properties": {
           "song_id": {
@@ -2460,6 +2618,17 @@
             ],
             "title": "Last Read"
           },
+          "last_synced": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced"
+          },
           "problem": {
             "anyOf": [
               {
@@ -2492,6 +2661,7 @@
           "capacity_bytes",
           "free_bytes",
           "last_read",
+          "last_synced",
           "problem",
           "lost_songs",
           "interrupted"
@@ -2828,6 +2998,45 @@
         ],
         "title": "LibraryStatus"
       },
+      "Listening": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ListeningDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "Listening"
+      },
+      "ListeningDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "plays": {
+            "type": "integer",
+            "title": "Plays"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "plays",
+          "duration_ms"
+        ],
+        "title": "ListeningDay"
+      },
       "LookupRequest": {
         "properties": {
           "song_ids": {
@@ -3139,6 +3348,25 @@
         ],
         "title": "PlaylistDraft"
       },
+      "PlaylistFile": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10000000,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "text"
+        ],
+        "title": "PlaylistFile"
+      },
       "PlaylistInfo": {
         "properties": {
           "id": {
@@ -3375,6 +3603,18 @@
             "type": "integer",
             "title": "Rating"
           },
+          "last_played": {
+            "type": "integer",
+            "title": "Last Played"
+          },
+          "skips": {
+            "type": "integer",
+            "title": "Skips"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
           "has_artwork": {
             "type": "boolean",
             "title": "Has Artwork"
@@ -3438,6 +3678,9 @@
           "kind",
           "plays",
           "rating",
+          "last_played",
+          "skips",
+          "added",
           "has_artwork",
           "cover",
           "path",
@@ -3937,6 +4180,22 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Waveform": {
+        "properties": {
+          "levels": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Levels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "levels"
+        ],
+        "title": "Waveform"
       }
     }
   }

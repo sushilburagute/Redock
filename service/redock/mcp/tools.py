@@ -246,7 +246,12 @@ def build_mcp(redock: Redock) -> MCPServer:
             {
                 "songs": [
                     {
-                        **by_id[i].model_dump(exclude={"duration_ms", "rating", "cover"}),
+                        **by_id[i].model_dump(
+                            exclude={
+                                *("duration_ms", "rating", "cover", "last_played"),
+                                *("skips", "added"),
+                            }
+                        ),
                         "length": _length(by_id[i].duration_ms),
                         "stars": by_id[i].rating / 20,
                     }

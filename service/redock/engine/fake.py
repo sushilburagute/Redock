@@ -558,7 +558,9 @@ def sample_library(
         playlists=playlists,
         fingerprint="",
     )
-    digest = hashlib.sha256(repr(library).encode()).hexdigest()
+    # Last plays are counted back from today, and mustn't make the sample look changed.
+    fixed = replace(library, tracks=tuple(replace(t, last_played=0) for t in numbered))
+    digest = hashlib.sha256(repr(fixed).encode()).hexdigest()
     return replace(library, fingerprint=digest)
 
 
@@ -568,15 +570,21 @@ def _with_details(track: DeviceTrack, track_id: int, rng: random.Random) -> Devi
     bitrate = 1500 if video else rng.choice((128, 192, 256, 320))
     pending = rng.choice((0, 0, 0, 0, 1, 2))
     suffix = "m4v" if video else rng.choice(("mp3", "m4a"))
+    # Its own generator, so the rest of the sample stays as it was. A music folder made
+    # earlier has to keep matching it.
+    habits = random.Random(track_id)
+    days_ago = habits.expovariate(1 / 70)
     return replace(
         track,
         track_id=track_id,
         duration_ms=seconds * 1000 + rng.randint(0, 999),
         bitrate_kbps=bitrate,
         size_bytes=seconds * bitrate * 125,
-        play_count=rng.choice((0, 0, 1, 3, 8, 21, 60)) + pending,
+        play_count=(plays := rng.choice((0, 0, 1, 3, 8, 21, 60)) + pending),
         pending_plays=pending,
         rating=rng.choice((0, 0, 0, 60, 80, 100)),
         has_artwork=rng.random() > 0.15,
         location=f"iPod_Control/Music/F{track_id % 50:02d}/{track_id:04d}.{suffix}",
+        last_played=int(time.time() - days_ago * 86_400) if plays else 0,
+        skips=habits.choice((0, 0, 0, 0, 1, 2, 5)),
     )

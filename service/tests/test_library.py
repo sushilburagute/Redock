@@ -1,4 +1,9 @@
+import array
+import math
+import os
 import shutil
+import time
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +16,7 @@ from redock.jobs.runner import JobCancelledError, JobFailedError
 from redock.library import scan as scan_module
 from redock.library.audio import UnreadableAudioError, read_audio
 from redock.library.scan import Library
+from redock.library.waveform import POINTS, Waveforms, measure
 from redock.sample.music import make_cover, write_mp3
 from tests.helpers import FakeDrives, quiet_job
 
@@ -236,3 +242,60 @@ def test_a_failed_change_saves_nothing(db: Database) -> None:
         connection.execute("INSERT INTO setting VALUES ('a', 'b')")
         raise RuntimeError
     assert db.setting("a") is None
+
+
+def test_songs_found_later_are_new_and_the_first_ones_keep_their_dates(
+    library: Library, db: Database, music: Path
+) -> None:
+    os.utime(music / "Artist" / "1.mp3", (1_500_000_000,) * 2)
+    library.scan(quiet_job())
+    assert tracks(db)["Artist/1.mp3"]["added"] == 1_500_000_000
+    write_mp3(music / "late.mp3", audio="late")
+    os.utime(music / "late.mp3", (1_400_000_000,) * 2)
+    os.utime(music / "Artist" / "1.mp3", (1_600_000_000,) * 2)  # edited since
+    library.scan(quiet_job())
+    assert abs(tracks(db)["late.mp3"]["added"] - time.time()) < 60
+    assert tracks(db)["Artist/1.mp3"]["added"] == 1_500_000_000
+
+
+def test_songs_from_before_dates_were_kept_get_one(
+    library: Library, db: Database, music: Path
+) -> None:
+    os.utime(music / "Artist" / "1.mp3", (1_500_000_000,) * 2)
+    library.scan(quiet_job())
+    with db.write() as write:
+        write.execute("UPDATE track SET added = 0")
+    library.scan(quiet_job())
+    assert tracks(db)["Artist/1.mp3"]["added"] == 1_500_000_000
+
+
+def test_a_waveform_follows_the_loudness() -> None:
+    quiet_then_loud = array.array("h", [0] * 24_000 + [20_000, -20_000] * 12_000)
+    levels = measure(quiet_then_loud)
+    assert len(levels) == POINTS
+    assert max(levels[: POINTS // 2]) == 0
+    assert min(levels[POINTS // 2 :]) == 255
+    assert measure(array.array("h", [0] * 5_000)) == b""
+    assert len(measure(array.array("h", [1, 2, 3]))) == POINTS
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="FFmpeg isn't installed")
+def test_a_waveform_is_worked_out_once(
+    library: Library, db: Database, music: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tone = music / "tone.wav"
+    with wave.open(str(tone), "wb") as file:
+        file.setparams((1, 2, 8000, 0, "NONE", ""))
+        file.writeframes(
+            array.array("h", (int(n / 2 * math.sin(n / 3)) for n in range(40_000))).tobytes()
+        )
+    library.scan(quiet_job())
+    waveforms = Waveforms(db, library, tmp_path / "waveforms")
+    (silent, track) = (tracks(db)["Artist/1.mp3"]["id"], tracks(db)["tone.wav"]["id"])
+    assert waveforms.levels(silent) is None
+    with db.write() as write:
+        write.execute("UPDATE track SET audio_hash = 'tone' WHERE id = ?", (track,))
+    levels = waveforms.levels(track)
+    assert levels and levels[5] < levels[60] < levels[115]
+    monkeypatch.setattr("redock.library.waveform.shutil.which", lambda _name: None)
+    assert waveforms.levels(track) == levels

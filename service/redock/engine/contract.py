@@ -64,6 +64,10 @@ class DeviceTrack:
     has_artwork: bool = False
     location: str = ""
     """Path on the iPod, relative to its root, with forward slashes."""
+    # Only shown to the owner. Left out of comparisons, which decide whether a write is safe.
+    last_played: int = field(default=0, compare=False)
+    """Unix time. 0 if it was never played."""
+    skips: int = field(default=0, compare=False)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

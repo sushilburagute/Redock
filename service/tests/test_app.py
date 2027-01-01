@@ -478,3 +478,14 @@ def test_songs_removed_by_another_program_are_noticed(empty: Rig) -> None:
     assert lost() == 4
     assert empty.send("POST", "/device/lost-songs/seen").status_code == 204
     assert lost() == 0
+
+
+def test_the_song_list_is_kept_until_something_changes(rig: Rig) -> None:
+    rig.redock.jobs.wait_until_idle()
+    songs = rig.redock.songs
+    first, second = songs.all(), songs.all()
+    assert first is not second
+    assert first[0] is second[0]
+    with rig.redock.db.write() as db:
+        db.execute("UPDATE track SET title = 'New name' WHERE id = 1")
+    assert next(s.title for s in songs.all() if s.id == "m1") == "New name"

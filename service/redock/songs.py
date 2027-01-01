@@ -1,6 +1,7 @@
 """One list of every song, wherever it is: in the library, on the iPod, or both."""
 
 import sqlite3
+import threading
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from typing import Literal
@@ -66,6 +67,11 @@ class Song(BaseModel):
     kind: str
     plays: int
     rating: int
+    last_played: int
+    """Unix time, as of the last read of the iPod. 0 if it was never played."""
+    skips: int
+    added: int
+    """When the library got it, in Unix time. 0 for songs only on the iPod."""
     has_artwork: bool
     cover: str
     """The same for every song with the same picture. Empty for songs only on the iPod."""
@@ -109,6 +115,8 @@ _LIBRARY = """
         t.track_number, t.disc_number, t.compilation, t.duration_ms, t.bitrate_kbps, t.size,
         t.format, 'music' AS kind,
         coalesce(d.plays, 0) AS plays, coalesce(d.rating, 0) AS rating,
+        coalesce(d.last_played, 0) AS last_played, coalesce(d.skips, 0) AS skips,
+        CASE WHEN t.added > 0 THEN t.added ELSE t.mtime_ns / 1000000000 END AS added,
         t.artwork_hash <> '' AS has_artwork, t.artwork_hash AS cover,
         t.path, t.problem, t.supported
     FROM track t
@@ -120,7 +128,8 @@ _IPOD_ONLY = """
     SELECT 'i' || d.track_id AS id, 0 AS in_library, 1 AS on_ipod,
         d.title, d.artist, d.album, d.album_artist, d.composer, d.genre, d.year,
         d.track_number, d.disc_number, d.compilation, d.duration_ms, d.bitrate_kbps, d.size,
-        '' AS format, d.kind, d.plays, d.rating, d.has_artwork, '' AS cover, d.location AS path,
+        '' AS format, d.kind, d.plays, d.rating,
+        d.last_played, d.skips, 0 AS added, d.has_artwork, '' AS cover, d.location AS path,
         NULL AS problem, 1 AS supported
     FROM device_track d
     LEFT JOIN track_link l ON l.device_id = d.device_id AND l.device_track_id = d.track_id
@@ -131,6 +140,8 @@ _IPOD_ONLY = """
 class Songs:
     def __init__(self, database: Database) -> None:
         self._db = database
+        self._listing = threading.Lock()
+        self._listed: tuple[int, list[Song]] | None = None
 
     def device_id(self) -> str:
         """The iPod that was read last. Redock is made for one."""
@@ -150,10 +161,18 @@ class Songs:
         return {row["device_track_id"]: row["track_id"] for row in rows}
 
     def all(self) -> list[Song]:
-        rows = self._db.read().execute(
-            f"{_LIBRARY} UNION ALL {_IPOD_ONLY}", {"device": self.device_id()}
-        )
-        return [_song(row) for row in rows]
+        """Every song. Made again only after something was written, since most of what the
+        interface and Claude ask for starts from this list. Treat the songs as read-only."""
+        # Whoever asks at the same time waits for the one list, instead of each making it.
+        with self._listing:
+            # Read first: a write in between then only means making the list once more.
+            revision = self._db.revision
+            if self._listed is None or self._listed[0] != revision:
+                rows = self._db.read().execute(
+                    f"{_LIBRARY} UNION ALL {_IPOD_ONLY}", {"device": self.device_id()}
+                )
+                self._listed = revision, [_song(row) for row in rows]
+            return list(self._listed[1])
 
     def compare(self) -> Comparison:
         device = self.device_id()

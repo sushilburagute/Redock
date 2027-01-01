@@ -20,6 +20,8 @@ class Database:
         self._local = threading.local()
         self._write_lock = threading.RLock()
         self._open: list[sqlite3.Connection] = []
+        self.revision = 0
+        """Goes up after every write, so that what was read before can be kept until then."""
         self._migrate()
 
     def read(self) -> sqlite3.Connection:
@@ -51,6 +53,7 @@ class Database:
                 connection.execute("ROLLBACK")
                 raise
             connection.execute("COMMIT")
+            self.revision += 1
 
     def setting(self, key: str) -> str | None:
         row = self.read().execute("SELECT value FROM setting WHERE key = ?", (key,)).fetchone()

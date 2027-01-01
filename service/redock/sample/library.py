@@ -1,7 +1,9 @@
 """A made-up music folder to go with the made-up iPod, with realistic untidiness."""
 
+import os
 import random
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -103,4 +105,9 @@ def write_library(folder: Path, device: DeviceLibrary, *, seed: int = 1) -> None
             cover=make_cover(album),
         )
     (folder / "Loose songs").mkdir(parents=True, exist_ok=True)
+    # Collected over the years, an album at a time. The new album came today.
+    for place in sorted({file.parent for file in folder.rglob("*.mp3")}):
+        days = 0 if place.name == album else random.Random(place.name).expovariate(1 / 200)
+        for file in place.glob("*.mp3"):
+            os.utime(file, (time.time() - days * 86_400,) * 2)
     (folder / "Loose songs" / "damaged.mp3").write_bytes(b"not really music" * 40)
