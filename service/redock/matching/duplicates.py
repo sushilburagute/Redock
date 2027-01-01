@@ -60,20 +60,21 @@ def find_duplicates(
         (same if alike else similar).append((a, b))
 
     titles: list[tuple[int, int]] = []
-    by_title: dict[str, list[Candidate]] = defaultdict(list)
+    by_title: dict[str, list[tuple[int, frozenset[str]]]] = defaultdict(list)
     for song in by_id.values():
         if song.title:
-            by_title[base_title(song.title)].append(song)
-    for group in by_title.values():
-        for index, one in enumerate(group):
+            by_title[base_title(song.title)].append((song.id, artists(song.artist)))
+    for named in by_title.values():
+        for index, (one_id, one_artists) in enumerate(named):
             titles += [
-                (one.id, two.id)
-                for two in group[index + 1 :]
-                if artists(one.artist) & artists(two.artist)
+                (one_id, two_id)
+                for two_id, two_artists in named[index + 1 :]
+                if one_artists & two_artists
             ]
 
     groups: list[DuplicateGroup] = []
-    grouped: set[frozenset[int]] = set()
+    # For each closer kind: which group a song is in.
+    shown: list[dict[int, int]] = []
     kinds: list[tuple[GroupKind, list[tuple[int, int]]]] = [
         ("same_recording", same),
         ("similar_audio", similar),
@@ -81,10 +82,14 @@ def find_duplicates(
     ]
     for kind, pairs in kinds:
         # A pair already shown as a closer match isn't repeated as a looser one.
-        fresh = [p for p in pairs if not any(set(p) <= group for group in grouped)]
-        for ids_in_group in _connected(fresh):
-            groups.append(DuplicateGroup(kind, tuple(sorted(ids_in_group))))
-            grouped.add(frozenset(ids_in_group))
+        fresh = [
+            (a, b)
+            for a, b in pairs
+            if not any(a in group_of and group_of[a] == group_of.get(b) for group_of in shown)
+        ]
+        found = _connected(fresh)
+        groups += [DuplicateGroup(kind, tuple(sorted(ids))) for ids in found]
+        shown.append({song: number for number, ids in enumerate(found) for song in ids})
     return groups
 
 

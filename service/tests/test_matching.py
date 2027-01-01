@@ -36,6 +36,9 @@ def test_fold_ignores_accents_but_keeps_hindi_vowels() -> None:
         ("Song (feat. Someone)", "song", set()),
         ("Song ft. Someone", "song", set()),
         ("(Untitled)", "untitled", set()),
+        ("Shine On (Pt. 2)", "shine on pt 2", set()),
+        ("Shine On - Part 2", "shine on part 2", set()),
+        ("Song (Original Motion Picture Soundtrack)", "song", set()),
         ("Kesariya (Lo-Fi Mix)", "kesariya", {"lofi", "mix"}),
     ],
 )

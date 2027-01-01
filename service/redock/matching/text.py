@@ -21,6 +21,13 @@ VERSION_WORDS = frozenset(
 )
 
 
+# What an aside starts with when it says where a song is from, not which song it is.
+_PACKAGING = frozenset(
+    "feat ft featuring with from original official lyric lyrics audio video prod explicit "
+    "clean bonus album single version mono stereo".split()
+)
+
+
 def fold(text: str) -> str:
     """Case, accents, curly quotes and spacing removed. Devanagari vowel signs are kept."""
     decomposed = unicodedata.normalize("NFKD", text.translate(_QUOTES))
@@ -36,10 +43,21 @@ def words(text: str) -> str:
 
 
 def base_title(title: str) -> str:
-    """The song's own name, without "(feat. …)", "[Remastered]" or "- From "Film""."""
-    text = _BRACKETS.sub(" ", title.translate(_QUOTES))
-    text = re.split(r"\s-\s", text)[0]
-    return words(_FEATURING.sub("", text)) or words(title)
+    """The song's own name, without "(feat. …)", "[Remastered]" or "- From "Film"".
+
+    Anything else in brackets is part of the name: "(Part 2)" isn't "(Part 1)".
+    """
+    text = _BRACKETS.sub(
+        lambda found: " " if _is_packaging(found[1]) else found[0], title.translate(_QUOTES)
+    )
+    name, *asides = re.split(r"\s-\s", text)
+    kept = " ".join([name, *(aside for aside in asides if not _is_packaging(aside))])
+    return words(_FEATURING.sub("", kept)) or words(title)
+
+
+def _is_packaging(aside: str) -> bool:
+    found = words(aside).split()
+    return bool(found) and (found[0] in _PACKAGING or not VERSION_WORDS.isdisjoint(found))
 
 
 def version(title: str) -> frozenset[str]:
