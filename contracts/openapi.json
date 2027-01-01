@@ -813,6 +813,10 @@
             "type": "boolean",
             "title": "Has Artwork"
           },
+          "cover": {
+            "type": "string",
+            "title": "Cover"
+          },
           "path": {
             "type": "string",
             "title": "Path"
@@ -869,6 +873,7 @@
           "plays",
           "rating",
           "has_artwork",
+          "cover",
           "path",
           "problem",
           "missing"
