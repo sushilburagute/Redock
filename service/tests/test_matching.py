@@ -72,6 +72,15 @@ def test_linking_is_one_to_one_and_prefers_the_closest() -> None:
     assert link(device, library) == {1: 12, 2: 11}
 
 
+def test_a_file_of_the_same_size_wins_over_a_closer_length() -> None:
+    device = [Song(1, "Chump", "G", "Dookie", 174_100, 5_000)]
+    library = [
+        Song(11, "Chump", "G", "Dookie", 174_100, 7_000),
+        Song(12, "Chump", "G", "Dookie", 174_140, 5_000),
+    ]
+    assert link(device, library) == {1: 12}
+
+
 def test_similar_pairs_finds_shifted_and_noisy_copies() -> None:
     a = sound(1)
     songs = {

@@ -23,8 +23,9 @@ def link(device: Iterable[Song], library: Iterable[Song]) -> dict[int, int]:
     """Map iPod song IDs to library song IDs, one to one.
 
     Each pass is looser than the last and only sees what earlier passes left. Two songs
-    that could equally well be the same one are still paired, closest length first,
-    because copies of one song really do appear twice on both sides.
+    that could equally well be the same one are still paired, because copies of one song
+    really do appear twice on both sides. A file of exactly the same size comes first: songs
+    are copied to the iPod as they are, so that is nearly proof. Then the closest length.
     """
     links: dict[int, int] = {}
     left_device = {song.id: song for song in device}
@@ -40,7 +41,7 @@ def link(device: Iterable[Song], library: Iterable[Song]) -> dict[int, int]:
             if (k := key(song)) is not None:
                 groups[k].append(song)
         pairs = sorted(
-            (abs(d.duration_ms - m.duration_ms), d.size != m.size, d.id, m.id)
+            (d.size != m.size, abs(d.duration_ms - m.duration_ms), d.id, m.id)
             for d in left_device.values()
             if (k := key(d)) is not None
             for m in groups.get(k, ())
