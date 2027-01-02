@@ -13,7 +13,7 @@ from redock.batches.store import Batch, Item
 from redock.db.database import Database
 from redock.jobs.runner import Job, JobContext, JobFailedError, JobRunner
 from redock.matching.text import fold, words
-from redock.platform.drives import Drives
+from redock.platform.drives import Drives, drive_root
 from redock.songs import Songs
 from redock.video.convert import BIGGEST_FILE, TOO_BIG, Quality, expected_size
 from redock.video.names import Details, guess
@@ -67,7 +67,7 @@ class Videos:
     def add_folder(self, path: Path) -> Job:
         if not path.is_absolute() or not path.is_dir():
             raise ValueError("That folder doesn't exist. Choose another one.")
-        if (Path(path.anchor) / "iPod_Control").is_dir():
+        if (drive_root(path) / "iPod_Control").is_dir():
             raise ValueError("That folder is on an iPod. Choose the folder your videos are in.")
         folders = self.folders()
         if path not in folders:

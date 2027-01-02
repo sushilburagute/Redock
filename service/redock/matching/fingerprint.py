@@ -4,12 +4,13 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 import numpy as np
 import numpy.typing as npt
+
+from redock.platform.tools import NO_WINDOW
 
 Fingerprint = npt.NDArray[np.uint32]
 
@@ -38,7 +39,7 @@ def fingerprint(fpcalc: Path, audio: Path) -> Fingerprint:
         [fpcalc, "-raw", "-json", "-length", str(SECONDS), audio],
         capture_output=True,
         timeout=120,
-        creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+        creationflags=NO_WINDOW,
     )
     try:
         values = json.loads(result.stdout)["fingerprint"]

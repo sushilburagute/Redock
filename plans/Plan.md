@@ -10,7 +10,7 @@ Detailed plans are listed in [README.md](README.md).
 
 | Area | Decision |
 | --- | --- |
-| Platforms | Windows 11 first; macOS 12.3 or later (Apple Silicon and Intel) in the last phase |
+| Platforms | Windows 11 first; macOS 13.3 or later (Apple Silicon, Intel later) in the last phase |
 | Device | iPod Classic 6th gen, modded with a 128 GB SD card, FAT32; other models aren't a goal |
 | Master library | A folder you choose, currently on an external SSD; the iPod is a copy |
 | Playlists | Managed in Redock, with M3U export |

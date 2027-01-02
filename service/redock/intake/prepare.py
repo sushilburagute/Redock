@@ -3,7 +3,6 @@
 import re
 import secrets
 import subprocess
-import sys
 from contextlib import suppress
 from pathlib import Path
 from typing import Any
@@ -18,6 +17,7 @@ from redock.engine.edits import changed_fields
 from redock.intake.model import Candidate, IntakeError, PreparedFile
 from redock.library.audio import UnreadableAudioError, read_audio
 from redock.library.tags import CoverChange, TagWriteError, write_edited_copy
+from redock.platform.tools import NO_WINDOW
 
 LENGTH_TOLERANCE_MS = 500
 TIMEOUT = 900
@@ -163,5 +163,5 @@ def _run(ffmpeg: Path, *arguments: object) -> subprocess.CompletedProcess[bytes]
         capture_output=True,
         stdin=subprocess.DEVNULL,
         timeout=TIMEOUT,
-        creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+        creationflags=NO_WINDOW,
     )

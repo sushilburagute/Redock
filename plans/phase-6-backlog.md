@@ -71,6 +71,8 @@ These features have only been used on made-up music.
 | C29 | Update Redock from inside the app | People have to download each new installer. It needs a signing key that the owner keeps | Phase 5 |
 | C30 | Say so when FFmpeg is missing, before a sync is reviewed | Redock can't add anything without it, and only Settings says so up front | Phase 5 |
 | C31 | Start each run of the browser tests from fresh data | A run that is cut off leaves the made-up library half changed, and the next run then fails. Until then, delete `redock-e2e` in the temp folder | Phase 5 |
+| C32 | Build for Intel Macs | The `cryptography` package no longer comes ready-made for them, so it has to be compiled first | Phase 5 |
+| C33 | iPods formatted on a Mac | They use HFS+ instead of FAT32. The engine knows it, but Redock has never been tested with one | Phase 5 |
 
 **Suggested first:** C1, C14 and C12.
 

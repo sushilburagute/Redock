@@ -3,7 +3,7 @@
 import subprocess
 from pathlib import Path
 
-from redock.video.probe import NO_WINDOW
+from redock.platform.tools import NO_WINDOW
 
 _FITS = "-c:v libx264 -profile:v baseline -level:v 3.0 -pix_fmt yuv420p -b:v 300k".split()
 _AAC = "-c:a aac -b:a 96k -ac 2".split()

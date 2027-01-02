@@ -9,6 +9,7 @@ import { Empty, Loading } from '../../components/Page'
 import { Table, TableHead } from '../../components/Table'
 import { cn } from '../../lib/cn'
 import { gigabytes, number, songs as songCount } from '../../lib/format'
+import { system } from '../../lib/system'
 
 const when = (backup: Backup) =>
   backup.created ? new Date(backup.created * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Unknown date'
@@ -84,7 +85,7 @@ export function Backups() {
       {restoring && (
         <Dialog title="Restore this backup?" onClose={() => setRestoring(null)}>
           <p className="mt-3">
-            The iPod goes back to how it was on {when(restoring)}, with {songCount(restoring.songs)}. Anything added to it since is removed, and newer plays and ratings are lost. Your library on this PC isn’t touched.
+            The iPod goes back to how it was on {when(restoring)}, with {songCount(restoring.songs)}. Anything added to it since is removed, and newer plays and ratings are lost. Your library on this {system.computer} isn’t touched.
           </p>
           <p className="mt-3">Redock backs up the iPod as it is now first. Keep it connected until this finishes.</p>
           <DialogActions>

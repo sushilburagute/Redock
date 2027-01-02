@@ -13,6 +13,7 @@ import { Backups } from './Backups'
 import { Interrupted } from '../recovery/Interrupted'
 import { songs as songCount } from '../../lib/format'
 import { review } from '../../lib/review'
+import { system } from '../../lib/system'
 
 export type View = 'overview' | 'different' | 'only_library' | 'only_ipod' | 'everything' | 'backups'
 export function IPodPage() {
@@ -41,7 +42,7 @@ export function IPodPage() {
           wrong={Boolean(ipod?.problem)}
           action={!ipod?.reading && <Button onClick={() => readIPod.mutate()}>Look for iPod</Button>}
         >
-          {ipod?.problem ?? 'Plug it in with its cable and wait for it to appear in File Explorer. Redock only reads it. If iTunes opens, close it.'}
+          {ipod?.problem ?? `Plug it in with its cable and wait for it to appear in ${system.files}. Redock only reads it. If ${system.mac ? 'Music' : 'iTunes'} opens, close it.`}
         </Empty>
       </Page>
     )
@@ -59,7 +60,7 @@ export function IPodPage() {
       {(sync.error ?? copy.error) && <Warning tone="error">{(sync.error ?? copy.error)?.message}</Warning>}
       {ipod.lost_songs > 0 && (
         <Warning>
-          Another program removed {songCount(ipod.lost_songs)} from this iPod since Redock last read it. That’s usually iTunes syncing. Turn off its syncing first, then use “Review a sync” to put back the ones in your library.{' '}
+          Another program removed {songCount(ipod.lost_songs)} from this iPod since Redock last read it. That’s usually {system.mac ? 'Finder' : 'iTunes'} syncing. Turn off its syncing first, then use “Review a sync” to put back the ones in your library.{' '}
           <button type="button" onClick={() => seenLostSongs.mutate()} className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-fg">Dismiss</button>
         </Warning>
       )}

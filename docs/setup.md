@@ -6,7 +6,7 @@ It's early software. It has been used with one real iPod, so [back yours up](#4-
 
 ## What you need
 
-- Windows 11. There is no Mac version yet.
+- Windows 11. A Mac version is being tested, and [has to be built by hand](mac-test.md) for now.
 - An iPod Classic 6th gen, formatted for Windows (FAT32).
 - Your music in one folder, on any drive.
 
@@ -38,6 +38,10 @@ iTunes can sync over Redock's changes, or empty the iPod, as soon as you connect
 3. In Task Manager, open **Startup apps** and disable **iTunesHelper**. Restart your PC.
 
 If you use the Apple Devices app, turn off automatic syncing there too. Keep both closed while Redock is open.
+
+### On a Mac
+
+Finder syncs iPods, and it can't be closed. Connect the iPod, select it in Finder's sidebar, and turn off **Automatically sync when this iPod is connected** under **General**. Apply it. Keep the Music and TV apps closed while Redock is open.
 
 ## 3. Choose your music folder
 
@@ -74,6 +78,7 @@ To use Claude or Codex with Redock, see [Use Redock with Claude or Codex](mcp.md
 ## Limits
 
 - iPod Classic 6th gen only. Redock can show others, but won't write to them.
+- Each computer has its own playlists and undo history. The same iPod and music drive should work with both, but a change can only be undone on the computer that made it.
 - It doesn't update itself. Download the new installer, and close Redock before you run it.
 - Podcasts, photos and smart playlists aren't managed. What's already on the iPod stays.
 - Subtitles in videos are left out.
@@ -82,7 +87,7 @@ To use Claude or Codex with Redock, see [Use Redock with Claude or Codex](mcp.md
 
 Uninstall Redock in **Windows Settings → Apps**. Your music and iPod stay as they are.
 
-Redock's own data stays too, in `%LOCALAPPDATA%\Redock`: playlists, history, and the originals kept for undo. Delete that folder only if you no longer want to undo anything. Songs you removed are in `.redock-trash` in your music folder.
+Redock's own data stays too, in `%LOCALAPPDATA%\Redock`, or `~/Library/Application Support/Redock` on a Mac: playlists, history, and the originals kept for undo. Delete that folder only if you no longer want to undo anything. Songs you removed are in `.redock-trash` in your music folder.
 
 ## Credits
 

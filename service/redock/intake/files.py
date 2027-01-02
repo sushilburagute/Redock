@@ -5,7 +5,6 @@ original leave the inbox's own folders, for `_Originals`. Nothing is overwritten
 original is never deleted.
 """
 
-import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -15,6 +14,8 @@ from redock.engine.contract import TagChanges
 from redock.intake.model import Candidate, IntakeError
 from redock.intake.prepare import prepare
 from redock.library.scan import Library
+from redock.platform.files import rename_new
+from redock.platform.words import SYSTEM
 
 ORIGINALS = "_Originals"
 
@@ -43,7 +44,7 @@ class IntakeFiles:
             raise ItemProblem(str(error)) from error
         except OSError as error:
             raise ItemProblem(
-                "Windows couldn't move this song. Check its drive, then try again."
+                f"{SYSTEM} couldn't move this song. Check its drive, then try again."
             ) from error
         item.library_state = target
         self._store.save(item, "library_state", "track_id", "original_sha", "changed_sha")
@@ -79,7 +80,7 @@ class IntakeFiles:
             item.changed_sha = made.sha256
             self._store.save(item, "changed_sha")
             self._checkpoint("new_version_written")
-            os.rename(new, path)  # fails if something else took the name meanwhile
+            rename_new(new, path)  # fails if something else took the name meanwhile
             self._checkpoint("swapped")
         if source.is_file():
             if kept.exists():
@@ -136,7 +137,7 @@ def _move_if_free(source: Path, target: Path) -> None:
     if source.is_file() and not target.exists():
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            os.rename(source, target)
+            rename_new(source, target)
         except OSError:
             return
 

@@ -25,6 +25,7 @@ from redock.db.database import NewerDatabaseError
 from redock.logs import start_logging
 from redock.matching.fingerprint import find_fpcalc
 from redock.platform.instance import AlreadyRunningError, InstanceLock
+from redock.platform.tools import add_tool_folders
 
 EXIT_ALREADY_RUNNING = 3
 EXIT_PORT_IN_USE = 4
@@ -122,6 +123,7 @@ def main() -> int:
     options = parser.parse_args()
     if options.check:
         return _check()
+    add_tool_folders()
     data_dir = default_data_dir()
     if options.sample and "REDOCK_DATA_DIR" not in os.environ:
         data_dir = Path(tempfile.gettempdir()) / "redock-sample"

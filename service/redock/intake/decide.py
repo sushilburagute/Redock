@@ -22,6 +22,7 @@ from redock.jobs.runner import JobCancelledError
 from redock.library.audio import SUPPORTED, AudioFile, UnreadableAudioError, read_audio
 from redock.library.scan import READERS
 from redock.matching.fingerprint import Fingerprint, FingerprintError, fingerprint
+from redock.platform.words import SYSTEM
 
 SETTLE_SECONDS = 120
 """How long a file must be unchanged, so downloads can finish."""
@@ -190,7 +191,7 @@ def _new_files(inbox: Path) -> Iterator[tuple[Path, os.stat_result]]:
 
     def stop(error: OSError) -> None:
         raise IntakeError(
-            f"Windows couldn't open the folder {Path(error.filename or inbox).name}. "
+            f"{SYSTEM} couldn't open the folder {Path(error.filename or inbox).name}. "
             "Check that its drive is connected, then try again."
         ) from error
 
@@ -303,7 +304,7 @@ def _listen(inbox: Path, song: Candidate, fpcalc: Path) -> _Heard:
         return _Heard(problem="This file took too long to check. Download it again.")
     except (OSError, MutagenError):
         return _Heard(
-            problem="Windows couldn't read this file. "
+            problem=f"{SYSTEM} couldn't read this file. "
             "Close any program using it, then try again."
         )
     changed = (stat.st_size, stat.st_mtime_ns) != (song.size, song.mtime_ns)

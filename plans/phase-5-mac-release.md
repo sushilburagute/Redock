@@ -4,15 +4,26 @@
 
 ## Status (January 2, 2027)
 
+**The Mac version is written, but has never run on a Mac.** There is none here, so its own calls to macOS are untested, and no disk image has been built.
+
+- The service passes its tests on Windows. On Linux, which handles files more like a Mac does, all pass except two that need to identify a drive, which Redock only does on Windows and Macs.
+- Linux showed that songs were listed in no fixed order outside Windows. They're sorted now.
+- A plain rename replaces an existing file on a Mac, where Windows refuses. Redock relied on the refusal, so adding a song could have overwritten another. It now refuses everywhere.
+- Finder syncs iPods and can't be closed, so Redock can only ask for Music and TV to be closed. The setup guide says how to turn off Finder's syncing.
+- It needs macOS 13.3, not 12.3, because the interface's styles need Safari 16.4.
+- Intel Macs have to wait ([C32](phase-6-backlog.md)).
+
+**Next:** the owner's friend follows [the Mac test](../docs/mac-test.md).
+
+**Decided by the owner:** no paid signing until after a few releases. Playlists and undo history don't move between computers.
+
 **The Windows installer builds**, at about 45 MB. The packaged service passes its own check on made-up music. Nobody has installed it yet, on this PC or a clean one.
 
 - The installer stays out of the owner's data folder, and waits while Redock may be writing to an iPod.
 - The app, the service and the licenses name nobody. Rust kept the builder's folder in the app until this was fixed.
 - The setup guide, and how to make a release, are in [docs](../docs/setup.md).
 
-**Not started:** lane A (Mac), signing, and updates from inside the app.
-
-**Needs the owner:** whether there is a Mac to test on, whether to pay for signing, and how playlists and undo history move between computers.
+**Not started:** updates from inside the app.
 
 ## Lanes
 
@@ -21,13 +32,11 @@
 Owns the Mac code in `service/redock/platform/` and the Tauri Mac settings.
 
 - Mac versions of drive detection, app checks, paths and eject.
-- Builds for Apple Silicon and Intel, macOS 12.3 or later.
+- Builds for Apple Silicon, macOS 13.3 or later. Intel later.
 - Ask for removable drive access clearly.
 - Handle Music and Finder opening or syncing the iPod.
-- The same FAT32 iPod and exFAT SSD must work on both computers without duplicates. Each computer has its own Redock database, so pairing and playlists need an export and import, or a file kept with the library.
+- The same FAT32 iPod and exFAT SSD must work on both computers without duplicates. Each computer has its own Redock database, and nothing moves between them.
 - **Done when:** the real iPod checklist passes on a Mac, then again on Windows.
-
-**Decide first:** how playlists, confirmed matches and undo history move between computers.
 
 ### B. Installers
 

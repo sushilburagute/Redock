@@ -11,6 +11,7 @@ from redock.engine.contract import (
     DeviceTrack,
     MediaKind,
 )
+from redock.platform.words import APPLES_APP
 
 _PROBLEMS = {
     DeviceReadiness.UNKNOWN: "Redock can't tell which iPod this is. Unplug it and reconnect.",
@@ -21,16 +22,16 @@ _PROBLEMS = {
         "This iPod reports two different models. Unplug it and reconnect."
     ),
     DeviceReadiness.RECOVERY_MODE: (
-        "This iPod is in recovery mode. Restore it with iTunes, then reconnect it."
+        f"This iPod is in recovery mode. Restore it with {APPLES_APP}, then reconnect it."
     ),
     DeviceReadiness.DATABASE_MISSING: (
-        "This iPod has no music library yet. Set it up in iTunes, then reconnect it."
+        f"This iPod has no music library yet. Set it up in {APPLES_APP}, then reconnect it."
     ),
     DeviceReadiness.DATABASE_INITIALIZABLE: (
-        "This iPod has no music library yet. Set it up in iTunes, then reconnect it."
+        f"This iPod has no music library yet. Set it up in {APPLES_APP}, then reconnect it."
     ),
     DeviceReadiness.DATABASE_UNSUPPORTED: (
-        "This iPod's library is in a format Redock can't read. Sync it once with iTunes."
+        f"This iPod's library is in a format Redock can't read. Sync it once with {APPLES_APP}."
     ),
     DeviceReadiness.INSPECTION_FAILED: (
         "Redock couldn't read this iPod. Unplug it, reconnect it and try again."

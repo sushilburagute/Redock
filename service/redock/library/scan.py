@@ -21,7 +21,9 @@ from redock.library.audio import (
     UnreadableAudioError,
     read_audio,
 )
-from redock.platform.drives import Drives
+from redock.platform.drives import Drives, drive_root
+from redock.platform.files import steady_name
+from redock.platform.words import SYSTEM
 
 SKIPPED_FOLDERS = frozenset(
     {"new downloads", ".redock-trash", "_originals", "_duplicates", "_problems"}
@@ -69,9 +71,10 @@ class Library:
         path, volume = Path(row["path"]), row["volume_id"]
         online = self._is_there(path, volume)
         if not online:
+            was = drive_root(path)
             for drive in self._drives.roots():
-                moved = drive / path.relative_to(path.anchor)
-                if drive != Path(path.anchor) and self._is_there(moved, volume):
+                moved = drive / path.relative_to(was)
+                if drive != was and self._is_there(moved, volume):
                     with self._db.write() as db:
                         db.execute(
                             "UPDATE library_root SET path = ? WHERE id = ?",
@@ -212,7 +215,7 @@ class Library:
             except UnreadableAudioError as error:
                 return file, None, str(error)
             except OSError:
-                return file, None, "Windows couldn't read this file."
+                return file, None, f"{SYSTEM} couldn't read this file."
 
         with ThreadPoolExecutor(READERS, thread_name_prefix="scan") as readers:
             for start in range(0, len(changed), SAVE_EVERY):
@@ -316,7 +319,7 @@ class Library:
         def stop(error: OSError) -> None:
             # Half a list would mark the other half as missing.
             raise JobFailedError(
-                f"Windows couldn't open the folder {Path(error.filename or root).name}. "
+                f"{SYSTEM} couldn't open the folder {Path(error.filename or root).name}. "
                 "Nothing was changed."
             ) from error
 
@@ -325,11 +328,11 @@ class Library:
             here = Path(folder)
             folders[:] = [
                 name
-                for name in folders
+                for name in sorted(folders)  # Windows sorts them; a Mac may not
                 if name.casefold() not in SKIPPED_FOLDERS
                 and not self._drives.is_hidden(here / name)
             ]
-            for name in names:
+            for name in sorted(names):
                 path = here / name
                 suffix = path.suffix.lower()
                 if suffix not in SUPPORTED and suffix not in LISTED_ONLY:
@@ -337,7 +340,7 @@ class Library:
                 if self._drives.is_hidden(path):
                     continue
                 stat = path.stat()
-                yield _found(path.relative_to(root).as_posix(), stat)
+                yield _found(steady_name(path.relative_to(root).as_posix()), stat)
 
     def _volume(self, root_id: int) -> str:
         row = (

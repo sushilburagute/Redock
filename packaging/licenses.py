@@ -1,6 +1,7 @@
 """Gathers the license of everything inside Redock's builds into one folder."""
 
 import json
+import platform
 import re
 import shutil
 import subprocess
@@ -64,7 +65,10 @@ def _python() -> dict[str, tuple[str, list[str]]]:
 
 
 def _rust() -> dict[str, tuple[str, list[str]]]:
-    target = {"win32": "x86_64-pc-windows-msvc"}.get(sys.platform)
+    mac = "aarch64" if platform.machine() == "arm64" else "x86_64"
+    target = {"win32": "x86_64-pc-windows-msvc", "darwin": f"{mac}-apple-darwin"}.get(
+        sys.platform
+    )
     only = ["--filter-platform", target] if target else []
     shown = subprocess.run(
         ["cargo", "metadata", "--format-version", "1", "--locked", *only],

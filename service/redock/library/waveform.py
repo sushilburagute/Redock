@@ -3,12 +3,12 @@
 import array
 import shutil
 import subprocess
-import sys
 import threading
 from pathlib import Path
 
 from redock.db.database import Database
 from redock.library.scan import Library
+from redock.platform.tools import NO_WINDOW
 
 POINTS = 120
 SAMPLES_PER_SECOND = 8000
@@ -81,7 +81,7 @@ def _samples(ffmpeg: str, path: Path) -> "array.array[int] | None":
             capture_output=True,
             stdin=subprocess.DEVNULL,
             timeout=TIMEOUT,
-            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+            creationflags=NO_WINDOW,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

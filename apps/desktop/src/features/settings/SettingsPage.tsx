@@ -13,6 +13,7 @@ import { go, usePart } from '../../lib/route'
 import { setTheme, useTheme, type Theme } from '../../lib/theme'
 import { Logs } from './Logs'
 import { OnlineServices, TagStyle } from './TagSettings'
+import { system } from '../../lib/system'
 
 const GROUPS: { title: string; parts: { id: string; label: string; icon: Icon; show: () => ReactNode }[] }[] = [
   {
@@ -103,7 +104,7 @@ function Folders() {
 }
 
 const THEMES: { id: Theme; label: string; icon: Icon }[] = [
-  { id: 'match', label: 'Match Windows', icon: Desktop },
+  { id: 'match', label: `Match ${system.name}`, icon: Desktop },
   { id: 'dark', label: 'Dark', icon: Moon },
   { id: 'light', label: 'Light', icon: Sun },
 ]
@@ -128,20 +129,21 @@ function Appearance() {
 
 function Helpers() {
   const tools = useStatus().data?.tools
-  const helper = (name: string, use: string, there: boolean | undefined, winget: string) => (
+  const helper = (name: string, use: string, there: boolean | undefined, winget: string, brew: string) => (
     <li className="flex items-start gap-2.5 border-t border-line-subtle py-3 first:border-0 first:pt-0">
       {there ? <CheckCircle weight="fill" className="mt-0.5 shrink-0 text-success" /> : <WarningCircle weight="fill" className="mt-0.5 shrink-0 text-warning" />}
       <div className="min-w-0 max-w-[34rem] flex-1">
         <span className="block type-ui text-fg">{name}, {there ? 'installed' : 'not installed'}</span><span className="type-body text-fg-tertiary">{use}</span>
-        {!there && <Copyable label={`Command to install ${name}`} value={`winget install --id ${winget} --exact`} />}
+        {!there && <Copyable label={`Command to install ${name}`} value={system.mac ? `brew install ${brew}` : `winget install --id ${winget} --exact`} />}
       </div>
     </li>
   )
   return (
     <Setting title="Helper programs" note="Free programs that Redock uses. To install one, paste its command into Terminal, then close Redock and open it again.">
+      {system.mac && <p className="max-w-[66ch] type-body text-fg-tertiary">The commands need Homebrew. Install it first from brew.sh.</p>}
       <ul className="mt-4">
-        {helper('FFmpeg', 'Draws waveforms, and converts songs and videos the iPod can’t play. Needed to add anything to the iPod.', tools?.ffmpeg, 'Gyan.FFmpeg')}
-        {helper('Chromaprint', 'Finds duplicates by how they sound, and checks new music for copies.', tools?.fpcalc, 'AcoustID.Chromaprint')}
+        {helper('FFmpeg', 'Draws waveforms, and converts songs and videos the iPod can’t play. Needed to add anything to the iPod.', tools?.ffmpeg, 'Gyan.FFmpeg', 'ffmpeg')}
+        {helper('Chromaprint', 'Finds duplicates by how they sound, and checks new music for copies.', tools?.fpcalc, 'AcoustID.Chromaprint', 'chromaprint')}
       </ul>
     </Setting>
   )

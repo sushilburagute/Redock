@@ -9,11 +9,12 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Literal
 
+from redock.platform.tools import NO_WINDOW
+from redock.platform.words import COMPUTER
 from redock.video.probe import (
     DEMUXERS,
     FASTEST,
     HIGHEST_RATE,
-    NO_WINDOW,
     Facts,
     UnreadableVideoError,
     read_video,
@@ -129,7 +130,8 @@ def make(
     except (OSError, UnreadableVideoError) as error:
         target.unlink(missing_ok=True)
         raise VideoError(
-            "This video couldn't be converted. Check that it plays, and that this PC has space."
+            "This video couldn't be converted. "
+            f"Check that it plays, and that this {COMPUTER} has space."
         ) from error
     except BaseException:
         with suppress(OSError):

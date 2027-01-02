@@ -12,6 +12,7 @@ from redock.batches.device import SPARE_BYTES as IPOD_SPARE_BYTES
 from redock.batches.service import CAN_CONTINUE, SPARE_BYTES, size_on_ipod
 from redock.batches.store import Batch, Item
 from redock.core import Redock
+from redock.platform.words import COMPUTER
 
 
 def next_steps(
@@ -73,7 +74,7 @@ def _room(redock: Redock, batch: Batch, left: list[Item]) -> list[str]:
         if short > 0:
             steps.append(f"Make {_size(short)} more room on the iPod.")
     if (short := redock.batches.short_for_videos(left)) > 0:
-        steps.append(f"Free {_size(short)} on this PC, where videos are prepared.")
+        steps.append(f"Free {_size(short)} on this {COMPUTER}, where videos are prepared.")
     root = redock.library.root()
     if (
         root

@@ -10,6 +10,7 @@ from redock.batches.propose import Proposals
 from redock.batches.store import Batch, Source
 from redock.db.database import Database
 from redock.library.scan import Library
+from redock.platform.drives import drive_root
 from redock.playlists.reading import read_playlist, same_path, same_song
 from redock.playlists.store import Entry, Playlist, PlaylistStore
 from redock.spotify.matching import Match, OwnedSong, SpotifySong, match_songs
@@ -253,7 +254,7 @@ class Playlists:
             lines.append(
                 f"#EXTINF:{round(duration / 1000)},{_one_line(f'{song.artist} - {song.title}')}"
             )
-            same_drive = path.anchor.casefold() == folder.anchor.casefold()
+            same_drive = drive_root(path) == drive_root(folder)
             lines.append(os.path.relpath(path, folder) if same_drive else str(path))
         name = (
             re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", playlist.name).strip(" .")[:120] or "Playlist"
