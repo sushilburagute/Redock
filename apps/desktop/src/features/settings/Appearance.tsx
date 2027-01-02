@@ -1,8 +1,11 @@
 import { Desktop, Moon, Sun, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/check'
 import { cn } from '../../lib/cn'
 import { ACCENTS, THEMES, type Mode, type Theme } from '../../lib/looks'
+import { go } from '../../lib/route'
+import { spreadNext } from '../../lib/spread'
 import { system } from '../../lib/system'
 import { setLook, useLook, useSide } from '../../lib/theme'
 
@@ -14,7 +17,7 @@ const MODES: { id: Mode; label: string; icon: Icon }[] = [
 const FOCUS = 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand'
 
 export function Appearance() {
-  const { mode, theme, accent, covers } = useLook()
+  const { mode, theme, accent, covers, spread } = useLook()
   const side = useSide()
   const own = theme === 'redock' ? undefined : theme
   return (
@@ -57,6 +60,13 @@ export function Appearance() {
           <Checkbox id="cover-colors" checked={covers} onChange={(event) => setLook({ covers: event.target.checked })} className="mt-px" />
           <span>Use colors from album covers<span className="block type-meta text-fg-tertiary">In the player, in Cover Flow and at the top of an album</span></span>
         </label>
+        <div className="mt-3 flex items-start gap-4">
+          <label htmlFor="cover-spread" className="flex w-fit items-start gap-2 type-ui text-fg">
+            <Checkbox id="cover-spread" checked={spread} onChange={(event) => setLook({ spread: event.target.checked })} className="mt-px" />
+            <span>Spread the covers out when your music is ready<span className="block type-meta text-fg-tertiary">In Cover Flow, once for each new music folder</span></span>
+          </label>
+          <Button variant="secondary" size="sm" disabled={!spread} onClick={() => { spreadNext(); go('coverflow') }}>Show me</Button>
+        </div>
       </Choices>
     </div>
   )

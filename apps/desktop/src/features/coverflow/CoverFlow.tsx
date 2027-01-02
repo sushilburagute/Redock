@@ -4,12 +4,16 @@ import { useMedia } from '../../api/queries'
 import { useCoverColor } from '../../components/coverColor'
 import { cn } from '../../lib/cn'
 import type { Group } from '../../lib/songs'
+import { spreadDone, spreadIsDue } from '../../lib/spread'
+import { getLook } from '../../lib/theme'
 import { AlbumBack } from './AlbumBack'
 import { place, settle, type Spring } from './motion'
 
 /** Covers drawn on each side of the middle. The rest don't exist until they're near. */
 const EACH_SIDE = 7
 const DRAG_START = 5
+/** Milliseconds the covers stay in one pile before they spread out. */
+const PILE = 350
 const still = window.matchMedia('(prefers-reduced-motion: reduce)')
 /** Where the owner was, for when they come back to this page. */
 let lastAlbum = ''
@@ -21,7 +25,7 @@ const clamp = (value: number, last: number) => Math.max(0, Math.min(last, value)
  * Covers are moved by writing their transform straight to the page, once a frame. React
  * only hears about it when another album reaches the middle.
  */
-export function CoverFlow({ albums }: { albums: Group[] }) {
+export function CoverFlow({ albums, fresh }: { albums: Group[]; /** These aren't about to be replaced. */ fresh: boolean }) {
   const last = albums.length - 1
   const id = useId()
   const stage = useRef<HTMLDivElement>(null)
@@ -37,12 +41,14 @@ export function CoverFlow({ albums }: { albums: Group[] }) {
   const frame = useRef(0)
   const drag = useRef<{ x: number; from: number; moved: boolean; last: number; time: number; speed: number } | null>(null)
   const sizeRef = useRef(size)
+  /** How far apart the covers are: 0 is one pile, and 1 is where they belong. */
+  const spread = useRef(1)
 
   const draw = useCallback(() => {
     const { at } = spring.current
     for (const element of stage.current?.querySelectorAll<HTMLElement>('[data-index]') ?? []) {
       const distance = Number(element.dataset.index) - at
-      element.style.transform = place(distance, sizeRef.current)
+      element.style.transform = place(distance * spread.current, sizeRef.current)
       element.style.zIndex = String(1000 - Math.round(Math.abs(distance) * 10))
     }
     if (slider.current) slider.current.value = String(at)
@@ -97,6 +103,33 @@ export function CoverFlow({ albums }: { albums: Group[] }) {
 
   // New covers need their place before they're seen.
   useLayoutEffect(draw)
+
+  // Once for each new music folder, the covers start as one pile and spread out from the middle.
+  useLayoutEffect(() => {
+    if (!fresh || !spreadIsDue()) return
+    if (still.matches || !getLook().spread) return spreadDone()
+    spread.current = 0
+    draw()
+    const began = performance.now()
+    let before = began
+    let now: Spring = { at: 0, speed: 0 }
+    const step = (time: number) => {
+      // A moment as a pile first, which also lets the covers arrive.
+      if (time - began > PILE) {
+        now = settle(now, 1, Math.min(0.05, Math.max(0, time - before) / 1000), 8)
+        spread.current = now.at
+        draw()
+      }
+      before = time
+      if (now.at === 1) spreadDone()
+      else frame = requestAnimationFrame(step)
+    }
+    let frame = requestAnimationFrame(step)
+    return () => {
+      cancelAnimationFrame(frame)
+      spread.current = 1
+    }
+  }, [fresh, draw])
 
   // React listens for the wheel without being able to stop the page from scrolling.
   useEffect(() => {

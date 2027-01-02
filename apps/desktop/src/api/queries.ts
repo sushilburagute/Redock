@@ -21,6 +21,8 @@ export interface Loaded<T> {
   data: T | undefined
   error: Error | null
   refetch: () => unknown
+  /** It's from before something changed, and the new one is on its way. */
+  old?: boolean
 }
 
 /** The newest answer of one kind, such as the songs from before a scan. */
@@ -32,9 +34,9 @@ export function lastGood<T>(client: QueryClient, kind: unknown): T | undefined {
 /** Failing to load something again keeps what was there. `main.tsx` says that it's old. */
 const KEEP = { placeholderData: keepPreviousData, meta: { keep: true } }
 
-function useKept<T>(kind: string, { data, error, refetch }: UseQueryResult<T>): Loaded<T> {
+function useKept<T>(kind: string, { data, error, refetch, isPlaceholderData }: UseQueryResult<T>): Loaded<T> {
   const client = useQueryClient()
-  return { data: data ?? (error ? lastGood<T>(client, kind) : undefined), error, refetch }
+  return { data: data ?? (error ? lastGood<T>(client, kind) : undefined), error, refetch, old: isPlaceholderData }
 }
 
 /** The ones that failed with nothing to show instead. */

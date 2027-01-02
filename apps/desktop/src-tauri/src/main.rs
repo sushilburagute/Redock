@@ -21,7 +21,10 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![service::service_address])
+        .invoke_handler(tauri::generate_handler![
+            service::service_address,
+            service::restart_service
+        ])
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 std::thread::spawn(move || {

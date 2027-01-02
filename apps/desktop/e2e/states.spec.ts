@@ -112,3 +112,90 @@ test('nothing in a toolbar moves while a page loads', async ({ page }) => {
     expect((await places()).slice(0, before.length)).toEqual(before)
   }
 })
+
+const scanOf = (done: number) => ({ id: 1, kind: 'scan', status: 'running', done, total: 5000, message: 'Reading songs', detail: '03 Slow Tide.mp3', since: Date.now() / 1000 - 40 })
+// The service's answers, changed on their way here.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const changeStatus = (page: Page, edit: (body: any) => object) => page.route(api('status'), async (route) => {
+  const response = await route.fetch()
+  await route.fulfill({ response, json: edit(await response.json()) })
+})
+
+test('the first scan shows how far it is, and the covers spread out once when it’s done', async ({ page }) => {
+  let scanning = true
+  await changeStatus(page, (body) => (scanning ? { ...body, library: { ...body.library, last_scan: null }, jobs: [scanOf(1204)] } : body))
+  await page.goto('/#coverflow')
+  const scan = page.getByRole('region', { name: 'Reading your music folder' })
+  await expect(scan).toContainText('1,204', { timeout: 90_000 })
+  await expect(scan).toContainText('03 Slow Tide.mp3')
+  await expect(scan.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1204')
+  scanning = false
+  await expect(page.getByRole('listbox', { name: 'Albums' })).toBeVisible({ timeout: 20_000 })
+  await expect.poll(() => gap(page), { timeout: 5000 }).toBeGreaterThan(50)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('spread-next'))).toBeNull()
+})
+
+/** How far the next cover is from the middle one. */
+const gap = (page: Page) => page.locator('[data-index="1"]').evaluate((one) => new DOMMatrix((one as HTMLElement).style.transform).m41)
+
+test('the covers’ spread can be seen again from Settings, and turned off', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { least: number }
+    seen.least = Infinity
+    const look = () => {
+      const one = document.querySelector<HTMLElement>('[data-index="1"]')
+      if (one?.style.transform) seen.least = Math.min(seen.least, new DOMMatrix(one.style.transform).m41)
+      requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+  const least = () => page.evaluate(() => (window as unknown as { least: number }).least)
+  await open(page, 'coverflow')
+  await expect.poll(() => gap(page)).toBeGreaterThan(50)
+  await page.goto('/#settings/appearance')
+  await page.reload()
+  await page.getByRole('button', { name: 'Show me' }).click()
+  await expect.poll(() => gap(page)).toBeGreaterThan(50)
+  expect(await least()).toBe(0)
+  await page.goto('/#settings/appearance')
+  await page.getByLabel(/Spread the covers out/).uncheck()
+  await expect(page.getByRole('button', { name: 'Show me' })).toBeDisabled()
+  await page.evaluate(() => localStorage.setItem('spread-next', 'yes'))
+  await page.goto('/#coverflow')
+  await page.reload()
+  await expect(page.getByRole('listbox', { name: 'Albums' })).toBeVisible()
+  expect(await least()).toBeGreaterThan(50)
+})
+
+test('an iPod that is read for the first time is announced', async ({ page }) => {
+  let reading = true
+  await changeStatus(page, (body) => (reading ? { ...body, ipod: { ...body.ipod, last_read: null, reading: true } } : body))
+  await page.goto('/#ipod')
+  await expect(page.getByRole('heading', { name: 'Reading your iPod' })).toBeVisible({ timeout: 90_000 })
+  reading = false
+  await expect(page.getByText(/is ready\. [\d,]+ songs on it match your library\./)).toBeVisible({ timeout: 20_000 })
+})
+
+test('Redock says when it can’t start, and can try again', async ({ page }) => {
+  await page.route(api('status'), (route) => route.abort())
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Starting Redock' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Redock couldn’t start' })).toBeVisible({ timeout: 20_000 })
+  await page.unroute(api('status'))
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible({ timeout: 90_000 })
+})
+
+test('losing the service moves nothing, and a restart brings it back', async ({ page }) => {
+  await open(page)
+  const list = page.getByRole('listbox', { name: 'Songs' })
+  const before = await list.boundingBox()
+  await page.route(api('**'), (route) => route.abort())
+  const lost = page.getByRole('alert').filter({ hasText: 'Redock stopped answering' })
+  await expect(lost).toBeVisible({ timeout: 20_000 })
+  expect(await list.boundingBox()).toEqual(before)
+  await page.unroute(api('**'))
+  await lost.getByRole('button', { name: 'Restart' }).click()
+  await expect(lost).toBeHidden({ timeout: 20_000 })
+  await expect(list).toBeVisible()
+})

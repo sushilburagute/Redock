@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, CheckCircle, Copy, DeviceMobile, FolderPlus, HardDrives, Tag, type Icon } from '@phosphor-icons/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Meter } from '../../components/Meter'
 import { Pane } from '../../components/Page'
 import { Signature } from '../../components/Signature'
@@ -32,13 +32,15 @@ const SLIDES: { title: string; text: string; picture: () => ReactNode }[] = [
 
 /** Four short slides. They move only when asked, and can be skipped from any of them. */
 export function Introduction({ newHere }: { newHere: boolean }) {
-  const [at, setAt] = useState(0)
+  const [{ at, by }, setPlace] = useState({ at: 0, by: 0 })
+  /** Slides move for a click. The keyboard changes them at once. */
+  const show = (to: number, keyboard: boolean) => setPlace({ at: to, by: keyboard ? 0 : Math.sign(to - at) })
   const last = at === SLIDES.length - 1
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') finishIntro()
       const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
-      if (step) setAt((now) => Math.max(0, Math.min(SLIDES.length - 1, now + step)))
+      if (step) setPlace((now) => ({ at: Math.max(0, Math.min(SLIDES.length - 1, now.at + step)), by: 0 }))
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -51,9 +53,9 @@ export function Introduction({ newHere }: { newHere: boolean }) {
     <Pane>
       <section aria-roledescription="carousel" aria-label="Introduction to Redock" className="flex min-h-0 flex-1 flex-col">
         <div aria-live="polite" className="grid min-h-0 flex-1 place-items-center overflow-y-auto px-10">
-          <div key={at} role="group" aria-roledescription="slide" aria-label={`${at + 1} of ${SLIDES.length}`} className="grid w-full max-w-[56rem] animate-fade grid-cols-[minmax(0,1fr)_minmax(0,26rem)] items-center gap-12 py-8">
+          <div key={at} role="group" aria-roledescription="slide" aria-label={`${at + 1} of ${SLIDES.length}`} style={{ '--step': `${by * 24}px` } as CSSProperties} className={cn('grid w-full max-w-[56rem] grid-cols-[minmax(0,1fr)_minmax(0,26rem)] items-center gap-12 py-8', by > 0 ? 'animate-onward' : by < 0 && 'animate-back')}>
             <div>
-              <h1 className="text-[24px] leading-[30px] font-strong tracking-[-0.022em] text-balance text-fg">{slide.title}</h1>
+              <h1 className="type-display text-balance text-fg">{slide.title}</h1>
               <p className="mt-3 max-w-[44ch] type-body text-pretty">{slide.text}</p>
             </div>
             {/* The words say everything the picture shows. */}
@@ -64,16 +66,16 @@ export function Introduction({ newHere }: { newHere: boolean }) {
           <Signature className="justify-self-start" />
           <div className="flex">
             {SLIDES.map(({ title }, index) => (
-              <button key={title} type="button" aria-label={`Slide ${index + 1}: ${title}`} aria-current={index === at} onClick={() => setAt(index)} className="group grid size-6 place-items-center rounded-md">
+              <button key={title} type="button" aria-label={`Slide ${index + 1}: ${title}`} aria-current={index === at} onClick={(event) => show(index, event.detail === 0)} className="group grid size-6 place-items-center rounded-md">
                 <span className={cn('h-2.5 w-[3px] rounded-[1px] transition-colors ease-out', index === at ? 'bg-fg' : 'bg-surface-4 group-hover:bg-fg-quaternary')} />
               </button>
             ))}
           </div>
           <div className="flex gap-2 justify-self-end">
             {!last && <Button variant="ghost" onClick={finishIntro}>Skip</Button>}
-            {at > 0 && <Button variant="secondary" onClick={() => setAt(at - 1)}><ArrowLeft size={14} />Back</Button>}
+            {at > 0 && <Button variant="secondary" onClick={(event) => show(at - 1, event.detail === 0)}><ArrowLeft size={14} />Back</Button>}
             {/* One button throughout, so the focus stays put when its words change. */}
-            <Button onClick={() => (last ? finishIntro() : setAt(at + 1))}>
+            <Button onClick={(event) => (last ? finishIntro() : show(at + 1, event.detail === 0))}>
               {last ? (newHere ? 'Choose your music folder' : 'Done') : 'Next'}{!last && <ArrowRight size={14} />}
             </Button>
           </div>
@@ -94,16 +96,11 @@ function Line({ icon: Icon, name, value, tone }: { icon: Icon; name: string; val
 }
 
 function Compare() {
-  const [lit, setLit] = useState(0)
-  useEffect(() => {
-    const timer = setInterval(() => setLit((now) => Math.min(27, now + 1)), 22)
-    return () => clearInterval(timer)
-  }, [])
   return (
     <>
       <div className="mb-5 flex items-center justify-between">
         <HardDrives size={28} weight="light" className="text-fg-secondary" />
-        <Meter lit={lit} color="bg-fg-secondary" className="gap-[3px] [&>span]:h-4 [&>span]:w-1" />
+        <Meter fill lit={27} className="gap-[3px] [&_span]:h-4 [&_span]:w-1" />
         <DeviceMobile size={28} weight="light" className="text-fg-secondary" />
       </div>
       <Line icon={CheckCircle} tone="text-success" name="On both" value="1,458 songs" />

@@ -19,7 +19,7 @@ const change = (page: Page, path: string, edit: (body: Body) => Body) => page.ro
 const fail = (page: Page, path: string) => page.route(`**/api/v1/${path}`, (route) => route.fulfill({ status: 500, json: { detail: 'The drive stopped answering. Connect it again, then try again.' } }))
 const noSongs = (page: Page) => change(page, 'tracks', () => ({ songs: [] }))
 const job = (kind: string, more: object) => ({ id: 1, kind, status: 'running', done: 0, total: 0, message: '', detail: '', since: Date.now() / 1000 - 40, ...more })
-const scanning = (page: Page, total: number) => change(page, 'status', (body) => ({ ...body, library: { ...body.library, last_scan: null }, jobs: [job('scan', { done: 1204, total, message: 'Reading songs' })] }))
+const scanning = (page: Page, total: number) => change(page, 'status', (body) => ({ ...body, library: { ...body.library, last_scan: null }, jobs: [job('scan', { done: 1204, total, message: 'Reading songs', detail: '03 Slow Tide.mp3' })] }))
 
 const STATES: { name: string; route: string; set?: (page: Page) => Promise<unknown>; then?: (page: Page) => Promise<unknown> }[] = [
   { name: 'library-failed', route: 'library', set: (page) => fail(page, 'tracks') },
@@ -44,6 +44,10 @@ const STATES: { name: string; route: string; set?: (page: Page) => Promise<unkno
   { name: 'ipod-problem', route: 'ipod', set: (page) => change(page, 'status', (body) => ({ ...body, ipod: { ...body.ipod, last_read: null, problem: 'The iPod’s library file is damaged. Restore a backup, or sync it again.' } })) },
   { name: 'ipod-failed', route: 'ipod', set: (page) => fail(page, 'reports/ipod') },
   { name: 'ipod-backups', route: 'ipod', set: (page) => change(page, 'backups', (body) => ({ ...body, folder: null })), then: (page) => page.getByRole('tab', { name: 'Backups' }).click() },
+  { name: 'starting', route: 'library', set: (page) => page.route('**/api/v1/status', () => undefined) },
+  { name: 'cannot-start', route: 'library', set: (page) => page.route('**/api/v1/status', (route) => route.abort()) },
+  { name: 'lost', route: 'library', then: async (page) => { await page.waitForTimeout(1500); await page.route('**/api/v1/**', (route) => route.abort()); await page.getByRole('button', { name: 'Restart' }).waitFor({ timeout: 20_000 }) } },
+  { name: 'settings', route: 'settings/appearance' },
   { name: 'setup', route: 'library', set: async (page) => { await page.addInitScript(() => localStorage.setItem('introduced', 'yes')); await change(page, 'status', (body) => ({ ...body, library: null })) } },
 ]
 for (const colorScheme of ['dark', 'light'] as const) {

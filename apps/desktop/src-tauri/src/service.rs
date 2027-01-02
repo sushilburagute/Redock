@@ -31,23 +31,41 @@ enum Message {
 }
 
 type Started = Result<Address, String>;
+/// Empty until the service has said something. Each launch has its own.
+type Outcome = Arc<(Mutex<Option<Started>>, Condvar)>;
 
+#[derive(Default)]
 pub struct Service {
-    started: Arc<(Mutex<Option<Started>>, Condvar)>,
+    started: Mutex<Outcome>,
     running: Mutex<Option<(Child, ChildStdin)>>,
+    /// Held while starting again, so that two requests can't start two services.
+    restarting: Mutex<()>,
 }
 
 impl Service {
     pub fn start(app: &AppHandle) -> Self {
-        let service = Self {
-            started: Arc::default(),
-            running: Mutex::default(),
-        };
-        if let Err(error) = service.launch(app) {
-            eprintln!("The service didn't start: {error}");
-            service.settle(Err("not_started".into()));
-        }
+        let service = Self::default();
+        service.begin(app);
         service
+    }
+
+    fn begin(&self, app: &AppHandle) {
+        if let Err(error) = self.launch(app) {
+            eprintln!("The service didn't start: {error}");
+            settle(&self.outcome(), Err("not_started".into()));
+        }
+    }
+
+    /// Stops the service the way closing Redock does, letting it finish, and starts a new one.
+    fn restart(&self, app: &AppHandle) {
+        let _one_at_a_time = self.restarting.lock().unwrap();
+        self.stop();
+        *self.started.lock().unwrap() = Outcome::default();
+        self.begin(app);
+    }
+
+    fn outcome(&self) -> Outcome {
+        Arc::clone(&self.started.lock().unwrap())
     }
 
     fn launch(&self, app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
@@ -61,7 +79,7 @@ impl Service {
         writeln!(input, "{token}")?;
         *self.running.lock().unwrap() = Some((child, input));
 
-        let started = Arc::clone(&self.started);
+        let started = self.outcome();
         std::thread::spawn(move || {
             for line in BufReader::new(output).lines().map_while(Result::ok) {
                 match serde_json::from_str(&line) {
@@ -76,10 +94,6 @@ impl Service {
             settle(&started, Err("not_started".into()));
         });
         Ok(())
-    }
-
-    fn settle(&self, outcome: Started) {
-        settle(&self.started, outcome);
     }
 
     /// Waits until the service is listening, or says why it isn't.
@@ -104,6 +118,7 @@ impl Service {
             }
         }
         let _ = child.kill();
+        let _ = child.wait();
     }
 }
 
@@ -155,8 +170,20 @@ fn command(app: &AppHandle) -> Result<Command, tauri::Error> {
 
 #[tauri::command]
 pub async fn service_address(app: AppHandle) -> Started {
-    let started = Arc::clone(&app.state::<Service>().started);
+    let started = app.state::<Service>().outcome();
     tauri::async_runtime::spawn_blocking(move || Service::address(&started))
         .await
         .unwrap_or(Err("not_started".into()))
+}
+
+/// For when the service couldn't start, or stopped answering.
+#[tauri::command]
+pub async fn restart_service(app: AppHandle) -> Started {
+    tauri::async_runtime::spawn_blocking(move || {
+        let service = app.state::<Service>();
+        service.restart(&app);
+        Service::address(&service.outcome())
+    })
+    .await
+    .unwrap_or(Err("not_started".into()))
 }
