@@ -1,5 +1,6 @@
 import { Article, CheckCircle, Desktop, FolderOpen, Globe, Info, Moon, PaintBrush, Sun, Tag, Toolbox, WarningCircle, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import appIcon from '../../assets/icon.svg'
 import { useActions, useBackupActions, useBackups, useIntake, useIntakeActions, useStatus } from '../../api/queries'
 import { Copyable } from '../../components/Copyable'
 import { FolderPicker } from '../../components/FolderPicker'
@@ -153,6 +154,7 @@ function About() {
   const version = useStatus().data?.version
   return (
     <Setting title="About Redock">
+      <img src={appIcon} alt="" width={64} height={64} className="mt-2 mb-3" />
       <p className="mt-1 type-body">Made by Sushil Buragute <Signature className="ml-1" /></p>
       <p className="mt-1 mb-4 max-w-[66ch] type-meta text-fg-tertiary">Redock {version}. Free software under GPL-3.0-or-later, built on the iPod engine from iOpenPod by John Gibbons. Not affiliated with Apple, Spotify or iOpenPod.</p>
       <Button variant="secondary" onClick={replayIntro}>Show the introduction</Button>

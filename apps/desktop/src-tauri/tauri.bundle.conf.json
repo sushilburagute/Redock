@@ -20,6 +20,8 @@
       "nsis": {
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico",
+        "headerImage": "../../../packaging/windows/header.bmp",
+        "sidebarImage": "../../../packaging/windows/sidebar.bmp",
         "installerHooks": "../../../packaging/windows/hooks.nsh"
       }
     }

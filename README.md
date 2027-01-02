@@ -1,4 +1,4 @@
-# Redock
+# <picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg"><img src="brand/logo-light.svg" alt="Redock" height="72"></picture>
 
 An open-source desktop app for organizing and syncing an iPod Classic (6th gen), with Claude
 or Codex as a helper. They can explore the library and propose changes. Only you can approve
