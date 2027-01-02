@@ -68,7 +68,6 @@ These features have only been used on made-up music.
 | C26 | Covers for videos | Videos arrive without a picture in the iPod's menus | Phase 4 |
 | C27 | Say which assistant suggested a change | Claude and Codex share one key, so Redock can only say "an assistant". Separate keys would also allow removing one | Assistants |
 | C28 | Check the support file for anything private | It was only tested with made-up names. Read a real one before sending it to anyone | Phase 4 |
-| C29 | Update Redock from inside the app | People have to download each new installer. It needs a signing key that the owner keeps | Phase 5 |
 | C30 | Say so when FFmpeg is missing, before a sync is reviewed | Redock can't add anything without it, and only Settings says so up front | Phase 5 |
 | C31 | Start each run of the browser tests from fresh data | A run that is cut off leaves the made-up library half changed, and the next run then fails. Until then, delete `redock-e2e` in the temp folder | Phase 5 |
 | C32 | Build for Intel Macs | The `cryptography` package no longer comes ready-made for them, so it has to be compiled first | Phase 5 |
@@ -81,6 +80,7 @@ These features have only been used on made-up music.
 | # | What | PR |
 | --- | --- | --- |
 | C25 | Keep finished video copies when a change stops, so nothing is converted twice | [#24](https://github.com/sushilburagute/Redock/pull/24) |
+| C29 | Update Redock from inside the app, on Windows. Macs follow once their test passes | [#34](https://github.com/sushilburagute/Redock/pull/34), [#35](https://github.com/sushilburagute/Redock/pull/35) |
 | C18 | Test the packaged service | [#25](https://github.com/sushilburagute/Redock/pull/25) |
 | C19 | Take personal paths out of `plans/`. Older commits still have them | [#25](https://github.com/sushilburagute/Redock/pull/25) |
 
