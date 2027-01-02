@@ -2,7 +2,10 @@
 
 import json
 import shutil
+import subprocess
+import sys
 import threading
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -12,6 +15,7 @@ import pytest
 from redock.batches.service import NotAllowedError, find_ffmpeg
 from redock.batches.store import Batch
 from redock.engine.contract import DeviceTrack, MediaKind
+from redock.platform.tools import stop_program
 from redock.sample.videos import BROKEN, make_video, write_videos
 from redock.video import convert
 from redock.video.convert import Quality, StoppedError, VideoError, expected_size, make
@@ -424,3 +428,16 @@ def test_assistants_see_no_folder_names(world: World) -> None:
     (item,) = world.redock.batches.store.items(batch.id)
     assert _changes(item) == {"video": "music_video"}
     assert str(world.folder) not in json.dumps(_changes(item))
+
+
+def test_stopping_a_launcher_stops_what_it_started() -> None:
+    inner = "import time; print('started', flush=True); time.sleep(60)"
+    launcher = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {inner!r}])"
+    if sys.platform != "win32":
+        launcher = inner  # only Windows has such launchers
+    running = subprocess.Popen([sys.executable, "-c", launcher], stdout=subprocess.PIPE)
+    assert running.stdout
+    assert running.stdout.readline().strip() == b"started"
+    began = time.monotonic()
+    stop_program(running)
+    assert time.monotonic() - began < 20

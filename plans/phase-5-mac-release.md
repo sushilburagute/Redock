@@ -4,9 +4,13 @@
 
 ## Status (January 2, 2027)
 
-**The Mac version is written, but has never run on a Mac.** There is none here, so its own calls to macOS are untested, and no disk image has been built.
+**GitHub builds both apps** when the owner starts it, and adds them to the Releases page with their part of the [changelog](../CHANGELOG.md). See [Make a release](../docs/releasing.md). Nothing has been published yet, so the publishing step itself is untried.
 
-- The service passes its tests on Windows. On Linux, which handles files more like a Mac does, all pass except two that need to identify a drive, which Redock only does on Windows and Macs.
+**The Mac version runs on a Mac,** but nobody has used it, and it has never seen an iPod.
+
+- On GitHub's clean machines, all tests pass on both systems, and both apps install, open and close. On Windows it also uninstalls, and leaves the owner's data.
+- The Mac app was not downloaded there, so how macOS warns about it is untested.
+- Stopping a video left FFmpeg working if Chocolatey had installed it. Redock now stops whatever a launcher started.
 - Linux showed that songs were listed in no fixed order outside Windows. They're sorted now.
 - A plain rename replaces an existing file on a Mac, where Windows refuses. Redock relied on the refusal, so adding a song could have overwritten another. It now refuses everywhere.
 - Finder syncs iPods and can't be closed, so Redock can only ask for Music and TV to be closed. The setup guide says how to turn off Finder's syncing.
@@ -17,7 +21,7 @@
 
 **Decided by the owner:** no paid signing until after a few releases. Playlists and undo history don't move between computers.
 
-**The Windows installer builds**, at about 45 MB. The packaged service passes its own check on made-up music. Nobody has installed it yet, on this PC or a clean one.
+**The Windows installer** is about 45 MB, and works on a clean machine.
 
 - The installer stays out of the owner's data folder, and waits while Redock may be writing to an iPod.
 - The app, the service and the licenses name nobody. Rust kept the builder's folder in the app until this was fixed.

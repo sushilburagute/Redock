@@ -392,6 +392,9 @@ def test_fpcalc_hears_what_the_script_hears(tmp_path: Path, ending: str) -> None
     """The script fingerprints with FFmpeg, and Redock with fpcalc."""
     assert FFMPEG
     assert FPCALC
+    muxers = subprocess.run([FFMPEG, "-v", "error", "-muxers"], capture_output=True).stdout
+    if b" chromaprint " not in muxers:
+        pytest.skip("this FFmpeg can't fingerprint, and Redock doesn't need it to")
     path = make(tmp_path / f"a.{ending}", 1, seconds=40)
     raw = subprocess.run(
         [

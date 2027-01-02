@@ -1,33 +1,51 @@
 # Make a release
 
-For maintainers, on Windows. The result hasn't been signed, so Windows warns people who open it.
+For maintainers. GitHub builds Redock for Windows and Mac and adds both to the [Releases page](https://github.com/sushilburagute/Redock/releases). It only does this when you start it.
 
-1. Set the same version in `apps/desktop/package.json`, `tauri.conf.json`, `Cargo.toml` and `service/pyproject.toml`. The build stops if they differ.
-2. Run every check in [CLAUDE.md](../CLAUDE.md).
-3. Build:
+## 1. Prepare it
 
-   ```powershell
-   uv sync --project service --group package
-   uv run --project service --group package python packaging/build.py
-   ```
-
-4. Check what was built. These use made-up music, and install nothing:
+1. Set the new version. This changes it everywhere it's written:
 
    ```powershell
-   uv run --project service python packaging/check.py
-   uv run --project service python packaging/windows/test_hooks.py
+   uv run --project service python packaging/release.py version 0.2.0
    ```
 
-5. Install it on a PC without Python, Node or Rust. Open it, sync a test iPod, and uninstall it.
-6. Tag the commit, and publish a GitHub release with the installer and the source. **Include `vendor/iopenpod`:** GitHub's own source archive leaves submodules out, and the license requires the complete source.
+2. Add a part for that version at the top of [CHANGELOG.md](../CHANGELOG.md), in plain language. It becomes the text on the release page.
+3. Run the browser tests, `pnpm --filter @redock/desktop e2e`. GitHub runs the other checks, but not these.
+4. Merge it all into `main`.
 
-   ```powershell
-   git archive --format=zip --prefix=Redock/ -o Redock-source.zip HEAD
-   git -C vendor/iopenpod archive --format=zip --prefix=iopenpod/ -o "$PWD/iOpenPod-source.zip" HEAD
-   ```
+## 2. Start it
 
-The installer is in `apps/desktop/src-tauri/target/release/bundle/nsis`.
+On GitHub, open **Actions → Release → Run workflow**. Or run:
 
-## For a Mac
+```powershell
+gh workflow run release.yml
+```
 
-It has to be built on a Mac with Apple silicon: [Try Redock on a Mac](mac-test.md) has the steps. It's signed without an Apple account, so macOS blocks it until the owner allows it. Don't publish it until that page's checks pass.
+| Choice | What it does |
+| --- | --- |
+| Add it to the Releases page | Untick it to only build. You can then download the apps from the run's page |
+| Mark it as an early version | Labels the release as a pre-release. Keep it ticked until [the Mac test](mac-test.md) passes |
+
+GitHub tests the service, builds both apps, then installs, opens and closes each one on a clean machine, with made-up music or none. Each run keeps a picture of the open app. If anything fails, nothing is published.
+
+GitHub sometimes has no Mac free and gives up after 15 minutes. Choose **Re-run failed jobs** on the run's page to go on from there.
+
+It won't publish a version that is already out, or one that isn't in the changelog. The release also holds Redock's source and iOpenPod's, because GitHub's own archive leaves iOpenPod out and the license requires it.
+
+The apps aren't signed with a paid certificate, so Windows and macOS warn people who open them.
+
+## Build it on your own computer
+
+On Windows:
+
+```powershell
+uv sync --project service --group package
+uv run --project service --group package python packaging/build.py
+uv run --project service python packaging/check.py
+uv run --project service python packaging/windows/test_hooks.py
+```
+
+On a Mac, [Try Redock on a Mac](mac-test.md#build-it-yourself) has the steps. The results are in `apps/desktop/src-tauri/target/release/bundle`.
+
+Don't run `packaging/try_app.py` yourself. It's for GitHub's machines, and refuses to run anywhere else.

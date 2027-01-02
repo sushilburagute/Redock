@@ -99,9 +99,10 @@ def check_contents(folder: Path) -> None:
     wrong = [n for n in names if any(part in n for part in NEVER)]
     assert not wrong, wrong[:5]
     home = str(Path.home()).encode()
+    # Parts lists ("sboms") come from a package's own authors, who build on GitHub's machines too.
     private = [
         p.name for p in folder.rglob("*")
-        if p.is_file() and p.suffix in ("", ".py", ".pyc", ".txt", ".json", ".exe") and home.lower() in p.read_bytes().lower()
+        if p.is_file() and "sboms" not in p.parts and p.suffix in ("", ".py", ".pyc", ".txt", ".json", ".exe") and home.lower() in p.read_bytes().lower()
     ]  # fmt: skip
     assert not private, f"These name a folder on this PC: {private[:5]}"
     print(f"{len(names)} files, none that must stay out")
