@@ -58,11 +58,18 @@ def page(script: str) -> object:
 
 
 def shows(text: str) -> Callable[[], bool]:
+    said = ""
+
     def look() -> bool:
+        nonlocal said
         try:
             return bool(page(f"document.body.innerText.includes({json.dumps(text)})"))
-        except (OSError, ValueError, KeyError, RuntimeError, WebSocketException):
-            return False  # the window isn't there yet, or is loading
+        except (OSError, ValueError, KeyError, RuntimeError, WebSocketException) as error:
+            # The window isn't there yet, or is loading.
+            if repr(error) != said:
+                said = repr(error)
+                print(f"The window doesn't answer: {said}", flush=True)
+            return False
 
     return look
 
@@ -78,6 +85,8 @@ def choose_music(folder: Path) -> None:
     """Skips the introduction and picks a folder, as its owner would have done long ago."""
     page(f"""(async () => {{
       localStorage.setItem('introduced', 'yes')
+      // Or it could look by itself first, and the button would be gone.
+      localStorage.setItem('update-checks', 'off')
       const {{ port, token }} = await window.__TAURI_INTERNALS__.invoke('service_address')
       const answer = await fetch(`http://127.0.0.1:${{port}}/api/v1/library`, {{
         method: 'PUT',
@@ -88,6 +97,17 @@ def choose_music(folder: Path) -> None:
       location.hash = 'settings/about'
       location.reload()
     }})()""")
+
+
+def older(updater: dict[str, object]) -> dict[str, object]:
+    """Settings for the older one. Its window can be worked from here, which the environment
+    can't arrange: on GitHub's machines WebView2 didn't listen to it."""
+    config = json.loads((build.TAURI / "tauri.conf.json").read_text("utf-8"))
+    (window,) = config["app"]["windows"]
+    window["additionalBrowserArgs"] = (
+        f"--remote-debugging-port={BROWSER} --remote-allow-origins=*"
+    )
+    return {"version": OLD, "app": {"windows": [window]}, "plugins": {"updater": updater}}
 
 
 def installed(program: Path) -> str:
@@ -128,7 +148,7 @@ def main() -> None:
         "endpoints": [f"{here}/latest.json"],
         "dangerousInsecureTransportProtocol": True,
     }
-    build.app(json.dumps({"version": OLD, "plugins": {"updater": updater}}))
+    build.app(json.dumps(older(updater)))
     (old,) = try_app.BUNDLE.glob(f"nsis/*_{OLD}_*-setup.exe")
 
     server = ThreadingHTTPServer(
@@ -139,10 +159,7 @@ def main() -> None:
     place = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "Redock"
     program = place / "redock.exe"
     assert installed(program).startswith(OLD), installed(program)
-    window = f"--remote-debugging-port={BROWSER} --remote-allow-origins=*"
-    subprocess.Popen(
-        [program], env={**os.environ, "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": window}
-    )
+    subprocess.Popen([program])
     try:
         try_app.wait("The older version opened", shows("Redock"), 120)
         try_app.wait("Its service answers", try_app.answers, 60)
