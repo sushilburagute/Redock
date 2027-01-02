@@ -59,7 +59,7 @@ function WindowControls() {
       <button type="button" aria-label={full ? 'Restore' : 'Maximize'} onClick={act('toggleMaximize')} className={`${CONTROL} hover:bg-surface-3 hover:text-fg`}>
         {full ? <CopySimple size={14} /> : <Square size={14} />}
       </button>
-      <button type="button" aria-label="Close" onClick={act('close')} className={`${CONTROL} hover:bg-[#c42b1c] hover:text-white`}><X size={14} /></button>
+      <button type="button" aria-label="Close" onClick={act('close')} className={`${CONTROL} hover:bg-window-close hover:text-white`}><X size={14} /></button>
     </div>
   )
 }

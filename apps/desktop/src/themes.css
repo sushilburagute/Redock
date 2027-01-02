@@ -1,0 +1,414 @@
+/*
+ * Every colour that depends on the theme. `dark` or `light` and `data-theme` sit on <html>,
+ * and on the small previews in Settings, which show the real thing this way.
+ *
+ * The themes are ported from their makers' published palettes. Shades too faint to read at
+ * 4.5:1 here were moved just far enough, which themes.test.ts checks.
+ */
+
+/* The same in every theme, for dark and for light. */
+:root,
+.dark {
+  color-scheme: dark;
+
+  /* Kinds of thing in a chart, in an order checked for colour blindness on every surface
+     here. They never follow the theme or the accent, so a colour keeps its meaning. */
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+
+  --line-subtle: 5.5%;
+  --line-default: 8.5%;
+  --line-strong: 15%;
+  --fill-rest: 3%;
+  --fill-over: 6%;
+  --thumb-rest: 12%;
+  --thumb-over: 22%;
+  --muted-by: 14%;
+  /* Which way the accent goes when it has to stand out as a line or a word. */
+  --accent-away: white;
+  --accent-toward: black;
+  --accent-lift: 38%;
+  /* How light a colour taken from a cover is made, so that it always shows. */
+  --cover-lightness: 0.74;
+  --cover-wash: 16%;
+
+  --shadow-menu: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 16px 48px rgba(0, 0, 0, 0.45);
+  --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.55);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --scrim-soft: rgba(0, 0, 0, 0.45);
+}
+
+.light {
+  color-scheme: light;
+
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+
+  --line-subtle: 7%;
+  --line-default: 11%;
+  --line-strong: 19%;
+  --fill-rest: 2%;
+  --fill-over: 5%;
+  --thumb-rest: 16%;
+  --thumb-over: 28%;
+  --muted-by: 11%;
+  --accent-away: black;
+  --accent-toward: black;
+  --accent-lift: 12%;
+  --cover-lightness: 0.55;
+  --cover-wash: 13%;
+
+  --shadow-menu: 0 8px 24px rgba(0, 0, 0, 0.14);
+  --shadow-card: 0 16px 48px rgba(0, 0, 0, 0.2);
+  --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.28);
+  --scrim: rgba(0, 0, 0, 0.45);
+  --scrim-soft: rgba(0, 0, 0, 0.3);
+}
+
+:root,
+.dark {
+  --bg-canvas: #08090a;
+  --bg-surface-1: #0f1011;
+  --bg-surface-2: #161719;
+  --bg-surface-3: #1f2023;
+  --bg-surface-4: #28292e;
+
+  --text-primary: #f7f8f8;
+  --text-secondary: #d0d6e0;
+  --text-tertiary: #8a8f98;
+  --text-quaternary: #7c818a;
+
+  --accent: #5e6ad2;
+  --accent-foreground: #ffffff;
+
+  --status-success: #4ea788;
+  --status-warning: #d99b43;
+  --status-danger: #e55353;
+  --status-info: #5e9ed6;
+}
+
+.light {
+  --bg-canvas: #f4f5f6;
+  --bg-surface-1: #ffffff;
+  --bg-surface-2: #f8f9fa;
+  --bg-surface-3: #eef0f2;
+  --bg-surface-4: #e4e6ea;
+
+  --text-primary: #111214;
+  --text-secondary: #3c4149;
+  --text-tertiary: #5e636f;
+  --text-quaternary: #6a707b;
+
+  --accent: #5e6ad2;
+  --accent-foreground: #ffffff;
+
+  --status-success: #2b7a5f;
+  --status-warning: #8f5b0c;
+  --status-danger: #c43838;
+  --status-info: #2a6ca5;
+}
+
+/* GitHub, by Primer. https://primer.style/foundations/color */
+.dark[data-theme='github'] {
+  --bg-canvas: #010409;
+  --bg-surface-1: #0d1117;
+  --bg-surface-2: #151b23;
+  --bg-surface-3: #212830;
+  --bg-surface-4: #2a313c;
+
+  --text-primary: #f0f6fc;
+  --text-secondary: #d1d7e0;
+  --text-tertiary: #9198a1;
+  --text-quaternary: #7d858f;
+
+  --accent: #1f6feb;
+  --accent-foreground: #ffffff;
+
+  --status-success: #3fb950;
+  --status-warning: #d29922;
+  --status-danger: #f85149;
+  --status-info: #4493f8;
+}
+
+.light[data-theme='github'] {
+  --bg-canvas: #f6f8fa;
+  --bg-surface-1: #ffffff;
+  --bg-surface-2: #f6f8fa;
+  --bg-surface-3: #eff2f5;
+  --bg-surface-4: #e6eaef;
+
+  --text-primary: #1f2328;
+  --text-secondary: #393f46;
+  --text-tertiary: #59636e;
+  --text-quaternary: #69727f;
+
+  --accent: #0969da;
+  --accent-foreground: #ffffff;
+
+  --status-success: #1a7f37;
+  --status-warning: #9a6700;
+  --status-danger: #d1242f;
+  --status-info: #0969da;
+}
+
+/* One Dark Pro by binaryify, and Atom’s One Light. */
+.dark[data-theme='onedark'] {
+  --bg-canvas: #1d1f23;
+  --bg-surface-1: #21252b;
+  --bg-surface-2: #282c34;
+  --bg-surface-3: #323842;
+  --bg-surface-4: #3e4452;
+
+  --text-primary: #d7dae0;
+  --text-secondary: #abb2bf;
+  --text-tertiary: #9da5b4;
+  --text-quaternary: #8f949e;
+
+  --accent: #61afef;
+  --accent-foreground: #1d1f23;
+  --accent-toward: white;
+  --accent-lift: 0%;
+
+  --status-success: #98c379;
+  --status-warning: #e5c07b;
+  --status-danger: #e47079;
+  --status-info: #61afef;
+}
+
+.light[data-theme='onedark'] {
+  --bg-canvas: #eaeaeb;
+  --bg-surface-1: #fafafa;
+  --bg-surface-2: #f2f2f3;
+  --bg-surface-3: #e8e8ea;
+  --bg-surface-4: #dcdce0;
+
+  --text-primary: #383a42;
+  --text-secondary: #4b4d57;
+  --text-tertiary: #5a5d68;
+  --text-quaternary: #68696f;
+
+  --accent: #386fe8;
+  --accent-foreground: #ffffff;
+
+  --status-success: #257827;
+  --status-warning: #8e5f00;
+  --status-danger: #c1342b;
+  --status-info: #006fa6;
+}
+
+/* Dracula, and Alucard, its light side. https://draculatheme.com/spec */
+.dark[data-theme='dracula'] {
+  --bg-canvas: #21222c;
+  --bg-surface-1: #282a36;
+  --bg-surface-2: #2f313f;
+  --bg-surface-3: #383a4a;
+  --bg-surface-4: #44475a;
+
+  --text-primary: #f8f8f2;
+  --text-secondary: #dcdde4;
+  --text-tertiary: #b0b5cc;
+  --text-quaternary: #8799cd;
+
+  --accent: #bd93f9;
+  --accent-foreground: #21222c;
+  --accent-toward: white;
+  --accent-lift: 0%;
+
+  --status-success: #50fa7b;
+  --status-warning: #ffb86c;
+  --status-danger: #ff6a67;
+  --status-info: #8be9fd;
+}
+
+.light[data-theme='dracula'] {
+  --bg-canvas: #f3eedb;
+  --bg-surface-1: #fffbeb;
+  --bg-surface-2: #f8f3e0;
+  --bg-surface-3: #efead6;
+  --bg-surface-4: #e2deca;
+
+  --text-primary: #1f1f1f;
+  --text-secondary: #3d3a2e;
+  --text-tertiary: #57523c;
+  --text-quaternary: #6c664b;
+
+  --accent: #644ac9;
+  --accent-foreground: #ffffff;
+
+  --status-success: #14710a;
+  --status-warning: #a34d14;
+  --status-danger: #c53425;
+  --status-info: #036a96;
+}
+
+/* Tokyo Night, and Tokyo Night Light, by enkia. */
+.dark[data-theme='tokyo'] {
+  --bg-canvas: #16161e;
+  --bg-surface-1: #1a1b26;
+  --bg-surface-2: #1f2130;
+  --bg-surface-3: #292e42;
+  --bg-surface-4: #343a52;
+
+  --text-primary: #c0caf5;
+  --text-secondary: #a9b1d6;
+  --text-tertiary: #9098bd;
+  --text-quaternary: #8488a5;
+
+  --accent: #7aa2f7;
+  --accent-foreground: #16161e;
+  --accent-toward: white;
+  --accent-lift: 0%;
+
+  --status-success: #9ece6a;
+  --status-warning: #e0af68;
+  --status-danger: #f7768e;
+  --status-info: #7dcfff;
+}
+
+.light[data-theme='tokyo'] {
+  --bg-canvas: #d6d8df;
+  --bg-surface-1: #e6e7ed;
+  --bg-surface-2: #dfe0e8;
+  --bg-surface-3: #d2d4de;
+  --bg-surface-4: #c5c8d5;
+
+  --text-primary: #343b58;
+  --text-secondary: #40485f;
+  --text-tertiary: #4c5266;
+  --text-quaternary: #5c5d6b;
+
+  --accent: #2959aa;
+  --accent-foreground: #ffffff;
+
+  --status-success: #385f0d;
+  --status-warning: #835300;
+  --status-danger: #8c4351;
+  --status-info: #006680;
+}
+
+/* Catppuccin Mocha, and Latte, with mauve as the accent. https://catppuccin.com/palette */
+.dark[data-theme='catppuccin'] {
+  --bg-canvas: #181825;
+  --bg-surface-1: #1e1e2e;
+  --bg-surface-2: #262739;
+  --bg-surface-3: #313244;
+  --bg-surface-4: #45475a;
+
+  --text-primary: #cdd6f4;
+  --text-secondary: #bac2de;
+  --text-tertiary: #a6adc8;
+  --text-quaternary: #9399b2;
+
+  --accent: #cba6f7;
+  --accent-foreground: #11111b;
+  --accent-toward: white;
+  --accent-lift: 0%;
+
+  --status-success: #a6e3a1;
+  --status-warning: #f9e2af;
+  --status-danger: #f38ba8;
+  --status-info: #89b4fa;
+}
+
+.light[data-theme='catppuccin'] {
+  --bg-canvas: #e6e9ef;
+  --bg-surface-1: #eff1f5;
+  --bg-surface-2: #e9ecf1;
+  --bg-surface-3: #dce0e8;
+  --bg-surface-4: #ccd0da;
+
+  --text-primary: #4c4f69;
+  --text-secondary: #53566e;
+  --text-tertiary: #595c71;
+  --text-quaternary: #64677a;
+
+  --accent: #8839ef;
+  --accent-foreground: #ffffff;
+
+  --status-success: #097800;
+  --status-warning: #a15400;
+  --status-danger: #cf0637;
+  --status-info: #125bea;
+}
+
+/*
+ * The accents to choose from. White reads on each, and each shows on every surface. None is
+ * red, amber or green, which mean something's wrong, worth a look, or fine.
+ */
+[data-accent].dark,
+[data-accent].light {
+  --accent-foreground: #ffffff;
+  --accent-toward: black;
+}
+[data-accent].dark {
+  --accent-lift: 38%;
+}
+[data-accent].light {
+  --accent-lift: 12%;
+}
+[data-accent='indigo'][class] {
+  --accent: #5f6bd3;
+}
+[data-accent='blue'][class] {
+  --accent: #2970e6;
+}
+[data-accent='teal'][class] {
+  --accent: #05837e;
+}
+[data-accent='purple'][class] {
+  --accent: #9056dd;
+}
+[data-accent='pink'][class] {
+  --accent: #c94185;
+}
+[data-accent='graphite'][class] {
+  --accent: #6d7583;
+}
+
+/* Worked out from the colours above, so they can't drift apart. */
+:root,
+.dark,
+.light {
+  --accent-hover: color-mix(in oklab, var(--accent), var(--accent-toward) 12%);
+  --accent-strong: color-mix(in oklab, var(--accent), var(--accent-away) var(--accent-lift));
+  --accent-muted: color-mix(in srgb, var(--accent) var(--muted-by), transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 35%, transparent);
+
+  /* The colour of the song that's playing. The accent, until a cover gives it another. */
+  --cover-color: var(--accent-strong);
+
+  --border-subtle: color-mix(in srgb, var(--text-primary) var(--line-subtle), transparent);
+  --border-default: color-mix(in srgb, var(--text-primary) var(--line-default), transparent);
+  --border-strong: color-mix(in srgb, var(--text-primary) var(--line-strong), transparent);
+  --fill: color-mix(in srgb, var(--text-primary) var(--fill-rest), transparent);
+  --fill-hover: color-mix(in srgb, var(--text-primary) var(--fill-over), transparent);
+  --thumb: color-mix(in srgb, var(--text-primary) var(--thumb-rest), transparent);
+  --thumb-hover: color-mix(in srgb, var(--text-primary) var(--thumb-over), transparent);
+  --chart-other: color-mix(in srgb, var(--text-quaternary) 70%, var(--bg-surface-2));
+}
+
+/* Things with a colour of their own, whatever the theme. */
+:root {
+  /* A silver iPod Classic. */
+  --ipod-body: #d4d7da;
+  --ipod-edge: rgba(255, 255, 255, 0.35);
+  --ipod-face: #f6f7f8;
+  --ipod-ink: #111214;
+  --ipod-mark: #6f747d;
+
+  /* On top of a cover, which can be any colour. */
+  --over-cover: rgba(0, 0, 0, 0.58);
+  --over-cover-hover: rgba(0, 0, 0, 0.75);
+  --on-cover: #ffffff;
+
+  /* Windows paints every program's close button this red. */
+  --window-close: #c42b1c;
+  --button-edge: rgba(255, 255, 255, 0.18);
+}

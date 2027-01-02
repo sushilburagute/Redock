@@ -12,7 +12,7 @@ export function SyncCard({ status, children }: { status: Status; children: React
     <HoverCard.Root openDelay={150} closeDelay={120}>
       <HoverCard.Trigger asChild>{children}</HoverCard.Trigger>
       <HoverCard.Portal>
-        <HoverCard.Content side="top" sideOffset={8} collisionPadding={8} className="z-50 w-[22rem] origin-bottom animate-pop rounded-[10px] border border-line-strong bg-surface-2 p-4 shadow-[0_16px_48px_rgba(0,0,0,0.45)]">
+        <HoverCard.Content side="top" sideOffset={8} collisionPadding={8} className="z-50 w-[22rem] origin-bottom animate-pop rounded-[10px] border border-line-strong bg-surface-2 p-4 shadow-card">
           <Details status={status} />
         </HoverCard.Content>
       </HoverCard.Portal>
@@ -35,8 +35,8 @@ function Details({ status: { library, ipod, match, to_review, waiting_for_ipod }
       <Parts
         label="Where songs are"
         parts={[
-          { key: 'both', name: 'On both', value: match.both, shown: number(match.both), color: 'bg-chart-2' },
-          { key: 'library', name: 'Only in your library', value: match.only_in_library, shown: number(match.only_in_library), color: 'bg-chart-3' },
+          { key: 'both', name: 'On both', value: match.both, shown: number(match.both), color: 'bg-chart-3' },
+          { key: 'library', name: 'Only in your library', value: match.only_in_library, shown: number(match.only_in_library), color: 'bg-chart-2' },
           { key: 'ipod', name: 'Only on the iPod', value: match.only_on_ipod, shown: number(match.only_on_ipod), color: 'bg-chart-1' },
         ]}
       />

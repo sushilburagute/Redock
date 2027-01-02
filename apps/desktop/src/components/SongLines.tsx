@@ -15,7 +15,7 @@ export function SongLines({ songs, say, empty }: { songs: Song[]; say: (song: So
           <span className="relative shrink-0">
             <Cover song={song} size={32} />
             {song.in_library && (
-              <button type="button" aria-label={`Play ${song.title}`} onClick={() => player.play(song, songs)} className="absolute inset-0 grid place-items-center rounded-[4px] bg-black/55 text-white opacity-0 transition-opacity group-hover/line:opacity-100 focus-visible:opacity-100">
+              <button type="button" aria-label={`Play ${song.title}`} onClick={() => player.play(song, songs)} className="absolute inset-0 grid place-items-center rounded-[4px] bg-over-cover text-on-cover opacity-0 transition-opacity group-hover/line:opacity-100 focus-visible:opacity-100">
                 <Play weight="fill" size={12} />
               </button>
             )}

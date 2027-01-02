@@ -22,7 +22,7 @@ export const Wave = memo(function Wave({ levels, bars, heard }: { levels: number
     <span aria-hidden className="relative block size-full">
       <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="absolute inset-0 size-full fill-fg-quaternary/60"><path d={path} /></svg>
       {heard > 0 && (
-        <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="absolute inset-0 size-full fill-brand-hover" style={{ clipPath: `inset(0 ${100 - heard * 100}% 0 0)` }}><path d={path} /></svg>
+        <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="absolute inset-0 size-full fill-cover" style={{ clipPath: `inset(0 ${100 - heard * 100}% 0 0)` }}><path d={path} /></svg>
       )}
     </span>
   )

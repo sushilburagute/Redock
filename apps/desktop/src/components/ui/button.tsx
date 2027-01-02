@@ -8,7 +8,7 @@ const button = cva(
     variants: {
       variant: {
         // At most one of these in a pane. Everything else is secondary or ghost.
-        primary: 'bg-brand text-brand-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] hover:bg-brand-hover',
+        primary: 'bg-brand text-brand-foreground shadow-[inset_0_1px_0_var(--button-edge)] hover:bg-brand-hover',
         secondary: 'border border-line bg-fill text-fg hover:border-line-strong hover:bg-fill-hover',
         ghost: 'text-fg-tertiary hover:bg-surface-3 hover:text-fg',
         danger: 'border border-danger/35 bg-danger/12 text-danger hover:bg-danger/20',

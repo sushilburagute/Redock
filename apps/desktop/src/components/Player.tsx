@@ -3,8 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import type { Song } from '../api/client'
 import { useMedia, useWaveform } from '../api/queries'
 import { listenTo, setVolume, toggleMuted, useVolume } from '../lib/sound'
+import { cn } from '../lib/cn'
 import { length } from '../lib/format'
 import { Cover } from './Cover'
+import { useCoverColor } from './coverColor'
 import { EqualizerButton } from './EqualizerButton'
 import { PlayerContext, usePlayer, type PlayerControls } from './playerContext'
 import { Button } from './ui/button'
@@ -129,6 +131,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 /** The player in the title bar. Always there, so nothing moves when a song starts. */
 export function PlayerBar() {
   const { song, playing, problem, toggle, next, previous } = usePlayer()
+  const color = useCoverColor(song)
   const control = 'size-7 disabled:opacity-35'
   return (
     <section aria-label="Now playing" className="flex min-w-0 flex-1 items-center gap-1">
@@ -137,7 +140,7 @@ export function PlayerBar() {
         {playing ? <Pause weight="fill" size={18} /> : <Play weight="fill" size={18} />}
       </Button>
       <Button variant="ghost" size="icon" aria-label="Next song" disabled={!next} onClick={() => next?.()} className={control}><SkipForward weight="fill" /></Button>
-      <div className="mx-1 flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-line-subtle bg-surface-1 pr-2 pl-1 type-meta">
+      <div style={color} className={cn('mx-1 flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-line-subtle pr-2 pl-1 type-meta transition-colors duration-300', color ? 'cover-wash' : 'bg-surface-1')}>
         {!song ? <p className="w-full truncate text-center text-fg-quaternary italic">Pick a song to play</p> : (
           <>
             <Cover song={song} size={26} />
@@ -149,7 +152,7 @@ export function PlayerBar() {
             ) : (
               <>
                 <Seek key={song.id} song={song} />
-                <Visualizer bars={10} width={36} height={18} className="shrink-0 text-brand-hover max-[960px]:hidden" />
+                <Visualizer bars={10} width={36} height={18} className="shrink-0 text-cover max-[960px]:hidden" />
               </>
             )}
           </>
@@ -176,7 +179,7 @@ function Seek({ song }: { song: Song }) {
       <span className="relative h-6 min-w-0 flex-1">
         <span className="absolute inset-x-0 top-1/2 h-4 -translate-y-1/2">
           {levels ? <Wave levels={levels} bars={90} heard={heard} /> : (
-            <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-surface-4"><span className="block h-full bg-brand-hover" style={{ width: `${heard * 100}%` }} /></span>
+            <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-surface-4"><span className="block h-full bg-cover" style={{ width: `${heard * 100}%` }} /></span>
           )}
         </span>
         <input
