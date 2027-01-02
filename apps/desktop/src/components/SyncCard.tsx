@@ -12,7 +12,7 @@ export function SyncCard({ status, children }: { status: Status; children: React
     <HoverCard.Root openDelay={150} closeDelay={120}>
       <HoverCard.Trigger asChild>{children}</HoverCard.Trigger>
       <HoverCard.Portal>
-        <HoverCard.Content side="top" sideOffset={8} collisionPadding={8} className="z-50 w-[22rem] origin-bottom animate-pop rounded-[10px] border border-line-strong bg-surface-2 p-4 shadow-card">
+        <HoverCard.Content side="top" sideOffset={8} collisionPadding={8} className="z-50 w-[22rem] origin-(--radix-hover-card-content-transform-origin) animate-pop rounded-[10px] border border-line-strong bg-surface-2 p-4 shadow-card">
           <Details status={status} />
         </HoverCard.Content>
       </HoverCard.Portal>

@@ -5,6 +5,7 @@ import { useBatchActions, usePlaylistActions, usePlaylists } from '../api/querie
 import { TagEditor } from '../features/changes/TagEditor'
 import { NameDialog } from '../features/playlists/NameDialog'
 import { songs as songCount } from '../lib/format'
+import { atOnce } from '../lib/input'
 import { showAlbum, showArtist } from '../lib/libraryView'
 import { review } from '../lib/review'
 import { shuffled } from '../lib/songs'
@@ -12,7 +13,7 @@ import { say } from '../lib/toast'
 import { usePlayer } from './playerContext'
 import { SongMenuContext, useSongMenu, type MenuFor } from './songMenuContext'
 import { Button } from './ui/button'
-import { MENU, MENU_ITEM, Menu, MenuContent, MenuItem, MenuSeparator } from './ui/menu'
+import { MENU, MENU_ITEM, MENU_ORIGIN, Menu, MenuContent, MenuItem, MenuSeparator } from './ui/menu'
 
 const ICON = 'shrink-0 text-fg-tertiary'
 
@@ -55,7 +56,7 @@ export function SongMenuProvider({ children }: { children: ReactNode }) {
           <DropdownMenu.Sub>
             <DropdownMenu.SubTrigger className={`${MENU_ITEM} data-[state=open]:bg-surface-3`}><Plus className={ICON} />Add to playlist<span aria-hidden className="ml-auto pl-4 text-fg-tertiary">›</span></DropdownMenu.SubTrigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.SubContent sideOffset={4} collisionPadding={8} className={`${MENU} max-w-72 min-w-44`}>
+              <DropdownMenu.SubContent sideOffset={4} collisionPadding={8} ref={atOnce} className={`${MENU} ${MENU_ORIGIN} max-w-72 min-w-44`}>
                 <MenuItem onSelect={() => setDoing('name')}><Plus className={ICON} />New playlist…</MenuItem>
                 {playlists.length > 0 && <MenuSeparator />}
                 {playlists.map((playlist) => (

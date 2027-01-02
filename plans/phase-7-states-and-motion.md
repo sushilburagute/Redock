@@ -4,7 +4,7 @@
 
 The motion rules come from [Emil Kowalski's skills](https://github.com/emilkowalski/skills), read at commit `f5ea3bc`: `emil-design-eng`, `improve-animations`, `choreograph` and `fix-layout-shift`.
 
-**Status (January 2, 2027):** in progress. Each part below is ticked in its own pull request.
+**Status (January 2, 2027):** built. The owner still has to look through the pictures, and at each animation slowly.
 
 ## What we found
 
@@ -98,7 +98,7 @@ Four pull requests, in this order. Each can be released by itself.
 
 ### 4. Motion
 
-Put the values in `styles.css` once, and use them everywhere.
+The values are in `styles.css` once, and everything uses them. All of this is done.
 
 | Now | Change to | Why |
 | --- | --- | --- |
@@ -120,11 +120,11 @@ Put the values in `styles.css` once, and use them everywhere.
 - [x] Browser tests for each failure in part 1. They block single requests, which is the only thing mocked. The rest still uses the real service on made-up data.
 - [x] A test that holds a request for 200 ms and sees no waiting text, then for 1 second and sees it.
 - [x] A test that no toolbar or button moves while a page loads, on a slowed-down connection.
-- [ ] A test with reduced motion on: nothing moves, and the meter stays still.
-- [ ] Pictures of every state in dark and light, at 900×560 and 1360×860, for the owner to look through.
+- [x] A test with reduced motion on: nothing moves, and the meter stays still.
+- [x] Pictures of every state in dark and light, at 900×560 and 1360×860, for the owner to look through. Set `REDOCK_PICTURES` to a folder and run `pnpm --filter @redock/desktop e2e pictures` to take them.
 - [x] Time the packaged app's first and second start.
 - [ ] Look at each animation at a fifth of its speed, and again the next day.
-- [ ] Cover Flow and the 5,000-song list still pass their speed tests.
+- [x] Cover Flow and the 5,000-song list still pass their speed tests.
 
 **Done when:** every row in "Some failures are never shown" has a test, no page shows a bare line of text, and the owner has approved the pictures.
 

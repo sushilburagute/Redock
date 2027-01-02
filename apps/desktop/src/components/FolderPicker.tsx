@@ -28,8 +28,8 @@ export function FolderPicker({ label, name, current, busy, error, quiet = false,
       {inApp ? (
         <Button variant={quiet ? 'secondary' : 'primary'} onClick={() => void browse()} disabled={busy}>{label}</Button>
       ) : (
-        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); onChoose(typed) }}>
-          <Input aria-label={name} value={typed} onChange={(event) => setTyped(event.target.value)} className="w-96" />
+        <form className="flex max-w-full gap-2" onSubmit={(event) => { event.preventDefault(); onChoose(typed) }}>
+          <Input aria-label={name} value={typed} onChange={(event) => setTyped(event.target.value)} className="w-96 min-w-0 shrink" />
           <Button variant={quiet ? 'secondary' : 'primary'} type="submit" disabled={!typed || busy}>{label}</Button>
         </form>
       )}

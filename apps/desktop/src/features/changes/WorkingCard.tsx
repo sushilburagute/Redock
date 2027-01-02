@@ -14,7 +14,7 @@ export function WorkingCard() {
   const reviewing = useReviewing()
   if (!job || !batch || route === 'changes' || reviewing !== null) return null
   return (
-    <section aria-label="Change in progress" className="fixed right-3 bottom-11 z-30 w-[22rem] animate-pop [animation-delay:900ms] [animation-fill-mode:backwards] rounded-[10px] border border-line-strong bg-surface-2 p-4 shadow-card">
+    <section aria-label="Change in progress" className="fixed right-3 bottom-11 z-30 w-[22rem] origin-bottom-right animate-pop [animation-delay:900ms] [animation-fill-mode:backwards] rounded-[10px] border border-line-strong bg-surface-2 p-4 shadow-card">
       <div className="mb-2 flex items-center gap-2">
         <h2 className="mr-auto truncate type-section text-fg" title={batch.title}>{batch.title}</h2>
         <Button variant="ghost" size="icon-xs" aria-label="Show every song" title="Show every song" onClick={() => review(batch.id)}><ArrowsOutSimple size={14} /></Button>

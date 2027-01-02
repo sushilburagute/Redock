@@ -3,6 +3,7 @@ import { Popover } from 'radix-ui'
 import type { CSSProperties } from 'react'
 import { cn } from '../lib/cn'
 import { BANDS, FLAT, MOST, PITCHES, PRESETS, presetOf, response, withBand, type Preset } from '../lib/equalizer'
+import { atOnce } from '../lib/input'
 import { setEqualizer, useEqualizer } from '../lib/sound'
 import { Button } from './ui/button'
 import { Checkbox } from './ui/check'
@@ -25,7 +26,7 @@ export function EqualizerButton() {
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content aria-label="Equalizer" sideOffset={6} collisionPadding={8} className={cn(MENU, 'max-h-none w-[25rem] p-4 type-body text-fg-secondary')}>
+        <Popover.Content ref={atOnce} aria-label="Equalizer" sideOffset={6} collisionPadding={8} className={cn(MENU, 'origin-(--radix-popover-content-transform-origin) max-h-none w-[25rem] p-4 type-body text-fg-secondary')}>
           <Controls />
         </Popover.Content>
       </Popover.Portal>

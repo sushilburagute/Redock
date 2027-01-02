@@ -10,7 +10,7 @@ export function Tooltip({ text, keys, side = 'bottom', off = false, children }: 
     <Primitive.Root {...(off && { open: false })}>
       <Primitive.Trigger asChild>{children}</Primitive.Trigger>
       <Primitive.Portal>
-        <Primitive.Content side={side} sideOffset={6} collisionPadding={8} className="z-50 flex animate-pop items-center gap-2 rounded-md border border-line-strong bg-surface-2 px-2 py-1 type-meta text-fg-secondary">
+        <Primitive.Content side={side} sideOffset={6} collisionPadding={8} className="z-50 flex origin-(--radix-tooltip-content-transform-origin) items-center data-[state=delayed-open]:animate-tip gap-2 rounded-md border border-line-strong bg-surface-2 px-2 py-1 type-meta text-fg-secondary">
           {text}
           {keys && <Kbd>{keys}</Kbd>}
         </Primitive.Content>
