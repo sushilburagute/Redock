@@ -20,3 +20,21 @@ def with_folders(path: str, folders: tuple[str, ...]) -> str:
     """Add folders at the end, so the owner's own choice still comes first."""
     there = [folder for folder in path.split(":") if folder]
     return ":".join([*there, *(folder for folder in folders if folder not in there)])
+
+
+def stop_program(running: subprocess.Popen[bytes]) -> None:
+    """Stop a program and whatever it started, and wait until its files are free.
+
+    Chocolatey and Scoop put a small launcher in front of FFmpeg. Stopping only that would
+    leave FFmpeg working.
+    """
+    if sys.platform == "win32":
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(running.pid)],
+            capture_output=True,
+            creationflags=NO_WINDOW,
+        )
+    running.kill()
+    if running.stdout:
+        running.stdout.read()  # ends once nothing holds the other end
+    running.wait()

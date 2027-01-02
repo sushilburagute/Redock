@@ -9,7 +9,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Literal
 
-from redock.platform.tools import NO_WINDOW
+from redock.platform.tools import NO_WINDOW, stop_program
 from redock.platform.words import COMPUTER
 from redock.video.probe import (
     DEMUXERS,
@@ -164,7 +164,7 @@ def _run(
                 elif name == "total_size" and value.isdigit() and int(value) > BIGGEST_FILE:
                     raise VideoError(TOO_BIG)
         except BaseException:
-            running.kill()
+            stop_program(running)
             raise
         if running.wait():
             complaints.seek(0)

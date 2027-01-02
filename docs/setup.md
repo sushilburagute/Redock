@@ -6,7 +6,7 @@ It's early software. It has been used with one real iPod, so [back yours up](#4-
 
 ## What you need
 
-- Windows 11. A Mac version is being tested, and [has to be built by hand](mac-test.md) for now.
+- Windows 11. Or a Mac with Apple silicon and macOS 13.3 or later. The Mac version is new, so follow [its own guide](mac-test.md) to install and test it.
 - An iPod Classic 6th gen, formatted for Windows (FAT32).
 - Your music in one folder, on any drive.
 

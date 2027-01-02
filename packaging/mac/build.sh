@@ -15,6 +15,7 @@ if [ -n "$missing" ]; then echo "Install these first, as docs/mac-test.md shows:
 
 # The oldest macOS the result should open on. Without this, uv picks packages for this Mac's own.
 export MACOSX_DEPLOYMENT_TARGET=13.3
+export UV_PYTHON_PREFERENCE=only-managed
 git submodule update --init
 uv sync --project service --group package --python-platform aarch64-apple-darwin
 pnpm install --frozen-lockfile

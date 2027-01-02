@@ -60,7 +60,7 @@ These features have only been used on made-up music.
 | C15 | Convert WAV files when adding them | The library has one untagged WAV, which can't be matched | Phase 1 |
 | C16 | Restore the iPod's hidden sort names on undo | Undo leaves them empty, so the iPod sorts by the visible name | Phase 2 |
 | C17 | Test a nearly full iPod, and a very large backup | Neither has been tried. Redock can't read the iPod while a backup runs | Phase 2 |
-| C20 | One command for every check | There is no CI, by the owner's choice, so each check is run by hand | Phase 0 |
+| C20 | One command for every check | There are no automatic checks, by the owner's choice. The release build runs most of them, but only when someone starts it | Phase 0 |
 | C21 | See and reorder the player's queue | Songs can be added to it, but not seen or moved | Redesign |
 | C22 | Cover Flow at full speed | Very fast scrolling can drop a few frames | Redesign |
 | C23 | Easier to read small text | The faintest text has about 3:1 contrast. 4.5:1 is the usual advice | Redesign |

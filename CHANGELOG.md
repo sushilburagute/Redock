@@ -1,0 +1,20 @@
+# Changelog
+
+What's new in each version of Redock. The release page shows the part for its own version.
+
+## 0.1.0
+
+The first release. It's early software: back up your iPod before you use it.
+
+- **Sync an iPod Classic 6th gen** with your music folder. You see every change first, and nothing happens until you approve it.
+- **Undo** changes to your library and iPod.
+- **Organize your library:** edit tags and covers, find duplicates, and add new music.
+- **Playlists,** including ones from a file or Spotify.
+- **Videos,** converted to play on the iPod.
+- **Back up and restore** the iPod.
+- **Use Claude or Codex** to explore your library and suggest changes. Only you can approve them.
+
+Known limits:
+
+- The Mac version is new and hasn't been tested with a real iPod. It needs Apple silicon and macOS 13.3 or later.
+- Windows and macOS warn you when you open it, because it isn't signed. The setup guide says what to do.

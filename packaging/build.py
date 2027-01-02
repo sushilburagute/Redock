@@ -4,44 +4,23 @@ The result is in apps/desktop/src-tauri/target/release/bundle. `--service-only` 
 the service, which is enough for packaging/check.py. `--app-only` uses the service already made.
 """
 
-import json
 import os
 import shutil
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
 import engine
 import licenses
+import release
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 TAURI = ROOT / "apps" / "desktop" / "src-tauri"
 
 
-def same_version() -> str:
-    found = {
-        "tauri.conf.json": json.loads((TAURI / "tauri.conf.json").read_text("utf-8"))[
-            "version"
-        ],
-        "Cargo.toml": tomllib.loads((TAURI / "Cargo.toml").read_text("utf-8"))["package"][
-            "version"
-        ],
-        "pyproject.toml": tomllib.loads((ROOT / "service/pyproject.toml").read_text("utf-8"))[
-            "project"
-        ]["version"],
-        "package.json": json.loads((ROOT / "apps/desktop/package.json").read_text("utf-8"))[
-            "version"
-        ],
-    }
-    if len(set(found.values())) != 1:
-        raise SystemExit(f"These versions should be the same: {found}")
-    return found["Cargo.toml"]
-
-
 def main() -> None:
-    print(f"Redock {same_version()}")
+    print(f"Redock {release.current()}")
     if "--app-only" in sys.argv:
         return app()
     others = engine.copy(BUILD / "engine")

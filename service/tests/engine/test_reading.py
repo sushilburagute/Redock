@@ -10,6 +10,7 @@ from storage import AccessMode, FilesystemSession
 from redock.engine.contract import EditRating, EngineError
 from redock.engine.gateway import IOpenPodGateway
 from redock.engine.iopenpod.guard import UnapprovedWriteError
+from redock.platform.words import APPLES_APP
 from tests.engine.virtual_ipod import GUID, VirtualIPod
 
 
@@ -111,8 +112,8 @@ def test_an_ipod_without_a_library_explains_itself(ipod: VirtualIPod) -> None:
     before = ipod.files()
     (found,) = ipod.gateway.discover()
     assert found.problem is not None
-    assert "iTunes" in found.problem
-    with pytest.raises(EngineError, match="iTunes"):
+    assert APPLES_APP in found.problem
+    with pytest.raises(EngineError, match=APPLES_APP):
         ipod.gateway.load(found.device_id)
     assert ipod.files() == before
 

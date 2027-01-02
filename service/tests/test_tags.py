@@ -349,13 +349,13 @@ def test_a_failure_leaves_no_copy(
         case "write":
             monkeypatch.setattr(tags, "_chunks", half_written)
         case "fsync":
-            monkeypatch.setattr(os, "fsync", full)
+            monkeypatch.setattr(tags, "force_to_drive", full)
         case "verify":
             monkeypatch.setattr(tags, "_chunks", quiet_damage)
         case "interrupt":
-            monkeypatch.setattr(os, "fsync", interrupted)
+            monkeypatch.setattr(tags, "force_to_drive", interrupted)
         case "moved":
-            monkeypatch.setattr(os, "fsync", edited_meanwhile)
+            monkeypatch.setattr(tags, "force_to_drive", edited_meanwhile)
     expected = KeyboardInterrupt if step == "interrupt" else TagWriteError
     with pytest.raises(expected):
         write_edited_copy(song, target, TagChanges(title="A"))
