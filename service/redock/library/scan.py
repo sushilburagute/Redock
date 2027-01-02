@@ -220,7 +220,9 @@ class Library:
         with ThreadPoolExecutor(READERS, thread_name_prefix="scan") as readers:
             for start in range(0, len(changed), SAVE_EVERY):
                 job.check()
-                job.report(start, len(changed), "Reading songs")
+                job.report(
+                    start, len(changed), "Reading songs", Path(changed[start].relative).name
+                )
                 results = list(readers.map(read, changed[start : start + SAVE_EVERY]))
                 # A drive pulled out mid-scan looks like a folder of damaged files.
                 if not self._is_there(root.path, self._volume(root.id)):

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { Comparison, Song } from '../../api/client'
 import { lost, useActions, useBatchActions, useComparison, useSongs, useStatus } from '../../api/queries'
 import { Button } from '../../components/ui/button'
+import { Meter } from '../../components/Meter'
 import { Empty, Failed, Loading, Page } from '../../components/Page'
 import { Table, TableHead } from '../../components/Table'
 import { SongTable } from '../../components/SongTable'
@@ -42,7 +43,7 @@ export function IPodPage() {
   if (!ipod?.last_read) {
     return (
       <Page title="iPod">
-        {ipod?.reading ? <Loading>Reading your iPod</Loading> : (
+        {ipod?.reading ? <Empty icon={DeviceMobile} title="Reading your iPod" action={<Meter waiting />}>Keep it connected. Redock only reads it, and then compares it with your library.</Empty> : (
           <Empty
             {...(ipod?.problem ? { tone: 'wrong' } : { icon: DeviceMobile })}
             title={ipod?.problem ? 'Your iPod couldn’t be read' : 'Connect your iPod'}

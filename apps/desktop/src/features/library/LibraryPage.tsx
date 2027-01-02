@@ -14,6 +14,7 @@ import { setPlace, usePlace, type View } from '../../lib/libraryView'
 import { filterSongs, SHOW_LABELS, type Show } from '../../lib/songs'
 import { TagEditor } from '../changes/TagEditor'
 import { AddToPlaylist } from '../playlists/AddToPlaylist'
+import { FirstScan, useFirstScan } from './FirstScan'
 import { NoSongs } from './NoSongs'
 import { Albums, Artists, Browse, NewlyAdded, Songs } from './views'
 import { system } from '../../lib/system'
@@ -29,6 +30,7 @@ const VIEWS: { id: View; label: string; icon: Icon; show: (props: { songs: Song[
 
 export function LibraryPage() {
   const all = useSongs()
+  const first = useFirstScan()
   const place = usePlace()
   const [query, setQuery] = useState('')
   const [show, setShow] = useState<Show>('all')
@@ -56,7 +58,8 @@ export function LibraryPage() {
   const chosen = ticked.in === here ? ticked.songs.filter((song) => ids.has(song.id)) : []
   const editable = chosen.filter((song) => !song.problem)
 
-  if (all.data?.length === 0) return <Page title="Library"><NoSongs of="songs" /></Page>
+  if (first) return <Page title="Library"><FirstScan job={first} /></Page>
+  if (all.data?.length === 0 && !all.old) return <Page title="Library"><NoSongs of="songs" /></Page>
 
   const Current = VIEWS.find((view) => view.id === place.view)?.show ?? Browse
   return (
@@ -91,7 +94,7 @@ export function LibraryPage() {
       </Toolbar>
       {editing && <TagEditor songs={editing} onClose={() => setEditing(null)} />}
       <Tabs<View> label="Ways to see your library" value={place.view} onChange={(view) => setPlace({ view, album: null })} tabs={VIEWS}>
-        {lost(all).length ? <Failed small title="Your songs couldn’t be loaded" of={[all]} /> : !all.data ? <Loading>Loading your songs</Loading> : found.length === 0 ? (
+        {lost(all).length ? <Failed small title="Your songs couldn’t be loaded" of={[all]} /> : !all.data || (all.old && !all.data.length) ? <Loading>Loading your songs</Loading> : found.length === 0 ? (
           <Empty small icon={MagnifyingGlass} title="Nothing matches" action={<Button variant="secondary" onClick={() => { setQuery(''); setShow('all') }}>Show all songs</Button>}>
             {query ? 'Try fewer words, or part of a name.' : `No songs are in “${SHOW_LABELS[show]}”.`}
           </Empty>

@@ -8,6 +8,7 @@ import { Select } from '../../components/ui/select'
 import { number } from '../../lib/format'
 import { go } from '../../lib/route'
 import { filterSongs, groupAlbums, groupArtists } from '../../lib/songs'
+import { FirstScan, useFirstScan } from '../library/FirstScan'
 import { NoSongs } from '../library/NoSongs'
 import { CoverFlow } from './CoverFlow'
 
@@ -17,6 +18,7 @@ const ORDERS = [['artist', 'By artist'], ['album', 'By album']] as const
 /** The whole library as covers, the way the iPod shows it. */
 export function CoverFlowPage() {
   const all = useSongs()
+  const first = useFirstScan()
   const [query, setQuery] = useState('')
   const [order, setOrder] = useState<Order>('artist')
   const typed = useDeferredValue(query)
@@ -25,7 +27,8 @@ export function CoverFlowPage() {
     return order === 'album' ? groupAlbums(songs) : groupArtists(songs).flatMap((artist) => groupAlbums(artist.songs))
   }, [all.data, typed, order])
 
-  if (all.data?.length === 0) return <Page title="Cover Flow"><NoSongs of="albums" /></Page>
+  if (first) return <Page title="Cover Flow"><FirstScan job={first} /></Page>
+  if (all.data?.length === 0 && !all.old) return <Page title="Cover Flow"><NoSongs of="albums" /></Page>
   return (
     <Pane>
       <Toolbar>
@@ -39,7 +42,7 @@ export function CoverFlowPage() {
         <Select label="Order of albums" value={order} options={ORDERS} onChange={setOrder} />
         <Button variant="secondary" onClick={() => go('library')}><ListBullets size={14} />See as a list</Button>
       </Toolbar>
-      {lost(all).length ? <Failed title="Your songs couldn’t be loaded" of={[all]} /> : !all.data ? <Loading>Loading your albums</Loading> : albums.length ? <CoverFlow key={order} albums={albums} /> : (
+      {lost(all).length ? <Failed title="Your songs couldn’t be loaded" of={[all]} /> : !all.data || (all.old && !all.data.length) ? <Loading>Loading your albums</Loading> : albums.length ? <CoverFlow key={order} albums={albums} fresh={!all.old} /> : (
         <Empty icon={MagnifyingGlass} title="No albums match" action={<Button variant="secondary" onClick={() => setQuery('')}>Show all albums</Button>}>Try fewer words, or part of a name.</Empty>
       )}
     </Pane>

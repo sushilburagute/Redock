@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { ACCENTS, MODES, THEMES, type Look, type Mode } from './looks'
 
 /** `theme` was the only choice once, and held what is now the mode. */
-const KEYS = { mode: 'theme', theme: 'palette', accent: 'accent', covers: 'cover-colors' } as const
+const KEYS = { mode: 'theme', theme: 'palette', accent: 'accent', covers: 'cover-colors', spread: 'cover-spread' } as const
 const system = window.matchMedia('(prefers-color-scheme: dark)')
 const listeners = new Set<() => void>()
 
@@ -16,6 +16,7 @@ function read(): Look {
     theme: oneOf(localStorage.getItem(KEYS.theme), THEMES.map(([id]) => id), 'redock'),
     accent: oneOf(localStorage.getItem(KEYS.accent), ACCENTS.map(([id]) => id), 'theme'),
     covers: localStorage.getItem(KEYS.covers) !== 'off',
+    spread: localStorage.getItem(KEYS.spread) !== 'off',
   }
 }
 
@@ -65,6 +66,7 @@ export function setLook(part: Partial<Look>) {
   localStorage.setItem(KEYS.theme, look.theme)
   localStorage.setItem(KEYS.accent, look.accent)
   localStorage.setItem(KEYS.covers, look.covers ? 'on' : 'off')
+  localStorage.setItem(KEYS.spread, look.spread ? 'on' : 'off')
   applyTheme()
 }
 
@@ -73,6 +75,7 @@ const subscribe = (listener: () => void) => {
   return () => { listeners.delete(listener) }
 }
 
+export const getLook = () => look
 export const useLook = (): Look => useSyncExternalStore(subscribe, () => look)
 /** The side that's showing now, whether it was chosen or matches the system. */
 export const useSide = () => useSyncExternalStore(subscribe, () => sideOf(look.mode))

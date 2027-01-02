@@ -28,17 +28,17 @@ export interface Connection {
   api: Client<paths>
 }
 
-/** Inside Tauri the app hands over the address and token. In a browser, Vite does. */
-export async function connect(): Promise<Connection> {
-  const { port, token } = await address()
+/** Inside Tauri the app hands over the address and token, after starting the service `again` if asked. In a browser, Vite does. */
+export async function connect(again = false): Promise<Connection> {
+  const { port, token } = await address(again)
   const base = `http://127.0.0.1:${port}`
   return { base, api: createClient<paths>({ baseUrl: base, headers: { Authorization: `Bearer ${token}` } }) }
 }
 
-async function address(): Promise<{ port: number; token: string }> {
+async function address(again: boolean): Promise<{ port: number; token: string }> {
   if ('__TAURI_INTERNALS__' in window) {
     const { invoke } = await import('@tauri-apps/api/core')
-    return invoke('service_address')
+    return invoke(again ? 'restart_service' : 'service_address')
   }
   // Never true in a release: only the dev server and the browser tests set the mode.
   if ((import.meta.env.DEV || import.meta.env.MODE === 'test') && import.meta.env.VITE_REDOCK_TOKEN) {
@@ -47,10 +47,12 @@ async function address(): Promise<{ port: number; token: string }> {
   throw new Error('not_in_app')
 }
 
+export const STOPPED = 'Redock stopped answering. Restart it to carry on.'
+
 /** The service explains its own errors. Anything else means it couldn't be reached. */
 export async function unwrap<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
   const { data, error, response } = await request.catch(() => {
-    throw new Error('Redock’s service stopped answering. Close Redock and open it again.')
+    throw new Error(STOPPED)
   })
   if (response.ok) return data as T
   const detail = (error as { detail?: unknown } | undefined)?.detail

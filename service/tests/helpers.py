@@ -22,4 +22,4 @@ class FakeDrives:
 
 
 def quiet_job() -> JobContext:
-    return JobContext(lambda done, total, message: None)
+    return JobContext(lambda *_: None)

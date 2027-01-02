@@ -89,12 +89,12 @@ Four pull requests, in this order. Each can be released by itself.
 
 ### 3. Starting and first use
 
-- [ ] **Starting:** show the window's real frame at once, with Redock's icon and the dock meter. After 8 seconds, add "Still starting. The first time can take longer."
-- [ ] **Can't start:** an icon, a title and steps for each reason, with "Try again". This needs a small Rust command that restarts the app. If that clashes with the single-window check, offer "Close Redock" instead.
-- [ ] **First scan:** a page of its own in Library and Cover Flow, with the song count in large figures, the current song, the meter and the time left.
-- [ ] **First songs:** when a music folder has been scanned for the first time, the covers in Cover Flow spread out from the middle, once. This is the one place for delight. It can be turned off in Settings > Appearance, and seen again from there.
-- [ ] **First iPod:** the same layout while it's read. Then it says how many songs match.
-- [ ] **Introduction:** slides move the way the owner goes, 24 px over 250 ms. The arrow keys change them at once.
+- [x] **Starting:** show the window's real frame at once, with Redock's icon and the dock meter. After 8 seconds, add "Still starting. The first time can take longer."
+- [x] **Can't start:** an icon, a title and steps for each reason, with "Try again". A small Rust command stops the service and starts a new one, which also helps when it stops answering later.
+- [x] **First scan:** a page of its own in Library and Cover Flow, with the song count in large figures, the current song, the meter and the time left.
+- [x] **First songs:** when a music folder has been scanned for the first time, the covers in Cover Flow spread out from the middle, once. This is the one place for delight. It can be turned off in Settings > Appearance, and seen again from there.
+- [x] **First iPod:** the same layout while it's read. Then it says how many songs match.
+- [x] **Introduction:** slides move the way the owner goes, 24 px over 250 ms. The arrow keys change them at once.
 
 ### 4. Motion
 

@@ -11,6 +11,9 @@ export function NoSongs({ of }: { of: 'songs' | 'albums' }) {
   if (status?.library && !status.library.online) {
     return <Empty icon={HardDrives} title="Your music drive isn’t connected">Connect the drive that has {status.library.path}. Your {of} appear here on their own.</Empty>
   }
+  if (status?.last_scan_problem) {
+    return <Empty tone="wrong" title="Your music folder couldn’t be read" action={<Button onClick={() => scan.mutate()}><ArrowsClockwise size={14} />Scan again</Button>}>{status.last_scan_problem}</Empty>
+  }
   return (
     <Empty
       icon={of === 'songs' ? MusicNotes : VinylRecord}

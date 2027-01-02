@@ -31,4 +31,6 @@ export interface Look {
   accent: Accent
   /** Whether the player, albums and Cover Flow take on the colour of the cover. */
   covers: boolean
+  /** Whether Cover Flow spreads its covers out when a new music folder is ready. */
+  spread: boolean
 }

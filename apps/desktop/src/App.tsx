@@ -1,6 +1,6 @@
-import { WarningCircle } from '@phosphor-icons/react'
-import { useEffect, useState, type ReactNode } from 'react'
-import { connect, type Connection } from './api/client'
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { connect, STOPPED, type Connection, type Status } from './api/client'
 import { ConnectionContext, useStatus } from './api/queries'
 import { PlayerProvider } from './components/Player'
 import { SongMenuProvider } from './components/SongMenu'
@@ -24,12 +24,18 @@ import { LibraryPage } from './features/library/LibraryPage'
 import { PlaylistsPage } from './features/playlists/PlaylistsPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { SetupPage } from './features/setup/SetupPage'
+import { CannotStart } from './features/start/CannotStart'
+import { Lost } from './features/start/Lost'
+import { Starting } from './features/start/Starting'
 import { TagsPage } from './features/tags/TagsPage'
 import { VideosPage } from './features/videos/VideosPage'
+import { songs } from './lib/format'
 import { tellService } from './lib/problems'
 import { useIntro } from './lib/intro'
 import { useRoute, type Route } from './lib/route'
 import { useSidebar } from './lib/sidebar'
+import { spreadNext } from './lib/spread'
+import { say } from './lib/toast'
 
 const PAGES: Record<Route, () => React.ReactNode> = {
   coverflow: CoverFlowPage,
@@ -46,41 +52,76 @@ const PAGES: Record<Route, () => React.ReactNode> = {
   settings: SettingsPage,
 }
 
-const START_PROBLEMS: Record<string, string> = {
-  already_running: 'Redock is already running. Switch to its window, or close it first.',
-  port_in_use: 'Another program is using the address Redock needs (port 47600). Close that program, then open Redock again.',
-  newer_data: 'A newer Redock saved your data, and this older one can’t open it. Nothing was changed. Install the newest version.',
-  not_in_app: 'This page only works inside the Redock app.',
+/** Starting the service again, for when it couldn't start or stopped answering. */
+interface Restart {
+  busy: boolean
+  run: () => void
 }
 
 export function App() {
+  const queries = useQueryClient()
   const [connection, setConnection] = useState<Connection | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [began, setBegan] = useState(() => Date.now())
+  const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    connect().then((made) => { tellService(made); setConnection(made) }, (error: unknown) => {
-      const reason = error instanceof Error ? error.message : String(error)
-      setProblem(START_PROBLEMS[reason] ?? 'Redock’s service didn’t start. Close Redock and open it again.')
-    })
-  }, [])
+  const start = useCallback(async (again: boolean) => {
+    try {
+      const made = await connect(again)
+      tellService(made)
+      setConnection(made)
+      // Each start has its own keys, so covers and lists are asked for again.
+      if (again) void queries.invalidateQueries()
+    } catch (error) {
+      setConnection(null)
+      // The app gives its reason as plain words, not as an error.
+      setProblem(error instanceof Error ? error.message : String(error))
+    }
+    setBusy(false)
+  }, [queries])
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- only once the service has answered
+  useEffect(() => void start(false), [start])
 
-  if (problem) return <Notice title="Redock can’t start">{problem}</Notice>
-  if (!connection) return <Notice title="Starting Redock" />
+  const restart: Restart = {
+    busy,
+    run: () => {
+      setBusy(true)
+      setProblem(null)
+      setBegan(Date.now())
+      void start(true)
+    },
+  }
+  if (problem) return <Window><CannotStart reason={problem} onRetry={restart.run} /></Window>
+  if (!connection) return <Window><Starting began={began} /></Window>
   return (
     <ConnectionContext.Provider value={connection}>
-      <Shell />
+      <Shell began={began} restart={restart} />
     </ConnectionContext.Provider>
   )
 }
 
-function Shell() {
+/** Notices what happens for the first time with a music folder or an iPod. */
+function useFirsts(status: Status | undefined) {
+  const unread = useRef(false)
+  const { library, ipod, match } = status ?? {}
+  useEffect(() => { if (library?.last_scan === null) spreadNext() }, [library?.last_scan])
+  useEffect(() => {
+    if (ipod?.last_read === null) unread.current = true
+    if (!ipod?.last_read || !unread.current) return
+    unread.current = false
+    say(match && library?.last_scan ? `${ipod.name} is ready. ${songs(match.both)} on it match your library.` : `${ipod.name} is ready.`)
+  }, [ipod?.last_read, ipod?.name, library?.last_scan, match])
+}
+
+function Shell({ began, restart }: { began: number; restart: Restart }) {
   const status = useStatus()
   const { route } = useRoute()
   const sidebar = useSidebar()
   const newHere = Boolean(status.data && !status.data.library)
   const intro = useIntro(newHere)
-  if (status.error && !status.data) return <Notice title="Redock can’t start">{status.error.message}</Notice>
-  if (!status.data) return <Notice title="Starting Redock" />
+  useFirsts(status.data)
+  if (status.error && !status.data && !restart.busy) return <Window><CannotStart reason={status.error.message === STOPPED ? 'not_started' : status.error.message} onRetry={restart.run} /></Window>
+  if (!status.data) return <Window><Starting began={began} /></Window>
   if (intro) {
     return (
       <Window>
@@ -101,14 +142,9 @@ function Shell() {
     <PlayerProvider>
     <SongMenuProvider>
     <Window sidebar={sidebar}>
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 animate-fade">
         <Sidebar open={sidebar.open} />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 pr-1.5">
-          {status.error && (
-            <p role="alert" className="flex items-center gap-2 rounded-lg border border-danger/30 bg-danger/8 px-4 py-2 type-body text-danger">
-              <WarningCircle weight="fill" className="shrink-0" />{status.error.message}
-            </p>
-          )}
           <RecoveryBanner />
           <Mishap key={route}><Current /></Mishap>
         </div>
@@ -116,6 +152,7 @@ function Shell() {
       <StatusBar />
     </Window>
     <WorkingCard />
+    {(status.error || restart.busy) && <Lost message={status.error?.message ?? 'Starting Redock again'} busy={restart.busy} onRestart={restart.run} />}
     <ReviewSheet />
     <Toasts />
     </SongMenuProvider>
@@ -129,16 +166,5 @@ function Window({ sidebar, children }: { sidebar?: { open: boolean; toggle: () =
       <TitleBar sidebar={sidebar} />
       {children}
     </div>
-  )
-}
-
-function Notice({ title, children }: { title: string; children?: string }) {
-  return (
-    <Window>
-      <main className="m-1.5 mt-0 flex min-h-0 flex-1 flex-col items-center justify-center rounded-lg border border-line bg-surface-1 px-8 text-center">
-        <h1 className="type-title text-fg" role={children ? 'alert' : 'status'}>{title}</h1>
-        {children && <p className="mt-1 max-w-[60ch] type-body select-text">{children}</p>}
-      </main>
-    </Window>
   )
 }
