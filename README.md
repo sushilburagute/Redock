@@ -21,6 +21,7 @@ before you rely on it.
 
 The music in these pictures is made up.
 
+- **[redock.sush.dev](https://redock.sush.dev),** with downloads and a guide
 - [Install and set up Redock](docs/setup.md)
 - [Try Redock on a Mac](docs/mac-test.md), for testers
 - [Use Redock with Claude or Codex](docs/mcp.md), in T3 Code, Claude Code or Codex
