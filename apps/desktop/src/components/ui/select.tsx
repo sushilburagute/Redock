@@ -1,6 +1,7 @@
 import { CaretDown, Check } from '@phosphor-icons/react'
 import { Select as Primitive } from 'radix-ui'
 import { cn } from '../../lib/cn'
+import { atOnce } from '../../lib/input'
 import { FIELD } from './input'
 import { MENU, MENU_ITEM } from './menu'
 
@@ -21,7 +22,7 @@ export function Select<T extends string>({ id, label, value, options, onChange, 
         <Primitive.Icon asChild><CaretDown weight="bold" size={12} className="shrink-0 text-fg-tertiary group-hover:text-fg" /></Primitive.Icon>
       </Primitive.Trigger>
       <Primitive.Portal>
-        <Primitive.Content position="popper" sideOffset={4} className={cn(MENU, 'min-w-(--radix-select-trigger-width)')}>
+        <Primitive.Content ref={atOnce} position="popper" sideOffset={4} className={cn(MENU, 'origin-(--radix-select-content-transform-origin) min-w-(--radix-select-trigger-width)')}>
           <Primitive.Viewport>
             {options.map(([option, name]) => (
               <Primitive.Item key={option} value={option} className={cn(MENU_ITEM, 'pr-7')}>

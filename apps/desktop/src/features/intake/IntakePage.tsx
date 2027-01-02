@@ -1,4 +1,4 @@
-import { FolderPlus, HardDrives, Play } from '@phosphor-icons/react'
+import { ArrowClockwise, FolderPlus, HardDrives, Play } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { NewSong, Song } from '../../api/client'
 import { lost, useActions, useIntake, useIntakeActions, useSongs, useStatus } from '../../api/queries'
@@ -51,7 +51,7 @@ export function IntakePage() {
       ) : !online ? (
         <Empty icon={HardDrives} title="This folder isn’t there" action={change}>Connect the drive it’s on, or choose another folder.</Empty>
       ) : !checked || !view ? (
-        <Empty {...(stopped ? { tone: 'wrong' } : checked ? { tone: 'good' } : { icon: FolderPlus })} title={stopped ? 'The check stopped' : checked ? 'Nothing new to add' : 'Not checked yet'} action={change}>
+        <Empty {...(stopped ? { tone: 'wrong' } : checked ? { tone: 'good' } : { icon: FolderPlus })} title={stopped ? 'The check stopped' : checked ? 'Nothing new to add' : 'Not checked yet'} action={stopped ? <div className="flex flex-col items-start gap-2"><Button variant="secondary" onClick={() => check.mutate()}><ArrowClockwise size={14} />Try again</Button>{change}</div> : change}>
           {stopped ? last.message : checked ? `Checked ${ago(checked)}. Add some music to the folder, then check again.` : 'Checking only reads the folder. You’ll see what Redock would do with each song.'}
         </Empty>
       ) : (

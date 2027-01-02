@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { lastGood } from './api/queries'
 import { App } from './App'
+import { watchInput } from './lib/input'
 import { noteProblem, watchForProblems } from './lib/problems'
 import { applyTheme } from './lib/theme'
 import { say } from './lib/toast'
@@ -12,6 +13,7 @@ import './styles.css'
 
 applyTheme()
 watchForProblems()
+watchInput()
 const queries: QueryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {

@@ -31,7 +31,12 @@ export function CoverFlow({ albums, fresh }: { albums: Group[]; /** These aren't
   const stage = useRef<HTMLDivElement>(null)
   const slider = useRef<HTMLInputElement>(null)
   const [size, setSize] = useState(280)
-  const [start] = useState(() => Math.max(0, albums.findIndex((album) => albumId(album) === lastAlbum)))
+  const [start] = useState(() => {
+    const before = albums.findIndex((album) => albumId(album) === lastAlbum)
+    if (before >= 0) return before
+    // A few albums in, so that there are covers on both sides to spread out.
+    return spreadIsDue() && getLook().spread ? Math.min(EACH_SIDE, Math.floor(last / 2)) : 0
+  })
   const [middle, setMiddle] = useState(start)
   /** Where the covers last came to a stop. Only that one is made ready to turn over. */
   const [rest, setRest] = useState(start)

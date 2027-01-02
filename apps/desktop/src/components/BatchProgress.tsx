@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { Job } from '../api/client'
 import { secondsLeft, timeLeft } from '../lib/eta'
 import { number } from '../lib/format'
+import { Bar } from './Bar'
 import { Button } from './ui/button'
 
 /**
@@ -22,7 +23,7 @@ export function BatchProgress({ job, onStop }: { job: Job; onStop: () => void })
         <p role="status" className="truncate type-ui text-fg">{job.message || 'Starting'}</p>
         {job.total > 0 && <p className="shrink-0 type-meta text-fg-tertiary">{job.message === 'Preparing videos' ? `${Math.floor((job.done / job.total) * 100)}%` : `${number(job.done)} of ${number(job.total)}`}</p>}
       </div>
-      <progress value={job.total ? job.done : undefined} max={job.total || undefined} aria-label="Progress" className="mt-2 w-full" />
+      <Bar key={job.message} done={job.done} total={job.total} className="mt-2" />
       <div className="mt-2 flex items-baseline justify-between gap-3 type-meta text-fg-tertiary">
         <p className="min-w-0 truncate" title={job.detail}>{job.detail || 'Getting ready'}</p>
         <p className="shrink-0">{left || (job.total > 0 ? 'Working out how long' : '')}</p>

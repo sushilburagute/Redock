@@ -135,8 +135,8 @@ test('the first scan shows how far it is, and the covers spread out once when it
   await expect.poll(() => page.evaluate(() => localStorage.getItem('spread-next'))).toBeNull()
 })
 
-/** How far the next cover is from the middle one. */
-const gap = (page: Page) => page.locator('[data-index="1"]').evaluate((one) => new DOMMatrix((one as HTMLElement).style.transform).m41)
+/** How far the second cover is from the middle of the page. */
+const gap = (page: Page) => page.locator('[data-index="1"]').evaluate((one) => Math.abs(new DOMMatrix((one as HTMLElement).style.transform).m41))
 
 test('the covers’ spread can be seen again from Settings, and turned off', async ({ page }) => {
   await page.addInitScript(() => {
@@ -144,7 +144,7 @@ test('the covers’ spread can be seen again from Settings, and turned off', asy
     seen.least = Infinity
     const look = () => {
       const one = document.querySelector<HTMLElement>('[data-index="1"]')
-      if (one?.style.transform) seen.least = Math.min(seen.least, new DOMMatrix(one.style.transform).m41)
+      if (one?.style.transform) seen.least = Math.min(seen.least, Math.abs(new DOMMatrix(one.style.transform).m41))
       requestAnimationFrame(look)
     }
     requestAnimationFrame(look)
