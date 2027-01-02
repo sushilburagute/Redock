@@ -99,6 +99,21 @@ export function useLog() {
   return useQuery({ queryKey: ['log'], queryFn: () => unwrap(api.GET('/api/v1/logs')), refetchInterval: 4000, gcTime: 0 })
 }
 
+/** What Redock keeps on the computer. Measured again each time Settings shows it. */
+export function useStorage() {
+  const { api } = useConnection()
+  return useQuery({ queryKey: ['storage'], queryFn: () => unwrap(api.GET('/api/v1/storage')), staleTime: 0, gcTime: 0 })
+}
+
+export function useClearCache() {
+  const { api } = useConnection()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/storage/cache')),
+    onSettled: () => client.invalidateQueries({ queryKey: ['storage'] }),
+  })
+}
+
 /** New plays found at each read of the iPod. */
 export function useListening() {
   const { api } = useConnection()

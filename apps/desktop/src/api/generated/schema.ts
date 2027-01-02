@@ -823,6 +823,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Storage */
+        get: operations["get_storage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Clear Cache */
+        delete: operations["clear_cache"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/status": {
         parameters: {
             query?: never;
@@ -1275,6 +1309,13 @@ export interface components {
         CleanupBatch: {
             /** Batch Id */
             batch_id: number;
+        };
+        /** ClearedCache */
+        ClearedCache: {
+            /** Freed Bytes */
+            freed_bytes: number;
+            /** Left */
+            left: number;
         };
         /**
          * Comparison
@@ -1897,6 +1938,35 @@ export interface components {
             /** Itunes Opens By Itself */
             itunes_opens_by_itself: boolean;
             tools: components["schemas"]["ToolStatus"];
+        };
+        /** StoragePlace */
+        StoragePlace: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "database" | "covers" | "waveforms" | "lookups" | "undo" | "proposed_covers" | "converting" | "ipod_databases" | "logs" | "window" | "other" | "trash" | "backups";
+            /** Path */
+            path: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Cache */
+            cache: boolean;
+        };
+        /** StorageUse */
+        StorageUse: {
+            /** Folder */
+            folder: string;
+            /** Total Bytes */
+            total_bytes: number;
+            /** Cache Bytes */
+            cache_bytes: number;
+            /** Free Bytes */
+            free_bytes: number;
+            /** Places */
+            places: components["schemas"]["StoragePlace"][];
+            /** Elsewhere */
+            elsewhere: components["schemas"]["StoragePlace"][];
         };
         /** StyleChoice */
         StyleChoice: {
@@ -3640,6 +3710,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_storage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageUse"];
+                };
+            };
+        };
+    };
+    clear_cache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedCache"];
                 };
             };
         };

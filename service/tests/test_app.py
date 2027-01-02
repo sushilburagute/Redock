@@ -196,6 +196,8 @@ def test_claude_can_read_and_propose_and_nothing_else(rig: Rig) -> None:
     tools = {t["name"]: t["annotations"] for t in rig.claude("tools/list")["tools"]}
     proposing = {
         "propose_tag_edits",
+        "propose_tag_edits_by_filter",
+        "withdraw_proposal",
         "propose_artwork",
         "propose_sync",
         "propose_trash",
@@ -208,6 +210,8 @@ def test_claude_can_read_and_propose_and_nothing_else(rig: Rig) -> None:
         "search_tracks",
         "get_tracks",
         "library_summary",
+        "find_albums",
+        "find_missing_songs",
         "find_duplicates",
         "find_tag_problems",
         "compare_ipod",

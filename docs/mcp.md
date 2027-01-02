@@ -72,19 +72,23 @@ When it suggests a change:
 | Tool | What it does |
 | --- | --- |
 | `get_status` | Shows whether the drive and iPod are connected |
-| `search_tracks`, `get_tracks` | Finds songs, and reads their details |
+| `search_tracks`, `get_tracks` | Finds songs by name, tags, length, folder or the day you got them, and reads their details |
+| `find_albums` | Lists albums with their album artist, song count and compilation setting, and names similar ones |
 | `library_summary` | Counts songs by artist, album, genre, year or format |
 | `find_duplicates` | Lists songs that may be copies |
 | `find_tag_problems` | Lists missing and inconsistent tags |
 | `compare_ipod` | Shows how the library and iPod differ |
 | `list_playlists`, `get_playlist` | Reads playlists |
 | `match_songs` | Checks which songs of a list you have |
+| `find_missing_songs` | Compares a long list, such as your Spotify playlists, and groups what you don't have by artist and album |
 | `lookup_metadata` | Asks MusicBrainz about up to 10 songs, if you turned that on in Settings |
 | `list_batches`, `get_batch` | Shows suggested changes and what happened to them |
 | `propose_tag_edits`, `propose_artwork` | Suggests new tags or covers |
+| `propose_tag_edits_by_filter` | Suggests the same tags for every song that fits, such as a genre for a few albums |
 | `propose_trash` | Suggests which duplicates to remove |
 | `propose_playlist`, `propose_spotify_playlist` | Suggests a playlist |
 | `propose_sync` | Suggests a sync to the iPod |
+| `withdraw_proposal` | Takes back an assistant's own suggestion that you haven't decided on. It stays in **Changes** as rejected |
 
 No tool can approve, apply, undo, restore, eject or change a setting. The key doesn't open the part of Redock that can.
 

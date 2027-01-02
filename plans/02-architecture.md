@@ -145,6 +145,7 @@ Draft, frozen at the end of phase 0. All routes start with `/api/v1`.
 | `GET /videos`, `POST /videos/check`, `/videos/folders`, `/videos/batch`, `PUT /videos/{id}` | List videos, choose folders, correct details, propose sending |
 | `GET/POST /playlists`, `POST /playlists/{id}/export` | Playlists |
 | `POST /backups`, `POST /backups/{id}/restore` | Manual backup; **interface token only** |
+| `GET /storage`, `DELETE /storage/cache` | What Redock takes up; clear what it can make again |
 | `GET /jobs/{id}`, `GET /events` | Progress; live updates by server-sent events |
 
 ## Claude's MCP tools
@@ -158,7 +159,11 @@ Draft, frozen at the end of phase 0. All routes start with `/api/v1`.
 | `list_playlists`, `get_playlist` | Read |
 | `lookup_metadata` | Read: asks MusicBrainz and AcoustID |
 | `match_songs` | Read: matches a list of title, artist, album and length to owned songs |
+| `find_albums` | Read: albums with album artist, song count, compilation setting and similar names |
+| `find_missing_songs` | Read: the songs of a long list that aren't owned, by artist and album |
 | `propose_tag_edits`, `propose_artwork`, `propose_trash` | Propose |
+| `propose_tag_edits_by_filter` | Propose: the same tags for every song that fits a filter |
+| `withdraw_proposal` | Takes back an assistant's own proposal while it's undecided |
 | `propose_playlist`, `propose_sync` | Propose |
 | `get_batch`, `list_batches` | Read |
 

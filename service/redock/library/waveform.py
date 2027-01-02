@@ -1,6 +1,7 @@
 """How loud each song is along its length, worked out once and kept in Redock's folder."""
 
 import array
+import contextlib
 import shutil
 import subprocess
 import threading
@@ -38,7 +39,7 @@ class Waveforms:
         # The hash covers the audio only, so editing tags doesn't mean working it out again.
         # It starts with the format and a colon, which Windows doesn't allow in a file name.
         target = self._cache / f"{row['audio_hash'].replace(':', '-')}.levels"
-        if target.exists():
+        with contextlib.suppress(FileNotFoundError):
             return target.read_bytes() or None
         path, ffmpeg = self._library.file(track_id), shutil.which("ffmpeg")
         if path is None or ffmpeg is None:

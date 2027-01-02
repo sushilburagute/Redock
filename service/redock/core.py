@@ -24,6 +24,7 @@ from redock.platform.processes import conflicting_apps
 from redock.playlists.service import Playlists
 from redock.security import new_token
 from redock.songs import Songs
+from redock.storage import Storage
 from redock.video.service import Videos
 
 log = logging.getLogger(__name__)
@@ -80,6 +81,7 @@ class Redock:
             self.jobs,
             config.data_dir / "lookups",
         )
+        self.storage = Storage(config, self.library, self.backups)
         self._duplicates_lock = threading.Lock()
         self._duplicates: tuple[object, list[DuplicateGroup]] | None = None
         if not self.db.setting(CLAUDE_TOKEN):

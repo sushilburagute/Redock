@@ -232,6 +232,8 @@ def _missing(row: sqlite3.Row) -> list[TagField]:
 def search(songs: Iterable[Song], query: str) -> list[Song]:
     """Songs containing every word of the query somewhere in their names."""
     wanted = fold(query).split()
+    if not wanted:
+        return list(songs)  # also those without any names
     return [
         song
         for song in songs

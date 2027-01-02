@@ -143,11 +143,13 @@ class World:
         cover = r.batches.images.add(COVER)
         device = r.songs.device_id()
         rows = propose._tracks()
+        links = propose._links(device)
+        both, edited = int(ids["Both one"][1:]), int(ids["Library edit"][1:])
         items: list[Item | None] = [
             propose._library_edit(
-                int(ids["Both one"][1:]), {"title": "New", "year": 2001}, cover
+                rows[both], links[both], {"title": "New", "year": 2001}, cover
             ),
-            propose._library_edit(int(ids["Library edit"][1:]), {"genre": "Rock"}, None),
+            propose._library_edit(rows[edited], None, {"genre": "Rock"}, None),
             propose._ipod_edit(102, {"genre": "Jazz"}, None),
             propose._add(rows[int(ids["Library only"][1:])]),
             propose._remove(propose._device_track(device, 105), selected=True),

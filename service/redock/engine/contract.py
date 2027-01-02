@@ -219,6 +219,10 @@ class BackupInfo:
     """Made automatically at the start of a restore. Only the latest few are kept."""
 
 
+BACKUPS_FOLDER = "v4"
+"""What the engine makes inside the folder the owner chose, and keeps every backup in."""
+
+
 @dataclass(frozen=True, slots=True)
 class Progress:
     done: int

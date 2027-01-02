@@ -282,3 +282,11 @@ def test_calls_from_several_threads_take_turns(rig: Rig) -> None:
         assert all(item.result().status is OutcomeStatus.SAVED for item in writes)
         assert all(len(item.result()) == 1 for item in looks)
     assert [track.rating for track in reload(rig).tracks[:3]] == [40, 40, 40]
+
+
+def test_backups_are_measured_where_the_engine_keeps_them() -> None:
+    from iOpenPod.app.backups.archive import BACKUP_REPOSITORY_DIRECTORY
+
+    from redock.engine.contract import BACKUPS_FOLDER
+
+    assert BACKUPS_FOLDER == BACKUP_REPOSITORY_DIRECTORY

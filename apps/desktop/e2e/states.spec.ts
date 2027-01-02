@@ -30,6 +30,7 @@ const PAGES: [route: string, blocked: string, title: string][] = [
   ['claude', 'claude', 'The connection details couldn’t be loaded'],
   ['settings/tags', 'cleanup/style', 'Your tag rules couldn’t be loaded'],
   ['settings/online', 'cleanup/online', 'Your online services couldn’t be loaded'],
+  ['settings/storage', 'storage', 'Storage couldn’t be measured'],
 ]
 for (const [route, blocked, title] of PAGES) {
   test(`${route} says so when ${blocked} can’t be loaded, and can try again`, async ({ page }) => {
