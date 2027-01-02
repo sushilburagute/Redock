@@ -1,6 +1,6 @@
 [project]
 name = "redock-service"
-version = "0.1.0"
+version = "0.2.5"
 description = "Redock's local service: the only part that touches the iPod or the music library."
 requires-python = ">=3.12,<3.13"
 license = "GPL-3.0-or-later"
