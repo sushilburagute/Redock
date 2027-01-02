@@ -27,13 +27,28 @@ gh workflow run release.yml
 | Add it to the Releases page | Untick it to only build. You can then download the apps from the run's page |
 | Mark it as an early version | Labels the release as a pre-release. Keep it ticked until [the Mac test](mac-test.md) passes |
 
-GitHub tests the service, builds both apps, then installs, opens and closes each one on a clean machine, with made-up music or none. Each run keeps a picture of the open app. If anything fails, nothing is published.
+GitHub tests the service, builds both apps, then installs, opens and closes each one on a clean machine, with made-up music or none. On Windows it also updates an older version to the new one, signed with a key made for that test. Each run keeps a picture of the open app. If anything fails, nothing is published.
 
 GitHub sometimes has no Mac free and gives up after 15 minutes. Choose **Re-run failed jobs** on the run's page to go on from there.
 
+### Who is offered it
+
+Installed copies look for a newer version on the Releases page once a day. GitHub leaves early versions out of that, so:
+
+1. Publish it as an early version, and try it.
+2. To offer it to everyone, edit the release on GitHub and untick **Set as a pre-release**.
+
+To stop offering it, tick that again. Copies that already updated stay on it.
+
+Macs aren't offered updates until [the Mac test](mac-test.md) passes. Version 0.1.0 can't update itself, so its owners have to install the next one by hand.
+
+### The signing key
+
+Redock only installs updates signed with your key. GitHub has it as the secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Keep your own copy of both, offline. **Without them, no installed copy can ever be updated again**, and everyone has to install by hand. Never commit the key.
+
 It won't publish a version that is already out, or one that isn't in the changelog. The release also holds Redock's source and iOpenPod's, because GitHub's own archive leaves iOpenPod out and the license requires it.
 
-The apps aren't signed with a paid certificate, so Windows and macOS warn people who open them.
+The signing key is only for updates. The apps aren't signed with a paid certificate, so Windows and macOS warn people who open them.
 
 ## Build it on your own computer
 
