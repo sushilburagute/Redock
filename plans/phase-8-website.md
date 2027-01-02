@@ -114,7 +114,6 @@ Without cookies, Google's reports would have been close to empty: it only [estim
 ## 7. Needed from the owner
 
 - **After each release,** redeploy the site in Vercel, or it keeps offering the old version. A deploy hook called from `release.yml` could do this.
-- **When the next version is out,** remove "come with the next version" from `Features.tsx`, and the same note from the privacy page. Version 0.1.0 has no themes, fuller Analytics or update check.
 - A record for `redock` at Porkbun, which runs the domain's DNS. The name already resolves to something, so check what before replacing it.
 - The project entry on `sush.dev`, which the owner adds by hand.
 - Approval of the hero in step 3.

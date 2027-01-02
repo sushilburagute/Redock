@@ -28,7 +28,7 @@ export default function Privacy() {
             <li>Your library, and everything Redock knows about it, stays on your computer.</li>
             <li>Looking songs up online is off until you turn it on. It then sends song names, lengths or sound fingerprints to MusicBrainz, Cover Art Archive or AcoustID, and never your audio.</li>
             <li>If you connect Claude or Codex, what it reads is sent to the company behind it: song names, tags, plays, ratings and paths inside your music folder.</li>
-            <li>From the version after 0.1.0, Redock asks GitHub once a day whether there is a newer version. That sends nothing about your music or iPod, and you can turn it off in <strong>Settings → About</strong>.</li>
+            <li>Once a day, Redock asks GitHub whether there is a newer version. That sends nothing about your music or iPod, and you can turn it off in <strong>Settings → About</strong>.</li>
           </ul>
 
           <h2 id="questions">Questions</h2>

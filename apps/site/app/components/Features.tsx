@@ -32,7 +32,7 @@ export function Listen() {
             ['A real player', 'Cover Flow, a waveform for every song and a ten-band equalizer.'],
             ['Playlists', 'Make your own, or bring one in from a file or Spotify. Redock matches it to songs you already have and lists what’s missing.'],
             ['Films and music videos', 'Converts them to a size the iPod can play. Your originals stay as they are.'],
-            ['Your colors', 'Light or dark today. Six themes come with the next version.'],
+            ['Your colors', 'Six themes, each light and dark. Albums can lend the app their own color too.'],
           ]} />
         </div>
         <Screenshot name="artist-light" alt="One artist’s albums and songs in Redock’s light theme" className="w-full lg:w-[122%] lg:max-w-none lg:translate-x-[3%] lg:-rotate-[3deg]" />
@@ -48,7 +48,7 @@ export function History() {
         <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-6">
           <Heading id="history" lines={['Get to know', 'your own collection.']} />
           <p className="max-w-[25rem] type-lead text-fg-tertiary">
-            See your genres, your decades and how your library grew. Redock also reads the plays and skips your iPod counted, so you can find your top songs and the ones you never got round to. The full set of charts comes with the next version.
+            See your genres, your decades and how your library grew. Redock also reads the plays and skips your iPod counted, so you can find your top songs and the ones you never got round to.
           </p>
         </div>
         <Screenshot name="analytics" alt="A library in numbers in Redock: songs, artists and hours, genres, decades, and the artists with the most songs" className="mt-14 w-full" />
