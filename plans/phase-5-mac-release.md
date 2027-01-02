@@ -27,7 +27,7 @@
 - The app, the service and the licenses name nobody. Rust kept the builder's folder in the app until this was fixed.
 - The setup guide, and how to make a release, are in [docs](../docs/setup.md).
 
-**Not started:** updates from inside the app.
+**Updates from inside the app:** the app can look for an update, download it and install it, and never interrupts a change to do so. It stays off until `pubkey` in `tauri.conf.json` has the owner's key. **Next:** signed update files and `latest.json` in the release build, without the Mac until its test passes, and an update from an older version tried on clean machines.
 
 ## Lanes
 

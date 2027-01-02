@@ -120,6 +120,17 @@ impl Service {
         let _ = child.kill();
         let _ = child.wait();
     }
+
+    /// Asks the service to stop and waits until it has, without ever ending it by force. If the
+    /// owner closes Redock meanwhile, the service still finishes by itself.
+    pub fn finish(&self) {
+        let _not_while_restarting = self.restarting.lock().unwrap();
+        let running = self.running.lock().unwrap().take();
+        if let Some((mut child, input)) = running {
+            drop(input);
+            let _ = child.wait();
+        }
+    }
 }
 
 /// Only the first outcome counts.

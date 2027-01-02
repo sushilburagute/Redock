@@ -21,6 +21,7 @@ apps/desktop/src-tauri/gen/schemas/
 
 # Local data, never commit
 *.db
+*.key
 *.db-wal
 *.db-shm
 .env

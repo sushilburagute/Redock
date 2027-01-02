@@ -29,6 +29,7 @@ import { Lost } from './features/start/Lost'
 import { Starting } from './features/start/Starting'
 import { TagsPage } from './features/tags/TagsPage'
 import { VideosPage } from './features/videos/VideosPage'
+import { UpdateCard } from './features/updates/UpdateCard'
 import { songs } from './lib/format'
 import { tellService } from './lib/problems'
 import { useIntro } from './lib/intro'
@@ -36,6 +37,7 @@ import { useRoute, type Route } from './lib/route'
 import { useSidebar } from './lib/sidebar'
 import { spreadNext } from './lib/spread'
 import { say } from './lib/toast'
+import { useUpdate, useUpdateChecks } from './lib/updates'
 
 const PAGES: Record<Route, () => React.ReactNode> = {
   coverflow: CoverFlowPage,
@@ -91,7 +93,9 @@ export function App() {
       void start(true)
     },
   }
-  if (problem) return <Window><CannotStart reason={problem} onRetry={restart.run} /></Window>
+  useUpdateChecks(restart.run)
+  // A newer Redock may be what puts this right, so it's offered here too.
+  if (problem) return <Window><CannotStart reason={problem} onRetry={restart.run} /><Corner><UpdateCard /></Corner></Window>
   if (!connection) return <Window><Starting began={began} /></Window>
   return (
     <ConnectionContext.Provider value={connection}>
@@ -117,6 +121,7 @@ function Shell({ began, restart }: { began: number; restart: Restart }) {
   const status = useStatus()
   const { route } = useRoute()
   const sidebar = useSidebar()
+  const updating = useUpdate().step === 'installing'
   const newHere = Boolean(status.data && !status.data.library)
   const intro = useIntro(newHere)
   useFirsts(status.data)
@@ -151,13 +156,18 @@ function Shell({ began, restart }: { began: number; restart: Restart }) {
       </div>
       <StatusBar />
     </Window>
-    <WorkingCard />
-    {(status.error || restart.busy) && <Lost message={status.error?.message ?? 'Starting Redock again'} busy={restart.busy} onRestart={restart.run} />}
+    <Corner><WorkingCard /><UpdateCard status={status.data} /></Corner>
+    {(status.error || restart.busy) && !updating && <Lost message={status.error?.message ?? 'Starting Redock again'} busy={restart.busy} onRestart={restart.run} />}
     <ReviewSheet />
     <Toasts />
     </SongMenuProvider>
     </PlayerProvider>
   )
+}
+
+/** Cards that float above every page, one over the other. */
+function Corner({ children }: { children: ReactNode }) {
+  return <div className="fixed right-3 bottom-11 z-30 flex w-[22rem] flex-col gap-2">{children}</div>
 }
 
 function Window({ sidebar, children }: { sidebar?: { open: boolean; toggle: () => void }; children: ReactNode }) {
