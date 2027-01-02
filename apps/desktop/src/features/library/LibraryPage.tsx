@@ -1,8 +1,8 @@
 import { ClockClockwise, MagnifyingGlass, MusicNotes, PencilSimple, SquareSplitHorizontal, User, VinylRecord, X, type Icon } from '@phosphor-icons/react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Song } from '../../api/client'
-import { useSongs, useStatus } from '../../api/queries'
-import { Empty, Loading, Page, Pane, Toolbar } from '../../components/Page'
+import { lost, useSongs, useStatus } from '../../api/queries'
+import { Empty, Failed, Loading, Page, Pane, Toolbar } from '../../components/Page'
 import { Tabs } from '../../components/Tabs'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
@@ -56,7 +56,7 @@ export function LibraryPage() {
   const chosen = ticked.in === here ? ticked.songs.filter((song) => ids.has(song.id)) : []
   const editable = chosen.filter((song) => !song.problem)
 
-  if (all.error) return <Page title="Library"><Empty wrong title="Your songs couldn’t be loaded">{all.error.message}</Empty></Page>
+  if (lost(all).length) return <Page title="Library"><Failed title="Your songs couldn’t be loaded" of={[all]} /></Page>
   if (!all.data) return <Page title="Library"><Loading>Loading your songs</Loading></Page>
   if (all.data.length === 0) {
     return (

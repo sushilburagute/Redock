@@ -1,10 +1,10 @@
 import { CheckCircle, FolderOpen, PencilSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { Video, VideoList } from '../../api/client'
-import { useActions, useStatus, useVideoActions, useVideos } from '../../api/queries'
+import { lost, useActions, useStatus, useVideoActions, useVideos } from '../../api/queries'
 import { FolderPicker } from '../../components/FolderPicker'
 import { JobProgress } from '../../components/JobProgress'
-import { ActionBar, Empty, Loading, Page } from '../../components/Page'
+import { ActionBar, Empty, Failed, Loading, Page } from '../../components/Page'
 import { Table, TableHead } from '../../components/Table'
 import { Tabs } from '../../components/Tabs'
 import { Button } from '../../components/ui/button'
@@ -34,7 +34,7 @@ export function VideosPage() {
   const { cancel } = useActions()
   const [picked, setPicked] = useState<View | null>(null)
   const [choosing, setChoosing] = useState(false)
-  if (found.error) return <Page title="Videos"><Empty wrong title="Your videos couldn’t be listed">{found.error.message}</Empty></Page>
+  if (lost(found).length) return <Page title="Videos"><Failed title="Your videos couldn’t be listed" of={[found]} /></Page>
   if (!found.data) return <Page title="Videos"><Loading>Loading</Loading></Page>
   const { folders, videos, last_result: last } = found.data
   const groups: Record<View, Video[]> = { send: [], there: [], problem: [] }

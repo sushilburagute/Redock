@@ -1,13 +1,8 @@
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
-
-/** The first run reads 5,000 songs, so wait until every one is there. */
-async function open(page: Page, route = 'library') {
-  await page.goto(`/#${route}`)
-  await expect(page.getByRole('button', { name: /songs match/ })).toBeVisible({ timeout: 90_000 })
-}
+import { expect, test } from '@playwright/test'
+import { open } from './open'
 
 test.setTimeout(120_000)
 

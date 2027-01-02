@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useCleanupActions, useOnline, useStyle, type OnlineChoice, type StyleChoice } from '../../api/queries'
+import { lost, useCleanupActions, useOnline, useStyle, type OnlineChoice, type StyleChoice } from '../../api/queries'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/check'
+import { Failed } from '../../components/Page'
 import { Input } from '../../components/ui/input'
 import { Select } from '../../components/ui/select'
 import { FIELD_NAMES, TagText } from '../../components/TagText'
@@ -12,11 +13,14 @@ const FEATURING = [['leave', 'Leave where they are'], ['title', 'In the title'],
 
 /** One choice for the whole library, shown on the owner's own songs before it's used. */
 export function TagStyle() {
-  const saved = useStyle().data
+  const style = useStyle()
+  const saved = style.data
   const { setStyle, previewStyle, tidy } = useCleanupActions()
   const { mutate: preview, data: shown } = previewStyle
   useEffect(() => { if (saved) preview(saved) }, [saved, preview])
+  if (lost(style).length) return <Failed title="Your tag rules couldn’t be loaded" of={[style]} />
   if (!saved) return null
+  const problem = setStyle.error ?? tidy.error ?? previewStyle.error
   const change = (part: Partial<StyleChoice>) => setStyle.mutate({ ...saved, ...part })
   return (
     <section>
@@ -44,15 +48,17 @@ export function TagStyle() {
           <Button className="mt-3" disabled={tidy.isPending} onClick={() => tidy.mutate()}>Review {songCount(shown.songs)}</Button>
         </div>
       ))}
-      {(setStyle.error ?? tidy.error) && <p role="alert" className="mt-2 text-danger">{(setStyle.error ?? tidy.error)?.message}</p>}
+      {problem && <p role="alert" className="mt-2 text-danger">{problem.message}</p>}
     </section>
   )
 }
 
 export function OnlineServices() {
-  const saved = useOnline().data
+  const online = useOnline()
+  const saved = online.data
   const { setOnline } = useCleanupActions()
   const [keys, setKeys] = useState<{ acoustid_key?: string; acoustid_user_key?: string }>({})
+  if (lost(online).length) return <Failed title="Your online services couldn’t be loaded" of={[online]} />
   if (!saved) return null
   const change = (part: Partial<OnlineChoice>) => setOnline.mutate({ ...saved, ...keys, ...part })
   const field = (name: 'acoustid_key' | 'acoustid_user_key', label: string) => (

@@ -1,7 +1,7 @@
 import { ListBullets, MagnifyingGlass, X } from '@phosphor-icons/react'
 import { useDeferredValue, useMemo, useState } from 'react'
-import { useSongs, useStatus } from '../../api/queries'
-import { Empty, Loading, Page, Pane, Toolbar } from '../../components/Page'
+import { lost, useSongs, useStatus } from '../../api/queries'
+import { Empty, Failed, Loading, Page, Pane, Toolbar } from '../../components/Page'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Select } from '../../components/ui/select'
@@ -25,7 +25,7 @@ export function CoverFlowPage() {
     return order === 'album' ? groupAlbums(songs) : groupArtists(songs).flatMap((artist) => groupAlbums(artist.songs))
   }, [all.data, typed, order])
 
-  if (all.error) return <Page title="Cover Flow"><Empty wrong title="Your songs couldn’t be loaded">{all.error.message}</Empty></Page>
+  if (lost(all).length) return <Page title="Cover Flow"><Failed title="Your songs couldn’t be loaded" of={[all]} /></Page>
   if (!all.data) return <Page title="Cover Flow"><Loading>Loading your albums</Loading></Page>
   if (!all.data.length) {
     return (

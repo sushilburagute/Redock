@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { ClaudeConnection } from '../../api/client'
-import { useActions, useClaudeConnection } from '../../api/queries'
+import { lost, useActions, useClaudeConnection } from '../../api/queries'
 import { Copyable } from '../../components/Copyable'
 import { Button } from '../../components/ui/button'
-import { Empty, Loading, Page } from '../../components/Page'
+import { Failed, Loading, Page } from '../../components/Page'
 import { Tabs } from '../../components/Tabs'
 
 const QUESTIONS = [
@@ -28,7 +28,7 @@ export function ClaudePage() {
   const { replaceClaudeToken } = useActions()
   const [confirming, setConfirming] = useState(false)
   const [client, setClient] = useState<Client>('t3')
-  if (connection.error) return <Page title={TITLE}><Empty wrong title="The connection details couldn’t be loaded">{connection.error.message}</Empty></Page>
+  if (lost(connection).length) return <Page title={TITLE}><Failed title="The connection details couldn’t be loaded" of={[connection]} /></Page>
   if (!connection.data) return <Page title={TITLE}><Loading>Getting the connection details</Loading></Page>
   const Steps = { t3: T3Steps, claude: ClaudeSteps, codex: CodexSteps }[client]
 

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { Backup } from '../../api/client'
-import { useActions, useBackupActions, useBackups, useStatus } from '../../api/queries'
+import { lost, useActions, useBackupActions, useBackups, useStatus } from '../../api/queries'
 import { Button } from '../../components/ui/button'
 import { Dialog, DialogActions } from '../../components/ui/dialog'
 import { FolderPicker } from '../../components/FolderPicker'
 import { JobProgress } from '../../components/JobProgress'
-import { Empty, Loading } from '../../components/Page'
+import { Empty, Failed, Loading } from '../../components/Page'
 import { Table, TableHead } from '../../components/Table'
 import { cn } from '../../lib/cn'
 import { gigabytes, number, songs as songCount } from '../../lib/format'
@@ -23,7 +23,7 @@ export function Backups() {
   const job = status?.jobs.find((item) => item.kind === 'backup' || item.kind === 'restore')
   const connected = status?.ipod?.connected && status.ipod.supported
 
-  if (backups.error) return <Empty wrong title="Your backups couldn’t be listed">{backups.error.message}</Empty>
+  if (lost(backups).length) return <Failed title="Your backups couldn’t be listed" of={[backups]} />
   if (!backups.data) return <Loading>Looking for backups</Loading>
   const { folder, online, last_result: result } = backups.data
   const problem = backUp.error ?? restore.error

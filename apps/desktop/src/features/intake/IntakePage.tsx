@@ -1,11 +1,11 @@
 import { Play } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { NewSong, Song } from '../../api/client'
-import { useActions, useIntake, useIntakeActions, useSongs, useStatus } from '../../api/queries'
+import { lost, useActions, useIntake, useIntakeActions, useSongs, useStatus } from '../../api/queries'
 import { Button } from '../../components/ui/button'
 import { FolderPicker } from '../../components/FolderPicker'
 import { JobProgress } from '../../components/JobProgress'
-import { ActionBar, Empty, Loading, Page } from '../../components/Page'
+import { ActionBar, Empty, Failed, Loading, Page } from '../../components/Page'
 import { usePlayer } from '../../components/playerContext'
 import { Table, TableHead } from '../../components/Table'
 import { Checkbox } from '../../components/ui/check'
@@ -26,7 +26,7 @@ export function IntakePage() {
   const { cancel } = useActions()
   const [picked, setPicked] = useState<View | null>(null)
   const byId = useMemo(() => new Map(songs?.map((song) => [song.id, song])), [songs])
-  if (intake.error) return <Page title="Add music"><Empty wrong title="The folder couldn’t be read">{intake.error.message}</Empty></Page>
+  if (lost(intake).length) return <Page title="Add music"><Failed title="The folder couldn’t be read" of={[intake]} /></Page>
   if (!intake.data) return <Page title="Add music"><Loading>Loading</Loading></Page>
   const { inbox, online, checked, last_result: last } = intake.data
   const groups: Record<View, NewSong[]> = { add: [], have: [], problem: [], busy: [] }

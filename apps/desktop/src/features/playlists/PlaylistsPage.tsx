@@ -1,11 +1,11 @@
 import { MusicNotesPlus, Playlist as PlaylistIcon, Plus, X } from '@phosphor-icons/react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import type { Playlist, Song } from '../../api/client'
-import { usePlaylistActions, usePlaylists, useSongs } from '../../api/queries'
+import { lost, usePlaylistActions, usePlaylists, useSongs } from '../../api/queries'
 import { Button } from '../../components/ui/button'
 import { Dialog, DialogActions } from '../../components/ui/dialog'
 import { FolderPicker } from '../../components/FolderPicker'
-import { ActionBar, Empty, Loading, Page, Pane, Toolbar } from '../../components/Page'
+import { ActionBar, Empty, Failed, Loading, Page, Pane, Toolbar } from '../../components/Page'
 import { cn } from '../../lib/cn'
 import { Where } from '../../components/Where'
 import { length, number, songs as songCount } from '../../lib/format'
@@ -17,7 +17,8 @@ import { ToCheck } from './ToCheck'
 
 export function PlaylistsPage() {
   const playlists = usePlaylists()
-  const songs = useSongs().data
+  const allSongs = useSongs()
+  const songs = allSongs.data
   const { save } = usePlaylistActions()
   const [picked, setPicked] = useState<string | null>(null)
   /** Just imported. It gets its number once it's saved. */
@@ -26,7 +27,8 @@ export function PlaylistsPage() {
   const byId = useMemo(() => new Map(songs?.map((song) => [song.id, song])), [songs])
   const chosen = playlists.data?.find((playlist) => playlist.id === picked) ?? playlists.data?.find((playlist) => playlist.name === madeName) ?? playlists.data?.[0]
 
-  if (playlists.error) return <Page title="Playlists"><Empty wrong title="Your playlists couldn’t be loaded">{playlists.error.message}</Empty></Page>
+  const missing = lost(playlists, allSongs)
+  if (missing.length) return <Page title="Playlists"><Failed title="Your playlists couldn’t be loaded" of={missing} /></Page>
   if (!playlists.data || !songs) return <Page title="Playlists"><Loading>Loading playlists</Loading></Page>
   const create = <Button variant={chosen ? 'secondary' : 'primary'} className={chosen && 'flex-1 px-2'} onClick={() => setNaming(true)}><Plus size={14} />New playlist</Button>
   const bringIn = <ImportPlaylist onDone={(name) => { setPicked(null); setMadeName(name) }} />
