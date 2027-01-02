@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useCleanupActions, useSplitAlbums } from '../../api/queries'
+import { lost, useCleanupActions, useSplitAlbums } from '../../api/queries'
 import { Button } from '../../components/ui/button'
-import { Empty, Loading } from '../../components/Page'
+import { Failed, Loading } from '../../components/Page'
 import { Radio } from '../../components/ui/check'
 import { cn } from '../../lib/cn'
 import { songs as songCount } from '../../lib/format'
@@ -10,7 +10,7 @@ import { review } from '../../lib/review'
 /** Redock never picks. It shows the real names and how many songs each fits. */
 export function SplitAlbums() {
   const albums = useSplitAlbums()
-  if (albums.error) return <Empty wrong title="Albums couldn’t be checked">{albums.error.message}</Empty>
+  if (lost(albums).length) return <Failed title="Albums couldn’t be checked" of={[albums]} />
   if (!albums.data) return <Loading>Comparing albums</Loading>
   return (
     <ul className="scroll-area min-h-0 flex-1 px-4 pb-4">

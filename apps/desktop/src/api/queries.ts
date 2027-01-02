@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
 import { limit } from '../lib/limit'
 import { review } from '../lib/review'
@@ -15,6 +15,33 @@ function useConnection(): Connection {
 }
 
 const HOUR = 3_600_000
+
+/** What a page needs to know about something it loads. */
+export interface Loaded<T> {
+  data: T | undefined
+  error: Error | null
+  refetch: () => unknown
+}
+
+/** The newest answer of one kind, such as the songs from before a scan. */
+export function lastGood<T>(client: QueryClient, kind: unknown): T | undefined {
+  const good = client.getQueryCache().findAll({ queryKey: [kind] }).filter((query) => query.state.data !== undefined)
+  return good.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]?.state.data as T | undefined
+}
+
+/** Failing to load something again keeps what was there. `main.tsx` says that it's old. */
+const KEEP = { placeholderData: keepPreviousData, meta: { keep: true } }
+
+function useKept<T>(kind: string, { data, error, refetch }: UseQueryResult<T>): Loaded<T> {
+  const client = useQueryClient()
+  return { data: data ?? (error ? lastGood<T>(client, kind) : undefined), error, refetch }
+}
+
+/** The ones that failed with nothing to show instead. */
+export const lost = (...all: Loaded<unknown>[]) => all.filter((one) => one.error && one.data === undefined)
+
+/** For actions with no place of their own to say that they failed. `main.tsx` says it. */
+const TELL = { meta: { tell: true } }
 
 export function useStatus() {
   const { api } = useConnection()
@@ -38,25 +65,25 @@ function revision(status: Status | undefined) {
 export function useSongs() {
   const { api } = useConnection()
   const at = revision(useStatus().data)
-  return useQuery({
+  return useKept('songs', useQuery({
     queryKey: ['songs', at],
     enabled: at !== null,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: async () => (await unwrap(api.GET('/api/v1/tracks'))).songs,
     staleTime: Infinity,
-  })
+  }))
 }
 
 export function useComparison() {
   const { api } = useConnection()
   const at = revision(useStatus().data)
-  return useQuery({
+  return useKept('comparison', useQuery({
     queryKey: ['comparison', at],
     enabled: at !== null,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: () => unwrap(api.GET('/api/v1/reports/ipod')),
     staleTime: Infinity,
-  })
+  }))
 }
 
 export function useSaveSupportFile() {
@@ -74,25 +101,25 @@ export function useLog() {
 export function useListening() {
   const { api } = useConnection()
   const at = revision(useStatus().data)
-  return useQuery({
+  return useKept('listening', useQuery({
     queryKey: ['listening', at],
     enabled: at !== null,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: async () => (await unwrap(api.GET('/api/v1/reports/listening'))).days,
     staleTime: Infinity,
-  })
+  }))
 }
 
 export function useTagProblems() {
   const { api } = useConnection()
   const at = revision(useStatus().data)
-  return useQuery({
+  return useKept('tag-problems', useQuery({
     queryKey: ['tag-problems', at],
     enabled: at !== null,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: async () => (await unwrap(api.GET('/api/v1/reports/tag-problems'))).problems,
     staleTime: Infinity,
-  })
+  }))
 }
 
 export function useDuplicates() {
@@ -101,13 +128,13 @@ export function useDuplicates() {
   const at = revision(status)
   // While Redock is still listening, look again every couple of hundred songs.
   const heard = Math.ceil((status?.library?.waiting_to_be_heard ?? 0) / 200)
-  return useQuery({
+  return useKept('duplicates', useQuery({
     queryKey: ['duplicates', at, heard],
     enabled: at !== null,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: async () => (await unwrap(api.GET('/api/v1/reports/duplicates'))).groups,
     staleTime: Infinity,
-  })
+  }))
 }
 
 function useMediaKey() {
@@ -161,12 +188,12 @@ function changesRevision(status: Status | undefined) {
 export function useBatches() {
   const { api } = useConnection()
   const at = changesRevision(useStatus().data)
-  return useQuery({
+  return useKept('batches', useQuery({
     queryKey: ['batches', at],
     enabled: at !== null,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: async () => (await unwrap(api.GET('/api/v1/batches'))).batches,
-  })
+  }))
 }
 
 export function useBatch(id: number | null) {
@@ -241,8 +268,8 @@ export function useBatchActions() {
         unwrap(api.POST('/api/v1/batches/copies', { body: { title: wanted.title, song_ids: wanted.songIds } })),
       onSettled,
     }),
-    sendWaiting: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/batches/waiting/continue')), onSettled }),
-    seenLostSongs: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/device/lost-songs/seen')), onSettled }),
+    sendWaiting: useMutation({ ...TELL, mutationFn: () => unwrap(api.POST('/api/v1/batches/waiting/continue')), onSettled }),
+    seenLostSongs: useMutation({ ...TELL, mutationFn: () => unwrap(api.POST('/api/v1/device/lost-songs/seen')), onSettled }),
     eject: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/device/eject')), onSettled }),
   }
 }
@@ -251,13 +278,13 @@ export function useBackups() {
   const { api } = useConnection()
   const status = useStatus().data
   const working = status?.jobs.filter((job) => job.kind === 'backup' || job.kind === 'restore').map((job) => job.id).join()
-  return useQuery({
+  return useKept('backups', useQuery({
     queryKey: ['backups', working, status?.ipod?.connected],
     // A quick one can start and end between two looks at the status.
     refetchInterval: (query) => (['waiting', 'running'].includes(query.state.data?.last_result?.status ?? '') ? 700 : false),
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: () => unwrap(api.GET('/api/v1/backups')),
-  })
+  }))
 }
 
 export function useBackupActions() {
@@ -285,12 +312,12 @@ export function usePlaylists() {
   const { api } = useConnection()
   const status = useStatus().data
   const at = changesRevision(status)
-  return useQuery({
+  return useKept('playlists', useQuery({
     queryKey: ['playlists', at, status?.ipod?.last_read],
     enabled: at !== null,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: async () => (await unwrap(api.GET('/api/v1/playlists'))).playlists,
-  })
+  }))
 }
 
 /** Newer playlist files are UTF-8, and iTunes also writes UTF-16. Older ones use Windows' own letters. */
@@ -345,6 +372,7 @@ export function useDuplicateActions() {
       onSettled: () => client.invalidateQueries({ queryKey: ['status'] }),
     }),
     keepApart: useMutation({
+      ...TELL,
       mutationFn: (songIds: string[]) => unwrap(api.POST('/api/v1/duplicates/dismissed', { body: { song_ids: songIds } })),
       onSettled: () => client.invalidateQueries({ queryKey: ['duplicates'] }),
     }),
@@ -355,12 +383,12 @@ export function useIntake() {
   const { api } = useConnection()
   const status = useStatus().data
   const working = status?.jobs.some((job) => job.kind === 'intake')
-  return useQuery({
+  return useKept('intake', useQuery({
     queryKey: ['intake', working, status?.library?.online],
     enabled: status !== undefined,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: () => unwrap(api.GET('/api/v1/intake')),
-  })
+  }))
 }
 
 export function useIntakeActions() {
@@ -371,7 +399,7 @@ export function useIntakeActions() {
     await client.invalidateQueries({ queryKey: ['intake'] })
   }
   return {
-    check: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/intake/check')), onSettled }),
+    check: useMutation({ ...TELL, mutationFn: () => unwrap(api.POST('/api/v1/intake/check')), onSettled }),
     chooseFolder: useMutation({ mutationFn: (path: string) => unwrap(api.PUT('/api/v1/intake/folder', { body: { path } })), onSettled }),
     add: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/batch', { body: { sources } })), onSettled }),
     setAside: useMutation({ mutationFn: (sources: string[]) => unwrap(api.POST('/api/v1/intake/set-aside', { body: { sources } })), onSettled }),
@@ -382,13 +410,13 @@ export function useVideos() {
   const { api } = useConnection()
   const status = useStatus().data
   const working = status?.jobs.some((job) => job.kind === 'videos')
-  return useQuery({
+  return useKept('videos', useQuery({
     // The iPod's videos decide which ones are already there.
     queryKey: ['videos', working, revision(status)],
     enabled: status !== undefined,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: () => unwrap(api.GET('/api/v1/videos')),
-  })
+  }))
 }
 
 export function useVideoActions() {
@@ -399,7 +427,7 @@ export function useVideoActions() {
     await client.invalidateQueries({ queryKey: ['videos'] })
   }
   return {
-    check: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/videos/check')), onSettled }),
+    check: useMutation({ ...TELL, mutationFn: () => unwrap(api.POST('/api/v1/videos/check')), onSettled }),
     addFolder: useMutation({ mutationFn: (path: string) => unwrap(api.POST('/api/v1/videos/folders', { body: { path } })), onSettled }),
     removeFolder: useMutation({ mutationFn: (path: string) => unwrap(api.POST('/api/v1/videos/folders/remove', { body: { path } })), onSettled }),
     describe: useMutation({
@@ -413,22 +441,22 @@ export function useVideoActions() {
 export function useSplitAlbums() {
   const { api } = useConnection()
   const at = revision(useStatus().data)
-  return useQuery({
+  return useKept('split-albums', useQuery({
     queryKey: ['split-albums', at],
     enabled: at !== null,
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: async () => (await unwrap(api.GET('/api/v1/cleanup/albums'))).albums,
-  })
+  }))
 }
 
 export function useFoundOnline() {
   const { api } = useConnection()
   const job = useStatus().data?.jobs.find((item) => item.kind === 'lookup')
-  return useQuery({
+  return useKept('found-online', useQuery({
     queryKey: ['found-online', job?.id, job?.done],
-    placeholderData: keepPreviousData,
+    ...KEEP,
     queryFn: () => unwrap(api.GET('/api/v1/cleanup/found')),
-  })
+  }))
 }
 
 export function useStyle() {
@@ -484,14 +512,16 @@ export function useActions() {
       mutationFn: (path: string) => unwrap(api.PUT('/api/v1/library', { body: { path } })),
       onSuccess,
     }),
-    scan: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/scans/library')), onSuccess }),
-    readIPod: useMutation({ mutationFn: () => unwrap(api.POST('/api/v1/scans/ipod')), onSuccess }),
+    scan: useMutation({ ...TELL, mutationFn: () => unwrap(api.POST('/api/v1/scans/library')), onSuccess }),
+    readIPod: useMutation({ ...TELL, mutationFn: () => unwrap(api.POST('/api/v1/scans/ipod')), onSuccess }),
     cancel: useMutation({
+      ...TELL,
       mutationFn: (job: number) =>
         unwrap(api.POST('/api/v1/jobs/{job_id}/cancel', { params: { path: { job_id: job } } })),
       onSuccess,
     }),
     replaceClaudeToken: useMutation({
+      ...TELL,
       mutationFn: () => unwrap(api.POST('/api/v1/claude/token')),
       onSuccess: (data) => client.setQueryData(['claude'], data),
     }),

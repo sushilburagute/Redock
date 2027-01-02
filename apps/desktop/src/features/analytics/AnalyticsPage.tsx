@@ -1,9 +1,9 @@
 import { useMemo, type ReactNode } from 'react'
 import type { Song } from '../../api/client'
-import { useListening, useSongs, useStatus } from '../../api/queries'
+import { lost, useListening, useSongs, useStatus } from '../../api/queries'
 import { Area, BarList, Breakdown, Card, Columns, MOST_KINDS, Stacked, Stat } from '../../components/charts'
 import { Cover } from '../../components/Cover'
-import { Empty, Loading, Page } from '../../components/Page'
+import { Empty, Failed, Loading, Page } from '../../components/Page'
 import { SongLines } from '../../components/SongLines'
 import { Button } from '../../components/ui/button'
 import { ago, gigabytes, number, songs as songCount } from '../../lib/format'
@@ -22,7 +22,7 @@ export function AnalyticsPage() {
   const main = useMemo(() => mainGenres(music, MOST_KINDS), [music])
   const listened = useMemo(() => onIPod.some((song) => song.plays > 0), [onIPod])
 
-  if (all.error) return <Page title="Analytics"><Empty wrong title="Your songs couldn’t be loaded">{all.error.message}</Empty></Page>
+  if (lost(all).length) return <Page title="Analytics"><Failed title="Your songs couldn’t be loaded" of={[all]} /></Page>
   if (!all.data) return <Page title="Analytics"><Loading>Adding it all up</Loading></Page>
   if (!music.length) {
     return (
@@ -63,7 +63,8 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Listening({ songs, main }: { songs: Song[]; main: Count[] }) {
-  const days = useListening().data ?? []
+  const listening = useListening()
+  const days = listening.data ?? []
   const found = useMemo(() => ({
     plays: playsOf(songs),
     listened: listenedMs(songs),
@@ -117,7 +118,7 @@ function Listening({ songs, main }: { songs: Song[]; main: Count[] }) {
                 return { key: day, value, name: `by ${date.toLocaleDateString(undefined, { dateStyle: 'medium' })}`, shown: date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) }
               })}
             />
-          ) : <p className="max-w-[44ch] type-body text-fg-tertiary italic">This starts filling in from your next listen. The iPod only keeps totals, so Redock notes what’s new each time you connect it.</p>}
+          ) : lost(listening).length ? <Failed title="New plays couldn’t be loaded" of={[listening]} /> : <p className="max-w-[44ch] type-body text-fg-tertiary italic">This starts filling in from your next listen. The iPod only keeps totals, so Redock notes what’s new each time you connect it.</p>}
         </Card>
       </div>
       <div className="grid gap-3 @min-[46rem]:grid-cols-2">

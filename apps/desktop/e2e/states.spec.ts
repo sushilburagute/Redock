@@ -1,0 +1,70 @@
+import { expect, test, type Page } from '@playwright/test'
+import { open } from './open'
+
+/*
+ * Only single answers are blocked or held here, because the service never fails on its own.
+ * Everything else is the real service on made-up data.
+ */
+const api = (path: string) => `**/api/v1/${path}`
+const fail = (page: Page, path: string) => page.route(api(path), (route) => route.fulfill({ status: 500, json: { detail: `The made-up reason. ${path}` } }))
+
+test.setTimeout(120_000)
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
+
+const PAGES: [route: string, blocked: string, title: string][] = [
+  ['library', 'tracks', 'Your songs couldn’t be loaded'],
+  ['coverflow', 'tracks', 'Your songs couldn’t be loaded'],
+  ['analytics', 'tracks', 'Your songs couldn’t be loaded'],
+  ['analytics', 'reports/listening', 'New plays couldn’t be loaded'],
+  ['ipod', 'reports/ipod', 'Your library and iPod couldn’t be compared'],
+  ['ipod', 'tracks', 'Your library and iPod couldn’t be compared'],
+  ['playlists', 'playlists', 'Your playlists couldn’t be loaded'],
+  ['playlists', 'tracks', 'Your playlists couldn’t be loaded'],
+  ['tags', 'reports/tag-problems', 'Tags couldn’t be checked'],
+  ['tags', 'tracks', 'Tags couldn’t be checked'],
+  ['duplicates', 'reports/duplicates', 'Duplicates couldn’t be checked'],
+  ['duplicates', 'tracks', 'Duplicates couldn’t be checked'],
+  ['changes', 'batches', 'Your changes couldn’t be loaded'],
+  ['add', 'intake', 'The folder couldn’t be read'],
+  ['videos', 'videos', 'Your videos couldn’t be listed'],
+  ['claude', 'claude', 'The connection details couldn’t be loaded'],
+  ['settings/tags', 'cleanup/style', 'Your tag rules couldn’t be loaded'],
+  ['settings/online', 'cleanup/online', 'Your online services couldn’t be loaded'],
+]
+for (const [route, blocked, title] of PAGES) {
+  test(`${route} says so when ${blocked} can’t be loaded, and can try again`, async ({ page }) => {
+    await fail(page, blocked)
+    await open(page, route)
+    const failed = page.getByRole('heading', { name: title })
+    await expect(failed).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('The made-up reason.').first()).toBeVisible()
+    await page.unroute(api(blocked))
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(failed).toBeHidden({ timeout: 20_000 })
+  })
+}
+
+test('an action that fails with no place of its own says so', async ({ page }) => {
+  await fail(page, 'scans/library')
+  await fail(page, 'scans/ipod')
+  await fail(page, 'duplicates/dismissed')
+  await open(page, 'duplicates')
+  for (const [name, path] of [[/^Scan again/, 'scans/library'], [/^Read again/, 'scans/ipod'], ['Not duplicates', 'duplicates/dismissed']] as const) {
+    await page.getByRole('button', { name }).first().click()
+    await expect(page.getByText(`The made-up reason. ${path}`)).toBeVisible()
+  }
+})
+
+test('songs stay on the screen when loading them again fails', async ({ page }) => {
+  await open(page)
+  await expect(page.getByRole('listbox', { name: 'Songs' })).toBeVisible()
+  await fail(page, 'tracks')
+  // A scan that has just finished is what makes the list load again.
+  await page.route(api('status'), async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    await route.fulfill({ response, json: { ...body, library: { ...body.library, last_scan: body.library.last_scan + 1 } } })
+  })
+  await expect(page.getByText(/^This page may be out of date/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('listbox', { name: 'Songs' }).getByRole('option').first()).toBeVisible()
+})

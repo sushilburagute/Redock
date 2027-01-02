@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Song, TagProblem } from '../../api/client'
-import { useCleanupActions, useFoundOnline, useOnline, useSongs, useStatus, useTagProblems } from '../../api/queries'
+import { lost, useCleanupActions, useFoundOnline, useOnline, useSongs, useStatus, useTagProblems } from '../../api/queries'
 import { Button } from '../../components/ui/button'
-import { Empty, Loading, Page } from '../../components/Page'
+import { Empty, Failed, Loading, Page } from '../../components/Page'
 import { SongTable } from '../../components/SongTable'
 import { cn } from '../../lib/cn'
 import { number, songs as songCount } from '../../lib/format'
@@ -27,7 +27,8 @@ const KINDS: { kind: Kind; label: string; why: string }[] = [
 
 export function TagsPage() {
   const problems = useTagProblems()
-  const songs = useSongs().data
+  const allSongs = useSongs()
+  const songs = allSongs.data
   const [picked, setPicked] = useState<Kind | 'found' | null>(null)
   const found = useFoundOnline().data?.found.length ?? 0
   const looking = useStatus().data?.jobs.some((job) => job.kind === 'lookup')
@@ -36,7 +37,8 @@ export function TagsPage() {
   const showFound = picked === 'found' && (found > 0 || looking)
   const chosen = present.find((item) => item.kind === picked) ?? present[0]
 
-  if (problems.error) return <Page title="Tag problems"><Empty wrong title="Tags couldn’t be checked">{problems.error.message}</Empty></Page>
+  const missing = lost(problems, allSongs)
+  if (missing.length) return <Page title="Tag problems"><Failed title="Tags couldn’t be checked" of={missing} /></Page>
   if (!problems.data || !songs) return <Page title="Tag problems"><Loading>Checking your tags</Loading></Page>
   if (!chosen) return <Page title="Tag problems"><Empty title={songs.length ? 'Your tags are in order' : 'No songs to check yet'} /></Page>
 

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Comparison, Song } from '../../api/client'
-import { useActions, useBatchActions, useComparison, useSongs, useStatus } from '../../api/queries'
+import { lost, useActions, useBatchActions, useComparison, useSongs, useStatus } from '../../api/queries'
 import { Button } from '../../components/ui/button'
-import { Empty, Loading, Page } from '../../components/Page'
+import { Empty, Failed, Loading, Page } from '../../components/Page'
 import { Table, TableHead } from '../../components/Table'
 import { SongTable } from '../../components/SongTable'
 import { Tabs } from '../../components/Tabs'
@@ -18,8 +18,10 @@ import { system } from '../../lib/system'
 export type View = 'overview' | 'different' | 'only_library' | 'only_ipod' | 'everything' | 'backups'
 export function IPodPage() {
   const status = useStatus().data
-  const songs = useSongs().data
-  const found = useComparison().data
+  const allSongs = useSongs()
+  const comparison = useComparison()
+  const songs = allSongs.data
+  const found = comparison.data
   const { readIPod } = useActions()
   const { sync, copy, seenLostSongs } = useBatchActions()
   const [view, setView] = useState<View>('overview')
@@ -32,6 +34,8 @@ export function IPodPage() {
   const copyable = onlyIPod.filter((song) => song.kind === 'music')
 
   const ipod = status?.ipod
+  const missing = lost(comparison, allSongs)
+  if (missing.length) return <Page title={ipod?.name || 'iPod'}><Failed title="Your library and iPod couldn’t be compared" of={missing} /></Page>
   if (!status || !found || !songs) return <Page title="iPod"><Loading>Comparing your library and iPod</Loading></Page>
   if (ipod?.interrupted) return <Page title={ipod.name}><Interrupted /></Page>
   if (!ipod?.last_read) {

@@ -1,10 +1,10 @@
 import { CheckCircle, Play, Trash } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { DuplicateGroup, Song } from '../../api/client'
-import { useBatchActions, useDuplicateActions, useDuplicates, useSongs, useStatus } from '../../api/queries'
+import { lost, useBatchActions, useDuplicateActions, useDuplicates, useSongs, useStatus } from '../../api/queries'
 import { Alert } from '../../components/Alert'
 import { Cover } from '../../components/Cover'
-import { ActionBar, Empty, Loading, Page } from '../../components/Page'
+import { ActionBar, Empty, Failed, Loading, Page } from '../../components/Page'
 import { usePlayer } from '../../components/playerContext'
 import { Tabs } from '../../components/Tabs'
 import { Button } from '../../components/ui/button'
@@ -32,7 +32,8 @@ interface Settled {
 
 export function DuplicatesPage() {
   const groups = useDuplicates()
-  const songs = useSongs().data
+  const allSongs = useSongs()
+  const songs = allSongs.data
   const status = useStatus().data
   const { propose } = useDuplicateActions()
   const { decide } = useBatchActions()
@@ -57,6 +58,7 @@ export function DuplicatesPage() {
   const leaving = settled.flatMap((group) => group.remove)
   const frees = gigabytes(leaving.reduce((sum, song) => sum + song.size, 0))
 
+  const missing = lost(groups, allSongs)
   const mark = (group: Settled, gone: Iterable<string>) => setMarked(new Map(marked).set(group.key, new Set(gone)))
   const remove = () => {
     propose.mutate(settled.map((group) => ({ keep: group.keep[0]?.id ?? '', remove: group.remove.map((song) => song.id) })), {
@@ -85,12 +87,12 @@ export function DuplicatesPage() {
           : undefined
       }
     >
-      {groups.error ? <Empty wrong title="Duplicates couldn’t be checked">{groups.error.message}</Empty> : !groups.data || !songs ? <Loading>Comparing your songs</Loading> : (
+      {missing.length ? <Failed title="Duplicates couldn’t be checked" of={missing} /> : !groups.data || !songs ? <Loading>Comparing your songs</Loading> : (
         <Tabs<Kind>
           label="Kind of duplicate"
           value={kind}
           onChange={setKind}
-          tabs={KINDS.map(({ id, label }) => ({ id, label, count: groups.data.filter((group) => group.kind === id).length }))}
+          tabs={KINDS.map(({ id, label }) => ({ id, label, count: groups.data?.filter((group) => group.kind === id).length ?? 0 }))}
         >
           {shown.length === 0 ? <Empty title={chosen?.none ?? ''} /> : (
             <>

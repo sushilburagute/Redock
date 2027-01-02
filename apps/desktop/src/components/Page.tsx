@@ -1,6 +1,8 @@
 import { WarningCircle } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import type { Loaded } from '../api/queries'
 import { cn } from '../lib/cn'
+import { Button } from './ui/button'
 
 /** The framed pane every screen sits in. Its parts scroll; it never does. */
 export function Pane({ children }: { children: ReactNode }) {
@@ -33,6 +35,15 @@ export function Empty({ title, children, action, wrong = false }: { title: strin
       {children && <p role={wrong ? 'alert' : undefined} className={cn('max-w-[60ch] type-body', wrong ? 'text-danger' : 'text-fg-tertiary italic')}>{children}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
+  )
+}
+
+/** For anything that couldn't be loaded. Trying again only asks for what's missing. */
+export function Failed({ title, of }: { title: string; of: Loaded<unknown>[] }) {
+  return (
+    <Empty wrong title={title} action={<Button variant="secondary" onClick={() => of.forEach((one) => void one.refetch())}>Try again</Button>}>
+      {of[0]?.error?.message}
+    </Empty>
   )
 }
 
