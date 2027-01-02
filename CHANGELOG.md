@@ -2,6 +2,10 @@
 
 What's new in each version of Redock. The release page shows the part for its own version.
 
+## Next
+
+- **Update from inside Redock,** on Windows. It tells you when a new version is out, and installs it when you say so. If you have 0.1.0, install this version by hand one last time.
+
 ## 0.1.0
 
 The first release. It's early software: back up your iPod before you use it.

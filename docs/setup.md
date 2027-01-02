@@ -73,13 +73,14 @@ To use Claude or Codex with Redock, see [Use Redock with Claude or Codex](mcp.md
 - Your library, and everything Redock knows about it, stays on your PC.
 - Looking songs up online is off until you turn it on. It then sends song names, lengths or sound fingerprints to MusicBrainz, Cover Art Archive or AcoustID, and never your audio.
 - If you connect an assistant, what it reads is sent to the company behind it.
+- Once a day, Redock asks GitHub whether there is a newer version. That sends nothing about your music or iPod, and you can turn it off in **Settings → About**.
 - Redock collects no statistics and sends no crash reports.
 
 ## Limits
 
 - iPod Classic 6th gen only. Redock can show others, but won't write to them.
 - Each computer has its own playlists and undo history. The same iPod and music drive should work with both, but a change can only be undone on the computer that made it.
-- It doesn't update itself. Download the new installer, and close Redock before you run it.
+- Version 0.1.0 and every Mac version don't update themselves. Download the new one, and close Redock before you install it.
 - Podcasts, photos and smart playlists aren't managed. What's already on the iPod stays.
 - Subtitles in videos are left out.
 

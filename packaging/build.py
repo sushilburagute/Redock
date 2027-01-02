@@ -41,7 +41,8 @@ def main() -> None:
     app()
 
 
-def app() -> None:
+def app(*changes: str) -> None:
+    """`changes` are settings as JSON, for try_update.py."""
     pnpm = shutil.which("pnpm") or "pnpm"
     bundle = TAURI / "tauri.bundle.conf.json"
     # Rust keeps the paths of its source files for crash messages, and they name whoever
@@ -51,7 +52,8 @@ def app() -> None:
     places = ((cargo, "cargo"), (rustup, "rustup"), (ROOT, "redock"))
     flags = "\x1f".join(f"--remap-path-prefix={path}={name}" for path, name in places)
     subprocess.run(
-        [pnpm, "--filter", "@redock/desktop", "tauri", "build", "--config", str(bundle)],
+        [pnpm, "--filter", "@redock/desktop", "tauri", "build", "--config", str(bundle)]
+        + [part for change in changes for part in ("--config", change)],
         cwd=ROOT,
         # CI=true skips arranging the disk image's window, which needs leave to control Finder.
         env={**os.environ, "CARGO_ENCODED_RUSTFLAGS": flags}

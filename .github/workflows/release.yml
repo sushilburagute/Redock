@@ -125,6 +125,17 @@ jobs:
           path: apps/desktop/src-tauri/target/release/bundle/${{ matrix.file }}
           if-no-files-found: error
 
+      # After the upload, because this builds an older Redock beside the real one.
+      - name: Update an older version to this one
+        if: runner.os == 'Windows'
+        run: uv run --no-sync --project service --with websockets==15.0.1 python packaging/windows/try_update.py updated.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && runner.os == 'Windows'
+        with:
+          name: picture-updated
+          path: updated.png
+          if-no-files-found: ignore
+
   publish:
     name: Add it to the Releases page
     needs: [prepare, build]
@@ -142,6 +153,30 @@ jobs:
           pattern: app-*
           path: files
           merge-multiple: true
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      # The only step that sees the key. Installed copies refuse an update without its signature.
+      - name: Sign the update
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          # A line end after the key makes it unreadable, and PowerShell adds one when it's saved.
+          TAURI_SIGNING_PRIVATE_KEY="$(printf %s "$KEY" | tr -d '\r\n')"
+          export TAURI_SIGNING_PRIVATE_KEY
+          for file in "$PWD"/files/*-setup.exe; do
+            pnpm --filter @redock/desktop exec tauri signer sign --app-version "$VERSION" "$file"
+          done
+      - name: Describe the update
+        run: |
+          python3 packaging/release.py latest files > latest.json
+          mv latest.json files/
+          rm files/*.sig
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
