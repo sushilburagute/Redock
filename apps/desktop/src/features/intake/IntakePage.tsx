@@ -1,4 +1,4 @@
-import { Play } from '@phosphor-icons/react'
+import { FolderPlus, HardDrives, Play } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { NewSong, Song } from '../../api/client'
 import { lost, useActions, useIntake, useIntakeActions, useSongs, useStatus } from '../../api/queries'
@@ -27,12 +27,13 @@ export function IntakePage() {
   const [picked, setPicked] = useState<View | null>(null)
   const byId = useMemo(() => new Map(songs?.map((song) => [song.id, song])), [songs])
   if (lost(intake).length) return <Page title="Add music"><Failed title="The folder couldn’t be read" of={[intake]} /></Page>
-  if (!intake.data) return <Page title="Add music"><Loading>Loading</Loading></Page>
+  if (!intake.data) return <Page title="Add music"><Loading>Opening your folder for new music</Loading></Page>
   const { inbox, online, checked, last_result: last } = intake.data
   const groups: Record<View, NewSong[]> = { add: [], have: [], problem: [], busy: [] }
   for (const song of intake.data.songs) groups[VIEW_OF[song.decision]].push(song)
   const views = (['add', 'have', 'problem', 'busy'] as const).filter((view) => groups[view].length)
   const view = picked && groups[picked].length ? picked : views[0]
+  const stopped = last?.status === 'failed'
   const change = (
     <FolderPicker label="Change folder" name="Folder for new music" quiet current={inbox ?? undefined} busy={chooseFolder.isPending} error={chooseFolder.error} onChoose={(path) => chooseFolder.mutate(path)} />
   )
@@ -48,10 +49,10 @@ export function IntakePage() {
           <JobProgress job={job} idle="Looking through the folder" onStop={() => cancel.mutate(job.id)} />
         </div>
       ) : !online ? (
-        <Empty title="This folder isn’t there" action={change}>Connect the drive it’s on, or choose another folder.</Empty>
+        <Empty icon={HardDrives} title="This folder isn’t there" action={change}>Connect the drive it’s on, or choose another folder.</Empty>
       ) : !checked || !view ? (
-        <Empty title={checked ? 'Nothing new to add' : last?.status === 'failed' ? 'The check stopped' : 'Not checked yet'} action={change}>
-          {last?.status === 'failed' ? last.message : checked ? `Checked ${ago(checked)}. Add some music to the folder, then check again.` : 'Checking only reads the folder. You’ll see what Redock would do with each song.'}
+        <Empty {...(stopped ? { tone: 'wrong' } : checked ? { tone: 'good' } : { icon: FolderPlus })} title={stopped ? 'The check stopped' : checked ? 'Nothing new to add' : 'Not checked yet'} action={change}>
+          {stopped ? last.message : checked ? `Checked ${ago(checked)}. Add some music to the folder, then check again.` : 'Checking only reads the folder. You’ll see what Redock would do with each song.'}
         </Empty>
       ) : (
         <Tabs<View>

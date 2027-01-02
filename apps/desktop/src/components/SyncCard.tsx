@@ -47,7 +47,7 @@ function Details({ status: { library, ipod, match, to_review, waiting_for_ipod }
         {line('Changes to review', to_review ? number(to_review) : 'None', to_review ? 'warning' : 'good')}
         {waiting_for_ipod > 0 && line('Waiting for the iPod', number(waiting_for_ipod), 'warning')}
       </dl>
-      <p className="mt-2 type-meta text-fg-quaternary italic">Click to compare them</p>
+      <p className="mt-2 type-meta text-fg-tertiary">Click to compare them</p>
     </>
   )
 }

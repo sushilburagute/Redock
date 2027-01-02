@@ -20,7 +20,7 @@ export class Mishap extends Component<{ children: ReactNode }, { failed: boolean
     if (!this.state.failed) return this.props.children
     return (
       <Page title="Something went wrong">
-        <Empty wrong title="This page stopped working" action={<div className="flex gap-2"><Button onClick={() => this.setState({ failed: false })}>Try again</Button><Button variant="secondary" onClick={() => go('settings', 'logs')}>See the log</Button></div>}>
+        <Empty tone="wrong" title="This page stopped working" action={<div className="flex gap-2"><Button onClick={() => this.setState({ failed: false })}>Try again</Button><Button variant="secondary" onClick={() => go('settings', 'logs')}>See the log</Button></div>}>
           Your music and iPod aren’t affected. If it keeps happening, copy the log and send it along.
         </Empty>
       </Page>

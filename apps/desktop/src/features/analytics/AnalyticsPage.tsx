@@ -1,9 +1,10 @@
+import { ChartBar } from '@phosphor-icons/react'
 import { useMemo, type ReactNode } from 'react'
 import type { Song } from '../../api/client'
 import { lost, useListening, useSongs, useStatus } from '../../api/queries'
 import { Area, BarList, Breakdown, Card, Columns, MOST_KINDS, Stacked, Stat } from '../../components/charts'
 import { Cover } from '../../components/Cover'
-import { Empty, Failed, Loading, Page } from '../../components/Page'
+import { Empty, Failed, Loading, Nothing, Page } from '../../components/Page'
 import { SongLines } from '../../components/SongLines'
 import { Button } from '../../components/ui/button'
 import { ago, gigabytes, number, songs as songCount } from '../../lib/format'
@@ -27,7 +28,7 @@ export function AnalyticsPage() {
   if (!music.length) {
     return (
       <Page title="Analytics">
-        <Empty title="No songs to add up yet" action={<Button variant="secondary" onClick={() => go('add')}>Add music</Button>}>
+        <Empty icon={ChartBar} title="No songs to add up yet" action={<Button variant="secondary" onClick={() => go('add')}>Add music</Button>}>
           Charts of your genres, artists and years appear here once Redock has found some songs.
         </Empty>
       </Page>
@@ -118,7 +119,7 @@ function Listening({ songs, main }: { songs: Song[]; main: Count[] }) {
                 return { key: day, value, name: `by ${date.toLocaleDateString(undefined, { dateStyle: 'medium' })}`, shown: date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) }
               })}
             />
-          ) : lost(listening).length ? <Failed title="New plays couldn’t be loaded" of={[listening]} /> : <p className="max-w-[44ch] type-body text-fg-tertiary italic">This starts filling in from your next listen. The iPod only keeps totals, so Redock notes what’s new each time you connect it.</p>}
+          ) : lost(listening).length ? <Failed small title="New plays couldn’t be loaded" of={[listening]} /> : <Nothing icon={ChartBar}>This starts filling in from your next listen. The iPod only keeps totals, so Redock notes what’s new each time you connect it.</Nothing>}
         </Card>
       </div>
       <div className="grid gap-3 @min-[46rem]:grid-cols-2">
@@ -164,7 +165,7 @@ function Collection({ songs, main }: { songs: Song[]; main: Count[] }) {
       <div className="grid gap-3 @min-[46rem]:grid-cols-2">
         <Card title="Artists with the most songs"><BarList bars={found.biggest.map((artist) => ({ ...artist, shown: songCount(artist.value) }))} /></Card>
         <Card title="How your library grew" note="Songs in your library over time">
-          {found.growth.length ? <Area bars={found.growth} unit={songCount} label="Songs in the library over time" /> : <p className="type-body text-fg-tertiary italic">Nothing to show yet</p>}
+          {found.growth.length ? <Area bars={found.growth} unit={songCount} label="Songs in the library over time" /> : <Nothing>Nothing to show yet</Nothing>}
         </Card>
       </div>
       <div className="grid gap-3 @min-[46rem]:grid-cols-2">

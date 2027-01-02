@@ -3,11 +3,12 @@ import type { ReactNode } from 'react'
 import type { Song } from '../api/client'
 import { Cover } from './Cover'
 import { usePlayer } from './playerContext'
+import { Nothing } from './Page'
 
 /** A short list of songs with covers, each with one thing to say about it. */
 export function SongLines({ songs, say, empty }: { songs: Song[]; say: (song: Song) => ReactNode; empty: string }) {
   const player = usePlayer()
-  if (!songs.length) return <p className="type-body text-fg-tertiary italic">{empty}</p>
+  if (!songs.length) return <Nothing>{empty}</Nothing>
   return (
     <ul className="-mx-1.5">
       {songs.map((song) => (

@@ -1,7 +1,7 @@
-import { Check, Copy } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { useLog, useSaveSupportFile } from '../../api/queries'
 import { Alert } from '../../components/Alert'
+import { CopyLabel } from '../../components/CopyLabel'
 import { FolderPicker } from '../../components/FolderPicker'
 import { Loading } from '../../components/Page'
 import { Button } from '../../components/ui/button'
@@ -50,13 +50,13 @@ export function Logs() {
         <Select label="What to show" value={show} options={SHOWS} onChange={setShow} />
         <Select label="How much" value={most} options={LENGTHS} onChange={setMost} />
         <p role="status" className="type-meta text-fg-tertiary">{number(lines.length)} {lines.length === 1 ? 'line' : 'lines'}</p>
-        <Button className="ml-auto" disabled={!lines.length} onClick={copy}>{copied ? <Check size={14} weight="bold" /> : <Copy size={14} />}{copied ? 'Copied' : 'Copy'}</Button>
+        <Button className="ml-auto" disabled={!lines.length} onClick={copy}><CopyLabel copied={copied} /></Button>
       </div>
       {log.error ? <Alert tone="error" className="mt-3">{log.error.message}</Alert> : !log.data ? <Loading>Reading the log</Loading> : (
         // It scrolls, so the keyboard has to be able to get into it.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         <pre ref={box} tabIndex={0} aria-label="Log" className="scroll-area mt-3 min-h-48 flex-1 rounded-md border border-line bg-surface-2 p-3 type-mono text-[11.5px] leading-[18px] whitespace-pre-wrap text-fg-secondary select-text">
-          {lines.length ? lines.map((line, index) => <span key={index} className={cn('block break-words', / (ERROR|CRITICAL) /.test(line) ? 'text-danger' : / WARNING /.test(line) && 'text-warning')}>{line}</span>) : <em className="text-fg-tertiary">{show === 'problems' ? 'No problems. That’s good.' : 'Nothing yet.'}</em>}
+          {lines.length ? lines.map((line, index) => <span key={index} className={cn('block break-words', / (ERROR|CRITICAL) /.test(line) ? 'text-danger' : / WARNING /.test(line) && 'text-warning')}>{line}</span>) : <span className="text-fg-tertiary">{show === 'problems' ? 'No problems. That’s good.' : 'Nothing yet.'}</span>}
         </pre>
       )}
       {log.data && <p className="mt-2 type-meta text-fg-quaternary select-text">{log.data.details}. Kept in {log.data.folder}</p>}
