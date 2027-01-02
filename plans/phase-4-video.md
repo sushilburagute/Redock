@@ -33,7 +33,7 @@ Changed while building:
 Owns `service/redock/video/` and `features/video/`.
 
 - Choose one or more video folders. Originals never change. Include the 10 videos in the library's Green Day folder.
-- The owner's main video folder is `E:\Data\[Media] - Music Videos`, with 3 videos at the top level. Its `iPod` subfolder holds 14 converted copies, some of which may have no original left there. Show them as ready to sync, and don't convert them again.
+- The owner's main video folder is on the same SSD as the music, with 3 videos at the top level. Its `iPod` subfolder holds 14 converted copies, some of which may have no original left there. Show them as ready to sync, and don't convert them again.
 - Use `convert-ipod.ps1` in that folder as the starting point. It defaults to 320 pixels wide at 750 kbps, with a 640-pixel option at 1,200 kbps. Offer the same choice: **iPod screen** (320×240, smaller) or **TV quality** (640×480).
 - Link the 4 videos already on the iPod instead of adding them again.
 - Convert to H.264 Baseline with AAC audio, at most 640×480, 30 fps and 2.5 Mbps. These are the limits the engine reports for this iPod.

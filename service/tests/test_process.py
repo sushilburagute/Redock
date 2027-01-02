@@ -3,6 +3,7 @@
 import json
 import os
 import socket
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -81,3 +82,20 @@ def test_says_when_the_port_is_taken(tmp_path: Path) -> None:
             "port": taken,
         }
         assert process.wait(timeout=10) == 4
+
+
+def test_data_from_a_newer_redock_is_left_alone(port: int, tmp_path: Path) -> None:
+    database = tmp_path / "redock.db"
+    with sqlite3.connect(database) as db:
+        db.execute("PRAGMA user_version = 999")
+    db.close()
+    process = start(port, tmp_path)
+    try:
+        assert first_message(process) == {"event": "failed", "reason": "newer_data"}
+        assert process.wait(timeout=10) == 5
+    finally:
+        process.kill()
+    with sqlite3.connect(database) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 999
+        assert db.execute("SELECT count(*) FROM sqlite_master").fetchone()[0] == 0
+    db.close()

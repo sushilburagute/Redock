@@ -49,6 +49,7 @@ const PAGES: Record<Route, () => React.ReactNode> = {
 const START_PROBLEMS: Record<string, string> = {
   already_running: 'Redock is already running. Switch to its window, or close it first.',
   port_in_use: 'Another program is using the address Redock needs (port 47600). Close that program, then open Redock again.',
+  newer_data: 'A newer Redock saved your data, and this older one can’t open it. Nothing was changed. Install the newest version.',
   not_in_app: 'This page only works inside the Redock app.',
 }
 

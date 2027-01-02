@@ -2,6 +2,18 @@
 
 **Goal:** run on a Mac, install easily, and be ready for other people.
 
+## Status (January 2, 2027)
+
+**The Windows installer builds**, at about 45 MB. The packaged service passes its own check on made-up music. Nobody has installed it yet, on this PC or a clean one.
+
+- The installer stays out of the owner's data folder, and waits while Redock may be writing to an iPod.
+- The app, the service and the licenses name nobody. Rust kept the builder's folder in the app until this was fixed.
+- The setup guide, and how to make a release, are in [docs](../docs/setup.md).
+
+**Not started:** lane A (Mac), signing, and updates from inside the app.
+
+**Needs the owner:** whether there is a Mac to test on, whether to pay for signing, and how playlists and undo history move between computers.
+
 ## Lanes
 
 ### A. Mac
@@ -34,9 +46,9 @@ Owns the Mac code in `service/redock/platform/` and the Tauri Mac settings.
 
 ### D. Release check
 
-- [ ] No personal paths, tokens or serial numbers in the repo or logs
-- [ ] License review finished
-- [ ] Database upgrades tested from the owner's version
+- [x] No personal paths, tokens or serial numbers in the repo or logs. The plans named the owner's folders until now, and older commits still do
+- [ ] License review finished. The build gathers the license of every part, but nobody has read them through
+- [x] Database upgrades tested from the owner's version, and every version before it
 - [ ] Security check of the local service and tokens
 - [ ] At least one other person's 6th gen Classic tested
 - [ ] GitHub release published with source

@@ -10,6 +10,7 @@ __pycache__/
 node_modules/
 dist/
 dist-e2e/
+/build/
 *.tsbuildinfo
 test-results/
 playwright-report/

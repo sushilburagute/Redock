@@ -60,8 +60,6 @@ These features have only been used on made-up music.
 | C15 | Convert WAV files when adding them | The library has one untagged WAV, which can't be matched | Phase 1 |
 | C16 | Restore the iPod's hidden sort names on undo | Undo leaves them empty, so the iPod sorts by the visible name | Phase 2 |
 | C17 | Test a nearly full iPod, and a very large backup | Neither has been tried. Redock can't read the iPod while a backup runs | Phase 2 |
-| C18 | Test the packaged service | Redock only starts from the project folder so far. Phase 5 needs this first | Phase 0 |
-| C19 | Take personal paths out of `plans/` | The repo is public, and the plans name folders on the owner's PC | Phase 5 |
 | C20 | One command for every check | There is no CI, by the owner's choice, so each check is run by hand | Phase 0 |
 | C21 | See and reorder the player's queue | Songs can be added to it, but not seen or moved | Redesign |
 | C22 | Cover Flow at full speed | Very fast scrolling can drop a few frames | Redesign |
@@ -70,14 +68,19 @@ These features have only been used on made-up music.
 | C26 | Covers for videos | Videos arrive without a picture in the iPod's menus | Phase 4 |
 | C27 | Say which assistant suggested a change | Claude and Codex share one key, so Redock can only say "an assistant". Separate keys would also allow removing one | Assistants |
 | C28 | Check the support file for anything private | It was only tested with made-up names. Read a real one before sending it to anyone | Phase 4 |
+| C29 | Update Redock from inside the app | People have to download each new installer. It needs a signing key that the owner keeps | Phase 5 |
+| C30 | Say so when FFmpeg is missing, before a sync is reviewed | Redock can't add anything without it, and only Settings says so up front | Phase 5 |
+| C31 | Start each run of the browser tests from fresh data | A run that is cut off leaves the made-up library half changed, and the next run then fails. Until then, delete `redock-e2e` in the temp folder | Phase 5 |
 
-**Suggested first:** C1, C14, C12 and C18.
+**Suggested first:** C1, C14 and C12.
 
 **Done:**
 
 | # | What | PR |
 | --- | --- | --- |
 | C25 | Keep finished video copies when a change stops, so nothing is converted twice | [#24](https://github.com/sushilburagute/Redock/pull/24) |
+| C18 | Test the packaged service | [#25](https://github.com/sushilburagute/Redock/pull/25) |
+| C19 | Take personal paths out of `plans/`. Older commits still have them | [#25](https://github.com/sushilburagute/Redock/pull/25) |
 
 ## D. Ideas for later
 

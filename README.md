@@ -21,6 +21,7 @@ before you rely on it.
 
 The music in these pictures is made up.
 
+- [Install and set up Redock](docs/setup.md)
 - [Use Redock with Claude or Codex](docs/mcp.md), in T3 Code, Claude Code or Codex
 - [Plans](plans/README.md)
 - [Rules for contributors and agents](CLAUDE.md)
@@ -38,6 +39,8 @@ pnpm install
 $env:REDOCK_SAMPLE = 1500   # made-up music and a made-up iPod; leave it out for your own
 pnpm --filter @redock/desktop tauri dev
 ```
+
+To build the installer, see [docs/releasing.md](docs/releasing.md).
 
 ## License
 

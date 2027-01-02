@@ -14,7 +14,7 @@
 2. **One owner per folder.** An agent edits only the folders in its brief. Anything else is a request to the lead.
 3. **Shared files belong to the lead:** `contracts/`, `db/migrations/`, lockfiles, app routes and `plans/`. A lane writes its feature code and the lead connects it to the API.
 4. **Nobody edits `vendor/iopenpod`.**
-5. **Lane agents never write to the real iPod or `E:\Data\[Media] - Music`.** They use simulated iPods and generated music.
+5. **Lane agents never write to the real iPod or the owner's music library.** They use simulated iPods and generated music.
 6. **Real iPod work is done one at a time**, by the lead, with the owner's approval for each write.
 7. A lane is finished when its tests, type checks and lint pass and the lead has merged it.
 
@@ -50,6 +50,6 @@ You own:         folders you may edit
 Don't touch:     vendor/, contracts/, db/migrations/, other lanes' folders
 Build against:   which contract and which fakes
 Done when:       copied from the phase file
-Never:           write to D: (iPod) or E: (music library)
+Never:           write to the iPod or the music library
 Report back:     what changed, test results, contract changes needed
 ```

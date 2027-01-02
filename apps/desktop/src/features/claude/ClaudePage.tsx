@@ -1,7 +1,7 @@
-import { Check, Copy } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { ClaudeConnection } from '../../api/client'
 import { useActions, useClaudeConnection } from '../../api/queries'
+import { Copyable } from '../../components/Copyable'
 import { Button } from '../../components/ui/button'
 import { Empty, Loading, Page } from '../../components/Page'
 import { Tabs } from '../../components/Tabs'
@@ -101,28 +101,5 @@ function CodexSteps({ address, token }: ClaudeConnection) {
       <li>Restart Codex, with Redock open.</li>
       <li>Work in an empty folder with the read-only sandbox. {SAFER}<Copyable label="Command" value="codex --sandbox read-only" /></li>
     </>
-  )
-}
-
-function Copyable({ label, value, hide }: { label: string; value: string; hide?: string }) {
-  const [copied, setCopied] = useState(false)
-  const shown = hide ? value.replace(hide, '•'.repeat(16)) : value
-  return (
-    <span className="mt-2 flex items-center gap-2">
-      <code aria-label={label} className="min-w-0 flex-1 overflow-x-auto rounded-md border border-line bg-surface-2 px-2.5 py-[5px] type-mono whitespace-pre text-fg select-text">{shown}</code>
-      <Button
-        variant="secondary"
-        aria-label={`Copy ${label.toLowerCase()}`}
-        onClick={() => {
-          void navigator.clipboard.writeText(value).then(() => {
-            setCopied(true)
-            setTimeout(() => setCopied(false), 2000)
-          })
-        }}
-      >
-        {copied ? <Check weight="bold" size={14} className="text-success" /> : <Copy size={14} />}
-        {copied ? 'Copied' : 'Copy'}
-      </Button>
-    </span>
   )
 }
