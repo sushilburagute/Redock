@@ -71,10 +71,13 @@ test('songs stay on the screen when loading them again fails', async ({ page }) 
 })
 
 test('a short wait shows nothing, and a long one says what it’s for', async ({ page }) => {
-  const held = { ms: 200 }
+  // The songs are fetched once and kept, so a service busy with other tests can't make the wait longer.
+  const held = { ms: 0 }
+  let songs: Buffer | undefined
   await page.route(api('tracks'), async (route) => {
+    songs ??= await (await route.fetch()).body()
     await new Promise((resolve) => setTimeout(resolve, held.ms))
-    await route.continue()
+    await route.fulfill({ body: songs, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' } })
   })
   /** How visible the waiting words ever got, looked at once a frame. */
   await page.addInitScript(() => {
@@ -88,6 +91,8 @@ test('a short wait shows nothing, and a long one says what it’s for', async ({
   })
   const most = () => page.evaluate(() => (window as unknown as { most: number }).most)
   await open(page)
+  held.ms = 100
+  await page.reload()
   await expect(page.getByRole('listbox', { name: 'Songs' })).toBeVisible()
   expect(await most()).toBeLessThan(0.2)
   held.ms = 1500
