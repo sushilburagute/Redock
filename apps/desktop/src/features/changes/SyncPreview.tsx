@@ -15,7 +15,7 @@ export interface Part {
 const PARTS: Part[] = [
   { id: 'add', label: 'Add', icon: PlusCircle, ink: 'text-success', holds: (item) => item.kind === 'ipod_add' },
   { id: 'convert', label: 'Convert to MP3 first', icon: ArrowsClockwise, ink: 'text-info', holds: (item) => item.kind === 'ipod_add' && Boolean(item.after.convert) },
-  { id: 'change', label: 'Update tags', icon: PencilSimple, ink: 'text-brand-hover', holds: (item) => item.kind === 'ipod_edit' },
+  { id: 'change', label: 'Update tags', icon: PencilSimple, ink: 'text-brand-strong', holds: (item) => item.kind === 'ipod_edit' },
   { id: 'remove', label: 'Remove', icon: MinusCircle, ink: 'text-danger', holds: (item) => item.kind === 'ipod_remove' },
 ]
 
@@ -68,7 +68,7 @@ export function SyncPreview({ batch, room, part, onPart }: { batch: BatchDetail;
             label="Room on the iPod after this"
             parts={[
               { key: 'used', name: 'On it now', value: room.capacity - room.free, shown: gigabytes(room.capacity - room.free), color: 'bg-fg-quaternary' },
-              { key: 'adding', name: 'This sync', value: room.adding, shown: gigabytes(room.adding), color: room.fits ? 'bg-chart-2' : 'bg-danger' },
+              { key: 'adding', name: 'This sync', value: room.adding, shown: gigabytes(room.adding), color: room.fits ? 'bg-chart-3' : 'bg-danger' },
               { key: 'free', name: 'Free after', value: Math.max(0, room.free - room.adding), shown: gigabytes(Math.max(0, room.free - room.adding)), color: 'bg-surface-4' },
             ]}
           />

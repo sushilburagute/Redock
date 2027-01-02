@@ -10,7 +10,7 @@ import { MERGED, NEEDS_YOU, STATUS, toneOf, type ChangeTone } from './status'
 const ROW = 54
 const TRUNK = 12
 const BRANCH = 28
-const INK: Record<ChangeTone, string> = { good: 'text-success', ask: 'text-brand-hover', warning: 'text-warning', bad: 'text-danger', quiet: 'text-fg-quaternary' }
+const INK: Record<ChangeTone, string> = { good: 'text-success', ask: 'text-brand-strong', warning: 'text-warning', bad: 'text-danger', quiet: 'text-fg-quaternary' }
 const FILTERS = [['all', 'All'], ['open', 'Needs you'], ['done', 'Done']] as const
 type Filter = (typeof FILTERS)[number][0]
 
@@ -54,7 +54,7 @@ export function ChangeLog({ batches, chosen, onChoose }: { batches: BatchSummary
         <div role="group" aria-label="Which changes to show" className="flex rounded-md bg-surface-2 p-0.5">
           {FILTERS.map(([id, label]) => (
             <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn('h-6 flex-1 rounded-[5px] type-ui transition-colors ease-out', filter === id ? 'bg-surface-4 text-fg' : 'text-fg-tertiary hover:text-fg')}>
-              {label}{id === 'open' && open > 0 && <span className="ml-1 type-meta text-brand-hover">{number(open)}</span>}
+              {label}{id === 'open' && open > 0 && <span className="ml-1 type-meta text-brand-strong">{number(open)}</span>}
             </button>
           ))}
         </div>

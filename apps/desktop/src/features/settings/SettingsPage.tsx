@@ -1,4 +1,4 @@
-import { Article, CheckCircle, Desktop, FolderOpen, Globe, Info, Moon, PaintBrush, Sun, Tag, Toolbox, WarningCircle, type Icon } from '@phosphor-icons/react'
+import { Article, CheckCircle, FolderOpen, Globe, Info, PaintBrush, Tag, Toolbox, WarningCircle, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import appIcon from '../../assets/icon.svg'
 import { useActions, useBackupActions, useBackups, useIntake, useIntakeActions, useStatus } from '../../api/queries'
@@ -11,7 +11,7 @@ import { cn } from '../../lib/cn'
 import { ago } from '../../lib/format'
 import { replayIntro } from '../../lib/intro'
 import { go, usePart } from '../../lib/route'
-import { setTheme, useTheme, type Theme } from '../../lib/theme'
+import { Appearance } from './Appearance'
 import { Logs } from './Logs'
 import { OnlineServices, TagStyle } from './TagSettings'
 import { system } from '../../lib/system'
@@ -101,30 +101,6 @@ function Folders() {
         <FolderPicker key={backups?.folder} quiet label={backups?.folder ? 'Change' : 'Choose'} name="Folder for backups" current={backups?.folder ?? undefined} busy={backup.isPending} error={backup.error} onChoose={(path) => backup.mutate(path)} />
       </Setting>
     </>
-  )
-}
-
-const THEMES: { id: Theme; label: string; icon: Icon }[] = [
-  { id: 'match', label: `Match ${system.name}`, icon: Desktop },
-  { id: 'dark', label: 'Dark', icon: Moon },
-  { id: 'light', label: 'Light', icon: Sun },
-]
-
-function Appearance() {
-  const theme = useTheme()
-  return (
-    <fieldset>
-      <legend className="type-section text-fg">Theme</legend>
-      <div className="mt-2.5 flex gap-2">
-        {THEMES.map(({ id, label, icon: Icon }) => (
-          <label key={id} className={cn('group flex h-[30px] items-center gap-1.5 rounded-md border px-2.5 type-ui transition-colors ease-out has-focus-visible:outline-2 has-focus-visible:outline-brand', theme === id ? 'border-brand-border bg-brand-muted text-fg' : 'border-line bg-fill hover:border-line-strong hover:bg-fill-hover hover:text-fg')}>
-            <input type="radio" name="theme" value={id} checked={theme === id} onChange={() => setTheme(id)} className="sr-only" />
-            <Icon weight={theme === id ? 'fill' : 'regular'} className={theme === id ? '' : 'text-fg-tertiary group-hover:text-fg'} />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   )
 }
 

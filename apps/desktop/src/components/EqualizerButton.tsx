@@ -20,7 +20,7 @@ export function EqualizerButton() {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <Button variant="ghost" size="icon" aria-label={on ? 'Equalizer, on' : 'Equalizer, off'} className={cn('size-8', on && 'text-brand-hover')}>
+        <Button variant="ghost" size="icon" aria-label={on ? 'Equalizer, on' : 'Equalizer, off'} className={cn('size-8', on && 'text-brand-strong')}>
           <SlidersHorizontal weight={on ? 'fill' : 'regular'} />
         </Button>
       </Popover.Trigger>
@@ -102,7 +102,7 @@ function Curve({ gains, on }: { gains: readonly number[]; on: boolean }) {
   return (
     <svg aria-hidden viewBox={`0 0 ${WIDE} ${TALL}`} className="mt-3 block w-full overflow-visible rounded-md bg-surface-1">
       <line x1={0} x2={WIDE} y1={TALL / 2} y2={TALL / 2} className="stroke-line" />
-      <polyline points={points.join(' ')} fill="none" strokeWidth={2} strokeLinejoin="round" className={on ? 'stroke-brand-hover' : 'stroke-fg-quaternary'} />
+      <polyline points={points.join(' ')} fill="none" strokeWidth={2} strokeLinejoin="round" className={on ? 'stroke-brand-strong' : 'stroke-fg-quaternary'} />
     </svg>
   )
 }

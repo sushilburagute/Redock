@@ -79,7 +79,7 @@ function Tile({ album, size, line, onOpen }: { album: Group; size: number; line:
       </button>
       <div className="pointer-events-none absolute inset-x-2 flex items-end justify-between opacity-0 transition-opacity group-focus-within/tile:opacity-100 group-hover/tile:opacity-100" style={{ top: size - 40 }}>
         <button type="button" aria-label={`Play ${name}`} disabled={!songs.length} onClick={() => { if (songs[0]) player.play(songs[0], songs) }} className="pointer-events-auto grid size-8 place-items-center rounded-full bg-brand text-brand-foreground hover:bg-brand-hover disabled:hidden"><Play weight="fill" size={14} /></button>
-        <MenuButton label={name} {...what} className="pointer-events-auto ml-auto size-8 rounded-full bg-black/60 text-white hover:bg-black/75 hover:text-white" />
+        <MenuButton label={name} {...what} className="pointer-events-auto ml-auto size-8 rounded-full bg-over-cover text-on-cover hover:bg-over-cover-hover hover:text-on-cover" />
       </div>
     </div>
   )

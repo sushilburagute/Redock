@@ -62,7 +62,7 @@ export function AlbumBack({ album, open, onClose }: { album: Group; open: boolea
                 className={cn('group/row flex h-[30px] w-full items-center gap-2.5 rounded-md px-2.5 text-left type-ui -outline-offset-2 transition-colors ease-out hover:bg-surface-3 disabled:opacity-50', current ? 'text-fg' : 'text-fg-secondary')}
               >
                 <span className="grid w-5 shrink-0 justify-items-end type-meta text-fg-tertiary">
-                  {current ? <Visualizer bars={4} width={14} height={14} className="text-brand-hover" /> : (
+                  {current ? <Visualizer bars={4} width={14} height={14} className="text-brand-strong" /> : (
                     <>
                       <span className="col-start-1 row-start-1 group-hover/row:opacity-0">{song.track_number || ''}</span>
                       <Play weight="fill" size={12} className="col-start-1 row-start-1 opacity-0 group-hover/row:opacity-100" />

@@ -226,6 +226,33 @@ test('the theme follows Windows until one is chosen', async ({ page }) => {
   await expect(page.locator('html')).toHaveClass('light')
 })
 
+test('a theme and an accent can be chosen, and are kept', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await open(page, 'settings/appearance')
+  const canvas = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg-canvas'))
+  await page.getByText('Dracula', { exact: true }).click()
+  expect(await canvas()).toBe('#21222c')
+  await page.getByText('Light', { exact: true }).click()
+  expect(await canvas()).toBe('#f3eedb')
+  await page.getByText('Teal', { exact: true }).click()
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'Dracula' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Teal' })).toBeChecked()
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent'))).toBe('#05837e')
+})
+
+test('the player takes its colour from the cover, unless that is turned off', async ({ page }) => {
+  await open(page)
+  await page.getByRole('tab', { name: 'Songs' }).click()
+  await page.getByRole('searchbox').fill('glass weather')
+  await page.getByRole('listbox', { name: 'Songs' }).getByRole('option').first().click()
+  const colored = page.getByRole('region', { name: 'Now playing' }).locator('[style*="--cover-color"]')
+  await expect(colored).toHaveCount(1)
+  await page.goto('/#settings/appearance')
+  await page.getByLabel(/Use colors from album covers/).uncheck()
+  await expect(colored).toHaveCount(0)
+})
+
 test('someone new sees the introduction once, then chooses a folder', async ({ page }) => {
   await page.route('**/status', async (route) => {
     const response = await route.fetch()
@@ -345,6 +372,21 @@ test('analytics and the iPod overview add up', async ({ page }) => {
   await expect(page.getByRole('img', { name: /^Space on the iPod: Music/ })).toBeVisible()
   await page.getByRole('region', { name: 'In step with your library' }).getByRole('button', { name: /Only in your library/ }).click()
   await expect(page.getByRole('tab', { name: /Only in your library/ })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('analytics describes the music even when nothing has been played', async ({ page }) => {
+  await page.route('**/api/v1/tracks', async (route) => {
+    const response = await route.fetch()
+    const { songs } = (await response.json()) as { songs: object[] }
+    await route.fulfill({ response, json: { songs: songs.map((song) => ({ ...song, plays: 0, skips: 0, last_played: 0 })) } })
+  })
+  await open(page, 'analytics')
+  await expect(page.getByRole('region', { name: 'What you play' })).toContainText('hasn’t counted any plays yet')
+  const genres = page.getByRole('region', { name: 'Genres', exact: true })
+  await expect(genres.getByRole('table')).toBeVisible()
+  await genres.getByRole('button', { name: 'Bar chart' }).click()
+  await expect(genres.getByRole('list')).toBeVisible()
+  await expect(genres.getByRole('table')).toHaveCount(0)
 })
 
 test('one click plays a song, and once one is ticked a click ticks instead', async ({ page }) => {

@@ -17,8 +17,8 @@ export function ReviewSheet() {
   return (
     <Primitive.Root open onOpenChange={(open) => { if (!open) review(null) }}>
       <Primitive.Portal>
-        <Primitive.Overlay className="fixed inset-0 z-40 animate-fade bg-black/45" />
-        <Primitive.Content aria-describedby={undefined} className="@container fixed inset-y-1.5 right-1.5 z-40 flex w-[min(58rem,calc(100vw-5rem))] animate-slide flex-col overflow-hidden rounded-[10px] border border-line-strong bg-surface-1 text-fg-secondary shadow-[0_16px_48px_rgba(0,0,0,0.55)] outline-none [&>section]:min-h-0 [&>section]:flex-1">
+        <Primitive.Overlay className="fixed inset-0 z-40 animate-fade bg-scrim-soft" />
+        <Primitive.Content aria-describedby={undefined} className="@container fixed inset-y-1.5 right-1.5 z-40 flex w-[min(58rem,calc(100vw-5rem))] animate-slide flex-col overflow-hidden rounded-[10px] border border-line-strong bg-surface-1 text-fg-secondary shadow-dialog outline-none [&>section]:min-h-0 [&>section]:flex-1">
           <Primitive.Title className="sr-only">Review a change</Primitive.Title>
           {batch.error ? <Empty wrong title="This change couldn’t be loaded">{batch.error.message}</Empty> : batch.data ? <Review key={batch.data.id} batch={batch.data} onClose={() => review(null)} /> : <Loading>Loading this change</Loading>}
         </Primitive.Content>

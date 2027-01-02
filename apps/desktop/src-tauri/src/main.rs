@@ -3,7 +3,12 @@
 mod service;
 
 use service::Service;
-use tauri::{Manager, RunEvent, Theme, window::Color};
+use std::time::Duration;
+use tauri::{Manager, RunEvent};
+
+/// The page shows its window itself, once it has the theme's colours. If it can't, the owner
+/// still gets a window that says why.
+const SHOW_ANYWAY: Duration = Duration::from_secs(5);
 
 fn main() {
     tauri::Builder::default()
@@ -18,11 +23,13 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![service::service_address])
         .setup(|app| {
-            // The window starts dark. Matching Windows here avoids a dark flash in light mode.
-            if let Some(window) = app.get_webview_window("main")
-                && let Ok(Theme::Light) = window.theme()
-            {
-                let _ = window.set_background_color(Some(Color(0xf4, 0xf5, 0xf6, 0xff)));
+            if let Some(window) = app.get_webview_window("main") {
+                std::thread::spawn(move || {
+                    std::thread::sleep(SHOW_ANYWAY);
+                    if let Ok(false) = window.is_visible() {
+                        let _ = window.show();
+                    }
+                });
             }
             app.manage(Service::start(app.handle()));
             Ok(())

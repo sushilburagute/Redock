@@ -1,6 +1,7 @@
 import { VinylRecord } from '@phosphor-icons/react'
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { useMedia } from '../../api/queries'
+import { useCoverColor } from '../../components/coverColor'
 import { cn } from '../../lib/cn'
 import type { Group } from '../../lib/songs'
 import { AlbumBack } from './AlbumBack'
@@ -192,11 +193,13 @@ export function CoverFlow({ albums }: { albums: Group[] }) {
 
   const album = albums[clamp(middle, last)]
   useEffect(() => { if (album) lastAlbum = albumId(album) }, [album])
+  // Only where the covers stop, so flicking past a hundred albums doesn't flash a hundred colours.
+  const color = useCoverColor(albums[clamp(rest, last)]?.songs.find((song) => song.has_artwork && song.in_library))
   const from = Math.max(0, middle - EACH_SIDE)
   const near = albums.slice(from, middle + EACH_SIDE + 1)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div style={color} className={cn('flex min-h-0 flex-1 flex-col transition-colors duration-500', color && 'cover-wash')}>
       <div
         ref={stage}
         role="listbox"

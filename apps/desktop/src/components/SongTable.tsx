@@ -277,7 +277,7 @@ const Row = memo(function Row({ id, song, index, count, top, height, look, from,
           </span>
         )}
         <span className={`${SOFT} grid flex-1 items-center justify-items-end`}>
-          {current ? <Visualizer bars={4} width={14} height={14} className="text-brand-hover" /> : (
+          {current ? <Visualizer bars={4} width={14} height={14} className="text-brand-strong" /> : (
             <>
               {look === 'album' && song.track_number > 0 && <span className={`col-start-1 row-start-1 ${ticking ? '' : 'group-hover/row:opacity-0'}`}>{song.track_number}</span>}
               {!ticking && song.in_library && <Play weight="fill" size={12} className="col-start-1 row-start-1 text-fg opacity-0 group-hover/row:opacity-100" />}
@@ -289,13 +289,13 @@ const Row = memo(function Row({ id, song, index, count, top, height, look, from,
         <span className="flex min-w-0 items-center gap-3">
           <Cover song={song} size={36} />
           <span className="min-w-0">
-            <Name text={song.title} missing={song.problem ? fileName(song) : 'No title'} className={`block type-ui ${current ? 'text-brand-hover' : 'text-fg'}`} />
+            <Name text={song.title} missing={song.problem ? fileName(song) : 'No title'} className={`block type-ui ${current ? 'text-brand-strong' : 'text-fg'}`} />
             <Name text={song.artist} missing={song.problem ?? 'No artist'} warn={Boolean(song.problem)} className="block type-meta text-fg-tertiary" />
           </span>
         </span>
       ) : (
         <>
-          <Name text={song.title} missing={song.problem ? fileName(song) : 'No title'} className={`type-ui ${current ? 'text-brand-hover' : 'text-fg'}`} />
+          <Name text={song.title} missing={song.problem ? fileName(song) : 'No title'} className={`type-ui ${current ? 'text-brand-strong' : 'text-fg'}`} />
           <Name text={song.artist} missing={song.problem ?? 'No artist'} warn={Boolean(song.problem)} />
         </>
       )}

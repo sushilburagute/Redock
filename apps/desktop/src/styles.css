@@ -2,48 +2,10 @@
 @import 'inter-ui/inter-variable.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 @import '@fontsource-variable/anek-devanagari/standard.css';
+@import './themes.css';
 
 /* Depth comes from four neutral surfaces and hairlines, never from shadows or gradients. */
-:root,
-.dark {
-  color-scheme: dark;
-
-  --bg-canvas: #08090a;
-  --bg-surface-1: #0f1011;
-  --bg-surface-2: #161719;
-  --bg-surface-3: #1f2023;
-  --bg-surface-4: #28292e;
-
-  --border-subtle: rgba(255, 255, 255, 0.055);
-  --border-default: rgba(255, 255, 255, 0.085);
-  --border-strong: rgba(255, 255, 255, 0.15);
-
-  --text-primary: #f7f8f8;
-  --text-secondary: #d0d6e0;
-  --text-tertiary: #8a8f98;
-  --text-quaternary: #5f646d;
-
-  --accent: #5e6ad2;
-  --accent-hover: #6e7bf2;
-  --accent-muted: rgba(94, 106, 210, 0.14);
-  --accent-border: rgba(94, 106, 210, 0.35);
-  --accent-foreground: #ffffff;
-
-  --status-success: #4ea788;
-  --status-warning: #d99b43;
-  --status-danger: #e55353;
-  --status-info: #5e9ed6;
-
-  /* Kinds of thing in a chart. Checked for colour blindness against this surface. */
-  --chart-1: #6e7bf2;
-  --chart-2: #00a888;
-  --chart-3: #e76624;
-
-  --fill: rgba(255, 255, 255, 0.03);
-  --fill-hover: rgba(255, 255, 255, 0.06);
-  --thumb: rgba(255, 255, 255, 0.12);
-  --thumb-hover: rgba(255, 255, 255, 0.22);
-
+:root {
   /* The names shadcn/ui components expect. */
   --background: var(--bg-canvas);
   --foreground: var(--text-primary);
@@ -64,45 +26,6 @@
   --radius: 0.375rem;
 }
 
-.light {
-  color-scheme: light;
-
-  --bg-canvas: #f4f5f6;
-  --bg-surface-1: #ffffff;
-  --bg-surface-2: #f8f9fa;
-  --bg-surface-3: #eef0f2;
-  --bg-surface-4: #e4e6ea;
-
-  --border-subtle: rgba(15, 16, 17, 0.06);
-  --border-default: rgba(15, 16, 17, 0.1);
-  --border-strong: rgba(15, 16, 17, 0.18);
-
-  --text-primary: #111214;
-  --text-secondary: #3c4149;
-  --text-tertiary: #6a707c;
-  --text-quaternary: #9298a4;
-
-  --accent: #5e6ad2;
-  --accent-hover: #4e5bc4;
-  --accent-muted: rgba(94, 106, 210, 0.1);
-  --accent-border: rgba(94, 106, 210, 0.3);
-
-  /* The dark theme's status colours are too pale to read on white. */
-  --status-success: #2b7a5f;
-  --status-warning: #8f5b0c;
-  --status-danger: #c43838;
-  --status-info: #2a6ca5;
-
-  --chart-1: #5e6ad2;
-  --chart-2: #00b894;
-  --chart-3: #f47230;
-
-  --fill: rgba(15, 16, 17, 0.02);
-  --fill-hover: rgba(15, 16, 17, 0.05);
-  --thumb: rgba(15, 16, 17, 0.16);
-  --thumb-hover: rgba(15, 16, 17, 0.28);
-}
-
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-surface-1: var(--bg-surface-1);
@@ -118,6 +41,8 @@
   --color-fg-quaternary: var(--text-quaternary);
   --color-brand: var(--accent);
   --color-brand-hover: var(--accent-hover);
+  --color-brand-strong: var(--accent-strong);
+  --color-cover: var(--cover-color);
   --color-brand-muted: var(--accent-muted);
   --color-brand-border: var(--accent-border);
   --color-brand-foreground: var(--accent-foreground);
@@ -128,6 +53,22 @@
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-other: var(--chart-other);
+  --color-scrim: var(--scrim);
+  --color-scrim-soft: var(--scrim-soft);
+  --color-over-cover: var(--over-cover);
+  --color-over-cover-hover: var(--over-cover-hover);
+  --color-on-cover: var(--on-cover);
+  --color-ipod-body: var(--ipod-body);
+  --color-ipod-face: var(--ipod-face);
+  --color-ipod-ink: var(--ipod-ink);
+  --color-ipod-mark: var(--ipod-mark);
+  --color-window-close: var(--window-close);
+  --shadow-menu: var(--shadow-menu);
+  --shadow-card: var(--shadow-card);
+  --shadow-dialog: var(--shadow-dialog);
   --color-fill: var(--fill);
   --color-fill-hover: var(--fill-hover);
 
@@ -216,6 +157,11 @@
 /* A cover and its reflection, kept as one picture so moving it costs nothing. */
 @utility sleeve {
   -webkit-box-reflect: below 2px linear-gradient(transparent 62%, rgba(0, 0, 0, 0.22));
+}
+
+/* A surface with a little of the cover's colour in it. Words on it still read well. */
+@utility cover-wash {
+  background-color: color-mix(in oklab, var(--cover-color) var(--cover-wash), var(--bg-surface-1));
 }
 
 @utility scroll-area {
