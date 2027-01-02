@@ -1,7 +1,8 @@
-import { WarningCircle } from '@phosphor-icons/react'
+import { ArrowClockwise, CheckCircle, Info, WarningCircle, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import type { Loaded } from '../api/queries'
 import { cn } from '../lib/cn'
+import { Meter } from './Meter'
 import { Button } from './ui/button'
 
 /** The framed pane every screen sits in. Its parts scroll; it never does. */
@@ -27,28 +28,65 @@ export function Page({ title, intro, actions, children }: { title: string; intro
   )
 }
 
+interface About {
+  title: string
+  /** Left out, it's the one for the tone. */
+  icon?: Icon
+  /** `good` is for having nothing left to do, and `wrong` for something that failed. */
+  tone?: 'plain' | 'good' | 'wrong'
+  /** Inside a tab, a card or a sheet, rather than filling a page. */
+  small?: boolean
+  heading?: 'h1' | 'h2'
+  children?: ReactNode
+  action?: ReactNode
+}
+
+const MARKS = {
+  plain: { icon: Info, ink: 'text-fg-tertiary' },
+  good: { icon: CheckCircle, ink: 'text-success' },
+  wrong: { icon: WarningCircle, ink: 'text-danger' },
+}
+
 /** For screens with nothing to list: says why, and what to do about it. */
-export function Empty({ title, children, action, wrong = false }: { title: string; /** Something failed, rather than there being nothing. */ wrong?: boolean; children?: ReactNode; action?: ReactNode }) {
+export function Empty({ title, icon, tone = 'plain', small = false, heading: Heading = 'h2', children, action }: About) {
+  const mark = MARKS[tone]
+  const Mark = icon ?? mark.icon
   return (
-    <div className="flex flex-1 flex-col items-start gap-1 px-4 py-6">
-      <h2 className="flex items-center gap-1.5 type-section text-fg">{wrong && <WarningCircle weight="fill" className="shrink-0 text-danger" />}{title}</h2>
-      {children && <p role={wrong ? 'alert' : undefined} className={cn('max-w-[60ch] type-body', wrong ? 'text-danger' : 'text-fg-tertiary italic')}>{children}</p>}
-      {action && <div className="mt-3">{action}</div>}
+    <div className={cn('grid min-h-0 flex-1 overflow-y-auto', small ? 'p-4' : 'px-6 pt-6 pb-[9vh]')}>
+      <div className={cn('m-auto w-fit', small ? 'max-w-[26rem]' : 'max-w-[30rem]')}>
+        <Mark aria-hidden weight="light" size={small ? 28 : 40} className={cn('-ml-0.5', mark.ink)} />
+        <Heading className={cn('text-balance text-fg', small ? 'mt-2.5 type-section' : 'mt-4 type-display')}>{title}</Heading>
+        {children && <div role={tone === 'wrong' ? 'alert' : undefined} className={cn('max-w-[48ch] type-body text-pretty', small ? 'mt-1' : 'mt-1.5')}>{children}</div>}
+        {action && <div className={small ? 'mt-3' : 'mt-5'}>{action}</div>}
+      </div>
     </div>
   )
 }
 
 /** For anything that couldn't be loaded. Trying again only asks for what's missing. */
-export function Failed({ title, of }: { title: string; of: Loaded<unknown>[] }) {
+export function Failed({ title, of, small }: { title: string; of: Loaded<unknown>[]; small?: boolean }) {
   return (
-    <Empty wrong title={title} action={<Button variant="secondary" onClick={() => of.forEach((one) => void one.refetch())}>Try again</Button>}>
+    <Empty tone="wrong" small={small} title={title} action={<Button variant="secondary" onClick={() => of.forEach((one) => void one.refetch())}><ArrowClockwise size={14} />Try again</Button>}>
       {of[0]?.error?.message}
     </Empty>
   )
 }
 
+/** Most waits are over before this can be seen, so that nothing flashes. */
 export function Loading({ children }: { children: string }) {
-  return <p role="status" className="px-4 py-6 type-body text-fg-tertiary italic">{children}</p>
+  return (
+    <div role="status" className="grid min-h-0 flex-1 animate-late p-4">
+      <div className="m-auto flex flex-col items-center gap-3">
+        <Meter waiting />
+        <p className="type-ui text-fg-tertiary">{children}</p>
+      </div>
+    </div>
+  )
+}
+
+/** A short line where a list or a chart would be. */
+export function Nothing({ icon: Mark, children }: { icon?: Icon; children: ReactNode }) {
+  return <p className="flex items-start gap-1.5 type-body text-pretty text-fg-tertiary">{Mark && <Mark aria-hidden className="mt-[3px] shrink-0" />}{children}</p>
 }
 
 /** What a decision will do, and the buttons for it, along the bottom of a pane. */

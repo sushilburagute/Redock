@@ -1,3 +1,4 @@
+import { Globe } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { FoundTags, Song } from '../../api/client'
 import { useActions, useCleanupActions, useFoundOnline, useProposedCover, useStatus } from '../../api/queries'
@@ -36,7 +37,7 @@ export function FoundOnline({ songs }: { songs: Map<string, Song> }) {
         </div>
       )}
       {!found.length ? (
-        !job && <Empty title={data?.last_result?.status === 'failed' ? 'The lookup stopped' : 'Nothing better was found'}>{data?.last_result?.message}</Empty>
+        !job && <Empty small {...(data?.last_result?.status === 'failed' ? { tone: 'wrong' } : { icon: Globe })} title={data?.last_result?.status === 'failed' ? 'The lookup stopped' : 'Nothing better was found'}>{data?.last_result?.message}</Empty>
       ) : (
         <div className="scroll-area min-h-0 flex-1">
           <Table>

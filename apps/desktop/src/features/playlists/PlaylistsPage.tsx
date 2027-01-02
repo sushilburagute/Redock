@@ -29,7 +29,7 @@ export function PlaylistsPage() {
 
   const missing = lost(playlists, allSongs)
   if (missing.length) return <Page title="Playlists"><Failed title="Your playlists couldn’t be loaded" of={missing} /></Page>
-  if (!playlists.data || !songs) return <Page title="Playlists"><Loading>Loading playlists</Loading></Page>
+  if (!playlists.data || !songs) return <Pane><div className="grid min-h-0 flex-1 grid-cols-[14rem_minmax(0,1fr)]"><div className="border-r border-line-subtle" /><div className="flex flex-col"><Toolbar>{null}</Toolbar><Loading>Loading playlists</Loading></div></div></Pane>
   const create = <Button variant={chosen ? 'secondary' : 'primary'} className={chosen && 'flex-1 px-2'} onClick={() => setNaming(true)}><Plus size={14} />New playlist</Button>
   const bringIn = <ImportPlaylist onDone={(name) => { setPicked(null); setMadeName(name) }} />
   return (
@@ -46,7 +46,7 @@ export function PlaylistsPage() {
       {!chosen ? (
         <>
         <Toolbar><h1 className="type-title text-fg">Playlists</h1></Toolbar>
-        <Empty title="No playlists yet" action={<div className="flex gap-2">{create}{bringIn}<Button variant="secondary" onClick={() => go('claude')}>Connect an assistant</Button></div>}>
+        <Empty icon={PlaylistIcon} title="No playlists yet" action={<div className="flex gap-2">{create}{bringIn}<Button variant="secondary" onClick={() => go('claude')}>Connect an assistant</Button></div>}>
           Make one here, import a playlist file, or ask an assistant to copy one from Spotify using songs you have. They’re copied to the iPod when it’s connected.
         </Empty>
         </>
@@ -142,7 +142,7 @@ function Editor({ playlist, songs }: { playlist: Playlist; songs: Map<string, So
       </Toolbar>
       {playlist.unmatched.length > 0 && <ToCheck playlist={playlist} songs={songs} />}
       {rows.length === 0 ? (
-        <Empty title="This playlist is empty" action={<Button onClick={() => setOpen('add')}><MusicNotesPlus size={14} />Choose songs</Button>}>
+        <Empty small icon={MusicNotesPlus} title="This playlist is empty" action={<Button onClick={() => setOpen('add')}><MusicNotesPlus size={14} />Choose songs</Button>}>
           Tick as many songs as you like, and add them together.
         </Empty>
       ) : (

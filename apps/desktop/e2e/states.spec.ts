@@ -68,3 +68,47 @@ test('songs stay on the screen when loading them again fails', async ({ page }) 
   await expect(page.getByText(/^This page may be out of date/)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByRole('listbox', { name: 'Songs' }).getByRole('option').first()).toBeVisible()
 })
+
+test('a short wait shows nothing, and a long one says what it’s for', async ({ page }) => {
+  const held = { ms: 200 }
+  await page.route(api('tracks'), async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, held.ms))
+    await route.continue()
+  })
+  /** How visible the waiting words ever got, looked at once a frame. */
+  await page.addInitScript(() => {
+    const seen = window as unknown as { most: number }
+    seen.most = 0
+    const look = () => {
+      for (const one of document.querySelectorAll('[role=status]')) if (one.textContent === 'Loading your songs') seen.most = Math.max(seen.most, Number(getComputedStyle(one).opacity))
+      requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+  const most = () => page.evaluate(() => (window as unknown as { most: number }).most)
+  await open(page)
+  await expect(page.getByRole('listbox', { name: 'Songs' })).toBeVisible()
+  expect(await most()).toBeLessThan(0.2)
+  held.ms = 1500
+  await page.reload()
+  await expect(page.getByText('Loading your songs')).toBeVisible()
+  await expect(page.getByRole('listbox', { name: 'Songs' })).toBeVisible()
+  expect(await most()).toBe(1)
+})
+
+test('nothing in a toolbar moves while a page loads', async ({ page }) => {
+  await page.route(/\/api\/v1\/(tracks|reports|batches|playlists)/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    await route.continue()
+  })
+  for (const [route, waiting] of [['library', 'Loading your songs'], ['coverflow', 'Loading your albums'], ['tags', 'Checking your tags']] as const) {
+    await page.goto(`/#${route}`)
+    await page.reload()
+    await expect(page.getByText(waiting)).toBeVisible({ timeout: 90_000 })
+    const places = () => page.getByRole('main').locator('h1, input[type=search], [role=combobox], [role=tab], button:has-text("Tidy by rules"), button:has-text("See as a list")').evaluateAll((all) => all.map((one) => { const { x, y, width } = one.getBoundingClientRect(); return [x, y, width].map(Math.round).join() }))
+    const before = await places()
+    expect(before.length).toBeGreaterThan(1)
+    await expect(page.getByText(waiting)).toBeHidden({ timeout: 20_000 })
+    expect((await places()).slice(0, before.length)).toEqual(before)
+  }
+})

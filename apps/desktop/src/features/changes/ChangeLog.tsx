@@ -1,6 +1,7 @@
-import { MagnifyingGlass } from '@phosphor-icons/react'
+import { CheckCircle, MagnifyingGlass } from '@phosphor-icons/react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import type { BatchSummary } from '../../api/client'
+import { Nothing } from '../../components/Page'
 import { Input } from '../../components/ui/input'
 import { cn } from '../../lib/cn'
 import { ago, number } from '../../lib/format'
@@ -65,7 +66,7 @@ export function ChangeLog({ batches, chosen, onChoose }: { batches: BatchSummary
       </div>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- arrow keys for the buttons inside */}
       <nav aria-label="Changes" onKeyDown={onKeyDown} className="scroll-area min-h-0 flex-1 p-1.5">
-        {!days.length && <p className="p-2 type-body text-fg-tertiary italic">{filter === 'open' && !query ? 'Nothing is waiting for you.' : 'No changes match.'}</p>}
+        {!days.length && <div className="p-2">{filter === 'open' && !query ? <Nothing icon={CheckCircle}>Nothing is waiting for you.</Nothing> : <Nothing icon={MagnifyingGlass}>No changes match.</Nothing>}</div>}
         {days.map(({ day, batches: found }, index) => (
           <section key={day} aria-label={day}>
             <h2 className="relative flex h-7 items-center pl-11 type-eyebrow text-fg-quaternary">

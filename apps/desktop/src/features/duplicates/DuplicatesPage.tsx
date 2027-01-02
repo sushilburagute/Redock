@@ -94,7 +94,7 @@ export function DuplicatesPage() {
           onChange={setKind}
           tabs={KINDS.map(({ id, label }) => ({ id, label, count: groups.data?.filter((group) => group.kind === id).length ?? 0 }))}
         >
-          {shown.length === 0 ? <Empty title={chosen?.none ?? ''} /> : (
+          {shown.length === 0 ? <Empty small tone="good" title={chosen?.none ?? ''} /> : (
             <>
               <div className="scroll-area min-h-0 flex-1 px-4 pb-4">
                 <p className="max-w-[72ch] py-3 type-body">{chosen?.meaning}</p>

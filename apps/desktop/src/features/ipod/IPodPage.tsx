@@ -1,3 +1,4 @@
+import { ArrowClockwise, DeviceMobile } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { Comparison, Song } from '../../api/client'
 import { lost, useActions, useBatchActions, useComparison, useSongs, useStatus } from '../../api/queries'
@@ -36,18 +37,20 @@ export function IPodPage() {
   const ipod = status?.ipod
   const missing = lost(comparison, allSongs)
   if (missing.length) return <Page title={ipod?.name || 'iPod'}><Failed title="Your library and iPod couldn’t be compared" of={missing} /></Page>
-  if (!status || !found || !songs) return <Page title="iPod"><Loading>Comparing your library and iPod</Loading></Page>
+  if (!status || !found || !songs) return <Page title={ipod?.name || 'iPod'}><Loading>Comparing your library and iPod</Loading></Page>
   if (ipod?.interrupted) return <Page title={ipod.name}><Interrupted /></Page>
   if (!ipod?.last_read) {
     return (
       <Page title="iPod">
-        <Empty
-          title={ipod?.problem ? 'Your iPod couldn’t be read' : ipod?.reading ? 'Reading your iPod' : 'Connect your iPod'}
-          wrong={Boolean(ipod?.problem)}
-          action={!ipod?.reading && <Button onClick={() => readIPod.mutate()}>Look for iPod</Button>}
-        >
-          {ipod?.problem ?? `Plug it in with its cable and wait for it to appear in ${system.files}. Redock only reads it. If ${system.mac ? 'Music' : 'iTunes'} opens, close it.`}
-        </Empty>
+        {ipod?.reading ? <Loading>Reading your iPod</Loading> : (
+          <Empty
+            {...(ipod?.problem ? { tone: 'wrong' } : { icon: DeviceMobile })}
+            title={ipod?.problem ? 'Your iPod couldn’t be read' : 'Connect your iPod'}
+            action={<Button onClick={() => readIPod.mutate()}><ArrowClockwise size={14} />{ipod?.problem ? 'Try again' : 'Look for iPod'}</Button>}
+          >
+            {ipod?.problem ?? `Plug it in with its cable and wait for it to appear in ${system.files}. Redock only reads it. If ${system.mac ? 'Music' : 'iTunes'} opens, close it.`}
+          </Empty>
+        )}
       </Page>
     )
   }
@@ -105,6 +108,7 @@ export function IPodPage() {
           <Differences items={found.different} songs={byId} />
         ) : (
           <SongsOr
+            empty={!everything.length}
             songs={view === 'only_ipod' ? onlyIPod : view === 'only_library' ? onlyLibrary : everything}
             title={view === 'only_ipod' ? 'Everything on the iPod is in your library' : view === 'only_library' ? 'Your whole library is on the iPod' : 'This iPod is empty'}
           />
@@ -118,12 +122,12 @@ function Warning({ tone = 'warning', children }: { tone?: 'warning' | 'error'; c
   return <Alert tone={tone} className="mx-4 mt-3">{children}</Alert>
 }
 
-function SongsOr({ songs, title }: { songs: Song[]; title: string }) {
-  return songs.length ? <SongTable songs={songs} label="Songs" /> : <Empty title={title} />
+function SongsOr({ songs, title, empty }: { songs: Song[]; title: string; /** Nothing there at all, rather than nothing left to do. */ empty: boolean }) {
+  return songs.length ? <SongTable songs={songs} label="Songs" /> : <Empty small {...(empty ? { icon: DeviceMobile } : { tone: 'good' })} title={title} />
 }
 
 function Differences({ items, songs }: { items: Comparison['different']; songs: Map<string, Song> }) {
-  if (!items.length) return <Empty title="Tags are the same on both" />
+  if (!items.length) return <Empty small tone="good" title="Tags are the same on both" />
   return (
     <div className="scroll-area min-h-0 flex-1">
       <Table>

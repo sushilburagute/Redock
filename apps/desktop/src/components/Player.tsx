@@ -141,7 +141,7 @@ export function PlayerBar() {
       </Button>
       <Button variant="ghost" size="icon" aria-label="Next song" disabled={!next} onClick={() => next?.()} className={control}><SkipForward weight="fill" /></Button>
       <div style={color} className={cn('mx-1 flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-line-subtle pr-2 pl-1 type-meta transition-colors duration-300', color ? 'cover-wash' : 'bg-surface-1')}>
-        {!song ? <p className="w-full truncate text-center text-fg-quaternary italic">Pick a song to play</p> : (
+        {!song ? <p className="w-full truncate text-center text-fg-tertiary">Pick a song to play</p> : (
           <>
             <Cover song={song} size={26} />
             <p className={`min-w-0 truncate ${problem ? 'max-w-[35%]' : 'w-[34%] shrink-0'}`} title={`${song.title}, ${song.artist}`}>

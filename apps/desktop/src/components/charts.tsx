@@ -2,6 +2,7 @@ import { ChartBarHorizontal, ChartPieSlice } from '@phosphor-icons/react'
 import { useState, type PointerEvent, type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 import { number } from '../lib/format'
+import { Nothing } from './Page'
 
 export function Card({ title, note, actions, className, children }: { title: string; note?: ReactNode; actions?: ReactNode; className?: string; children: ReactNode }) {
   return (
@@ -38,7 +39,7 @@ export interface Bar {
 /** Amounts side by side, each with its number written out. */
 export function BarList({ bars, empty = 'Nothing to show yet' }: { bars: Bar[]; empty?: string }) {
   const most = Math.max(1, ...bars.map((bar) => bar.value))
-  if (!bars.length) return <p className="type-body text-fg-tertiary italic">{empty}</p>
+  if (!bars.length) return <Nothing>{empty}</Nothing>
   return (
     <ul className="space-y-2.5">
       {bars.map((bar) => (
@@ -154,7 +155,7 @@ export function Pie({ bars, main = bars.slice(0, MOST_KINDS).map((bar) => bar.ke
     return { ...part, from, to: from + part.value / Math.max(1, total) }
   })
   const shown = parts.find((part) => part.key === at)
-  if (!parts.length) return <p className="type-body text-fg-tertiary italic">Nothing to show yet</p>
+  if (!parts.length) return <Nothing>Nothing to show yet</Nothing>
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-4" onPointerLeave={() => setAt(null)}>
       <div aria-hidden className="relative size-40 shrink-0">

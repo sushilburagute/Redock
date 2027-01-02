@@ -2,6 +2,7 @@ import { MagnifyingGlass } from '@phosphor-icons/react'
 import { useDeferredValue, useMemo, useState } from 'react'
 import type { Song } from '../../api/client'
 import { useSongs } from '../../api/queries'
+import { Empty } from '../../components/Page'
 import { SongTable } from '../../components/SongTable'
 import { Button } from '../../components/ui/button'
 import { Dialog, DialogActions } from '../../components/ui/dialog'
@@ -24,7 +25,7 @@ export function AddSongs({ to, already, onClose, onAdd }: { to: string; already:
         <Input autoFocus type="search" aria-label="Search songs to add" placeholder="Search title, artist or album" value={query} onChange={(event) => setQuery(event.target.value)} className="w-full pl-7" />
       </div>
       <div className="mt-3 flex h-[min(26rem,55vh)] flex-col overflow-hidden rounded-md border border-line bg-surface-1">
-        {shown.length || chosen.length ? <SongTable adding songs={shown} label="Songs to add" onSelect={setChosen} /> : <p className="p-4 text-fg-tertiary italic">No songs match. Songs already in the playlist aren’t listed.</p>}
+        {shown.length || chosen.length ? <SongTable adding songs={shown} label="Songs to add" onSelect={setChosen} /> : <Empty small icon={MagnifyingGlass} title="No songs match">Songs already in the playlist aren’t listed.</Empty>}
       </div>
       <DialogActions>
         <p role="status" className="mr-auto type-meta text-fg-tertiary">{chosen.length ? `${songCount(chosen.length)} ticked` : 'Tick songs, or hold Shift to tick several in a row.'}</p>

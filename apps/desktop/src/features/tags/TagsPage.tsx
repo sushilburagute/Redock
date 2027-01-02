@@ -1,3 +1,4 @@
+import { Tag } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { Song, TagProblem } from '../../api/client'
 import { lost, useCleanupActions, useFoundOnline, useOnline, useSongs, useStatus, useTagProblems } from '../../api/queries'
@@ -37,18 +38,19 @@ export function TagsPage() {
   const showFound = picked === 'found' && (found > 0 || looking)
   const chosen = present.find((item) => item.kind === picked) ?? present[0]
 
+  const frame = {
+    title: 'Tag problems',
+    intro: 'What’s missing or inconsistent in your library. You can ask an assistant about any of these.',
+    actions: <Button variant="secondary" onClick={() => go('settings', 'tags')}>Tidy by rules</Button>,
+  }
   const missing = lost(problems, allSongs)
-  if (missing.length) return <Page title="Tag problems"><Failed title="Tags couldn’t be checked" of={missing} /></Page>
-  if (!problems.data || !songs) return <Page title="Tag problems"><Loading>Checking your tags</Loading></Page>
-  if (!chosen) return <Page title="Tag problems"><Empty title={songs.length ? 'Your tags are in order' : 'No songs to check yet'} /></Page>
+  if (missing.length) return <Page {...frame}><Failed title="Tags couldn’t be checked" of={missing} /></Page>
+  if (!problems.data || !songs) return <Page {...frame}><Loading>Checking your tags</Loading></Page>
+  if (!chosen) return <Page {...frame}><Empty {...(songs.length ? { tone: 'good' } : { icon: Tag })} title={songs.length ? 'Your tags are in order' : 'No songs to check yet'}>{songs.length ? 'Redock looks again after every scan.' : 'Redock checks them once it has read your music folder.'}</Empty></Page>
 
   const grouped = chosen.kind === 'split_album' || chosen.kind === 'artist_spelling'
   return (
-    <Page
-      title="Tag problems"
-      intro="What’s missing or inconsistent in your library. You can ask an assistant about any of these."
-      actions={<Button variant="secondary" onClick={() => go('settings', 'tags')}>Tidy by rules</Button>}
-    >
+    <Page {...frame}>
       <div className="grid min-h-0 flex-1 mt-1 grid-cols-[13rem_minmax(0,1fr)] border-t border-line-subtle">
         <nav aria-label="Kinds of problem" className="scroll-area space-y-px border-r border-line-subtle p-1.5">
           {(found > 0 || looking) && (

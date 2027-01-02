@@ -1,3 +1,4 @@
+import { Archive } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { Backup } from '../../api/client'
 import { lost, useActions, useBackupActions, useBackups, useStatus } from '../../api/queries'
@@ -23,7 +24,7 @@ export function Backups() {
   const job = status?.jobs.find((item) => item.kind === 'backup' || item.kind === 'restore')
   const connected = status?.ipod?.connected && status.ipod.supported
 
-  if (lost(backups).length) return <Failed title="Your backups couldn’t be listed" of={[backups]} />
+  if (lost(backups).length) return <Failed small title="Your backups couldn’t be listed" of={[backups]} />
   if (!backups.data) return <Loading>Looking for backups</Loading>
   const { folder, online, last_result: result } = backups.data
   const problem = backUp.error ?? restore.error
@@ -33,7 +34,7 @@ export function Backups() {
 
   if (!folder) {
     return (
-      <Empty title="Choose where to keep backups" action={picker('Choose backup folder', false)}>
+      <Empty small icon={Archive} title="Choose where to keep backups" action={picker('Choose backup folder', false)}>
         A backup holds everything on the iPod: songs, videos, playlists, plays and ratings. Pick a folder on a drive with as much free space as the iPod uses, outside your music library.
       </Empty>
     )

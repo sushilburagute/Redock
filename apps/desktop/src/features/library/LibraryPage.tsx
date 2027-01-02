@@ -1,7 +1,7 @@
 import { ClockClockwise, MagnifyingGlass, MusicNotes, PencilSimple, SquareSplitHorizontal, User, VinylRecord, X, type Icon } from '@phosphor-icons/react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Song } from '../../api/client'
-import { lost, useSongs, useStatus } from '../../api/queries'
+import { lost, useSongs } from '../../api/queries'
 import { Empty, Failed, Loading, Page, Pane, Toolbar } from '../../components/Page'
 import { Tabs } from '../../components/Tabs'
 import { Button } from '../../components/ui/button'
@@ -14,6 +14,7 @@ import { setPlace, usePlace, type View } from '../../lib/libraryView'
 import { filterSongs, SHOW_LABELS, type Show } from '../../lib/songs'
 import { TagEditor } from '../changes/TagEditor'
 import { AddToPlaylist } from '../playlists/AddToPlaylist'
+import { NoSongs } from './NoSongs'
 import { Albums, Artists, Browse, NewlyAdded, Songs } from './views'
 import { system } from '../../lib/system'
 
@@ -29,7 +30,6 @@ const VIEWS: { id: View; label: string; icon: Icon; show: (props: { songs: Song[
 export function LibraryPage() {
   const all = useSongs()
   const place = usePlace()
-  const scanning = useStatus().data?.jobs.some((job) => job.kind === 'scan')
   const [query, setQuery] = useState('')
   const [show, setShow] = useState<Show>('all')
   const [ticked, setTicked] = useState<{ in: string; songs: Song[] }>({ in: '', songs: [] })
@@ -56,17 +56,7 @@ export function LibraryPage() {
   const chosen = ticked.in === here ? ticked.songs.filter((song) => ids.has(song.id)) : []
   const editable = chosen.filter((song) => !song.problem)
 
-  if (lost(all).length) return <Page title="Library"><Failed title="Your songs couldn’t be loaded" of={[all]} /></Page>
-  if (!all.data) return <Page title="Library"><Loading>Loading your songs</Loading></Page>
-  if (all.data.length === 0) {
-    return (
-      <Page title="Library">
-        {scanning ? <Loading>Reading your music folder. Songs appear here as soon as it’s done.</Loading> : (
-          <Empty title="No songs in this folder">Redock looks for MP3, M4A and FLAC files. Add some, then choose “Scan again” below.</Empty>
-        )}
-      </Page>
-    )
-  }
+  if (all.data?.length === 0) return <Page title="Library"><NoSongs of="songs" /></Page>
 
   const Current = VIEWS.find((view) => view.id === place.view)?.show ?? Browse
   return (
@@ -88,7 +78,7 @@ export function LibraryPage() {
           {query && <Button variant="ghost" size="icon-xs" aria-label="Clear the search" onClick={() => { setQuery(''); search.current?.focus() }} className="absolute top-1 right-1"><X size={12} weight="bold" /></Button>}
         </div>
         <Select label="Which songs to show" value={show} options={SHOWS} onChange={setShow} className={cn(show !== 'all' && 'border-brand-border bg-brand-muted')} />
-        <p role="status" className="ml-auto shrink-0 pr-1 type-meta text-fg-tertiary">{chosen.length ? `${songCount(chosen.length)} ticked` : songCount(found.length)}</p>
+        <p role="status" className="ml-auto shrink-0 pr-1 type-meta text-fg-tertiary">{chosen.length ? `${songCount(chosen.length)} ticked` : all.data && songCount(found.length)}</p>
         {chosen.length > 0 && (
           <>
             <Button variant="ghost" size="sm" onClick={() => setClears(clears + 1)}>Clear</Button>
@@ -101,8 +91,8 @@ export function LibraryPage() {
       </Toolbar>
       {editing && <TagEditor songs={editing} onClose={() => setEditing(null)} />}
       <Tabs<View> label="Ways to see your library" value={place.view} onChange={(view) => setPlace({ view, album: null })} tabs={VIEWS}>
-        {found.length === 0 ? (
-          <Empty title="Nothing matches" action={<Button variant="secondary" onClick={() => { setQuery(''); setShow('all') }}>Show all songs</Button>}>
+        {lost(all).length ? <Failed small title="Your songs couldn’t be loaded" of={[all]} /> : !all.data ? <Loading>Loading your songs</Loading> : found.length === 0 ? (
+          <Empty small icon={MagnifyingGlass} title="Nothing matches" action={<Button variant="secondary" onClick={() => { setQuery(''); setShow('all') }}>Show all songs</Button>}>
             {query ? 'Try fewer words, or part of a name.' : `No songs are in “${SHOW_LABELS[show]}”.`}
           </Empty>
         ) : <Current key={`${place.view}-${clears}`} songs={found} onSelect={(songs) => setTicked({ in: here, songs })} />}

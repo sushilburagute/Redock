@@ -1,4 +1,4 @@
-import { CheckCircle, FolderOpen, PencilSimple } from '@phosphor-icons/react'
+import { ArrowClockwise, CheckCircle, FilmStrip, FolderOpen, HardDrives, PencilSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { Video, VideoList } from '../../api/client'
 import { lost, useActions, useStatus, useVideoActions, useVideos } from '../../api/queries'
@@ -35,13 +35,14 @@ export function VideosPage() {
   const [picked, setPicked] = useState<View | null>(null)
   const [choosing, setChoosing] = useState(false)
   if (lost(found).length) return <Page title="Videos"><Failed title="Your videos couldn’t be listed" of={[found]} /></Page>
-  if (!found.data) return <Page title="Videos"><Loading>Loading</Loading></Page>
+  if (!found.data) return <Page title="Videos"><Loading>Looking up your videos</Loading></Page>
   const { folders, videos, last_result: last } = found.data
   const groups: Record<View, Video[]> = { send: [], there: [], problem: [] }
   for (const video of videos) groups[viewOf(video)].push(video)
   const views = (['send', 'there', 'problem'] as const).filter((view) => groups[view].length)
   const view = picked && groups[picked].length ? picked : views[0]
   const failed = last?.status === 'failed'
+  const away = folders.every((folder) => !folder.online)
 
   return (
     <Page
@@ -50,7 +51,7 @@ export function VideosPage() {
       actions={folders.length > 0 && !job && (
         <>
           <Button variant="ghost" onClick={() => setChoosing(true)}><FolderOpen size={14} />Folders</Button>
-          <Button variant="secondary" onClick={() => check.mutate()}>Check again</Button>
+          {view && <Button variant="secondary" onClick={() => check.mutate()}>Check again</Button>}
         </>
       )}
     >
@@ -59,14 +60,15 @@ export function VideosPage() {
         <div className="flex max-w-xl px-4 py-4"><JobProgress job={job} idle="Looking for videos" onStop={() => cancel.mutate(job.id)} /></div>
       ) : !folders.length ? (
         <Empty
+          icon={FilmStrip}
           title="Put videos on your iPod"
           action={<FolderPicker label="Choose a folder" name="Video folder" busy={addFolder.isPending} error={addFolder.error} onChoose={(path) => addFolder.mutate(path)} />}
         >
           Choose a folder with films, TV shows or music videos. Redock only reads it.
         </Empty>
       ) : !view ? (
-        <Empty wrong={failed} title={failed ? 'The check stopped' : folders.every((folder) => !folder.online) ? 'These folders aren’t there' : 'No videos here yet'}>
-          {failed ? last.message : folders.every((folder) => !folder.online) ? 'Connect the drive they’re on, then check again.' : 'Add some to your folder, then check again.'}
+        <Empty {...(failed ? { tone: 'wrong' } : { icon: away ? HardDrives : FilmStrip })} title={failed ? 'The check stopped' : away ? 'These folders aren’t there' : 'No videos here yet'} action={<Button variant="secondary" onClick={() => check.mutate()}><ArrowClockwise size={14} />{failed ? 'Try again' : 'Check again'}</Button>}>
+          {failed ? last.message : away ? 'Connect the drive they’re on, then check again.' : 'Add some to your folder, then check again.'}
         </Empty>
       ) : (
         <Tabs<View> label="Videos" value={view} onChange={setPicked} tabs={views.map((id) => ({ id, label: VIEWS[id], count: groups[id].length }))}>

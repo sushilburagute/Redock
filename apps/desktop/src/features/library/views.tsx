@@ -1,4 +1,4 @@
-import { ArrowLeft } from '@phosphor-icons/react'
+import { ArrowLeft, ClockClockwise } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { Song } from '../../api/client'
 import { ColumnList } from '../../components/ColumnList'
@@ -143,7 +143,7 @@ export function NewlyAdded({ songs, onSelect }: Props) {
       albums: albums.filter(({ added }) => (now - added) / DAY < days && (now - added) / DAY >= (AGES[index - 1]?.[1] ?? -Infinity)).map(({ album }) => album),
     }))
   }, [mine, now])
-  if (!mine.length) return <Empty title="Nothing here yet">Songs in your music folder appear here by when you got them.</Empty>
+  if (!mine.length) return <Empty small icon={ClockClockwise} title="Nothing here yet">Songs in your music folder appear here by when you got them.</Empty>
   return (
     <>
       <div role="group" aria-label="Show as" className="flex shrink-0 gap-0.5 px-2.5 pt-2.5">

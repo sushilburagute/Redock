@@ -10,7 +10,7 @@ import { review } from '../../lib/review'
 /** Redock never picks. It shows the real names and how many songs each fits. */
 export function SplitAlbums() {
   const albums = useSplitAlbums()
-  if (lost(albums).length) return <Failed title="Albums couldn’t be checked" of={[albums]} />
+  if (lost(albums).length) return <Failed small title="Albums couldn’t be checked" of={[albums]} />
   if (!albums.data) return <Loading>Comparing albums</Loading>
   return (
     <ul className="scroll-area min-h-0 flex-1 px-4 pb-4">
@@ -45,7 +45,7 @@ function Album({ album, song_ids, names, options }: NonNullable<ReturnType<typeo
             <label className={look(choice === 'other')}>
               <Radio name={`artist-${song_ids[0]}`} checked={choice === 'other'} onChange={() => setChoice('other')} />
               <span className="sr-only">Another name</span>
-              <input value={other} placeholder="Another name" aria-label={`Another album artist for ${album}`} onFocus={() => setChoice('other')} onChange={(event) => setOther(event.target.value)} className="w-44 bg-transparent outline-none select-text placeholder:italic" />
+              <input value={other} placeholder="Another name" aria-label={`Another album artist for ${album}`} onFocus={() => setChoice('other')} onChange={(event) => setOther(event.target.value)} className="w-44 bg-transparent outline-none select-text" />
             </label>
             <Button variant="secondary" type="submit" className="ml-auto" disabled={!name || chooseAlbumArtist.isPending}>Review</Button>
           </div>

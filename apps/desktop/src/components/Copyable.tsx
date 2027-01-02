@@ -1,5 +1,5 @@
-import { Check, Copy } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { CopyLabel } from './CopyLabel'
 import { Button } from './ui/button'
 
 /** Something to paste elsewhere. `hide` is the part that isn't shown, such as a key. */
@@ -19,8 +19,7 @@ export function Copyable({ label, value, hide }: { label: string; value: string;
           })
         }}
       >
-        {copied ? <Check weight="bold" size={14} className="text-success" /> : <Copy size={14} />}
-        {copied ? 'Copied' : 'Copy'}
+        <CopyLabel copied={copied} />
       </Button>
     </span>
   )

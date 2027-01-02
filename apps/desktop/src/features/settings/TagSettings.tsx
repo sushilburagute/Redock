@@ -18,7 +18,7 @@ export function TagStyle() {
   const { setStyle, previewStyle, tidy } = useCleanupActions()
   const { mutate: preview, data: shown } = previewStyle
   useEffect(() => { if (saved) preview(saved) }, [saved, preview])
-  if (lost(style).length) return <Failed title="Your tag rules couldn’t be loaded" of={[style]} />
+  if (lost(style).length) return <Failed small title="Your tag rules couldn’t be loaded" of={[style]} />
   if (!saved) return null
   const problem = setStyle.error ?? tidy.error ?? previewStyle.error
   const change = (part: Partial<StyleChoice>) => setStyle.mutate({ ...saved, ...part })
@@ -58,7 +58,7 @@ export function OnlineServices() {
   const saved = online.data
   const { setOnline } = useCleanupActions()
   const [keys, setKeys] = useState<{ acoustid_key?: string; acoustid_user_key?: string }>({})
-  if (lost(online).length) return <Failed title="Your online services couldn’t be loaded" of={[online]} />
+  if (lost(online).length) return <Failed small title="Your online services couldn’t be loaded" of={[online]} />
   if (!saved) return null
   const change = (part: Partial<OnlineChoice>) => setOnline.mutate({ ...saved, ...keys, ...part })
   const field = (name: 'acoustid_key' | 'acoustid_user_key', label: string) => (

@@ -10,7 +10,7 @@ The motion rules come from [Emil Kowalski's skills](https://github.com/emilkowal
 
 **Loading is too fast for skeletons.** On a made-up library of 5,000 songs, the slowest request took 145 ms and most took under 25 ms. Emil's rule is no spinner or shimmer under 300 ms, because the flash looks like a fault. Redock flashes a line of text there today, and changes the toolbar with it.
 
-The waits people notice are starting (2.3 seconds from source, with data already there), the first scan, reading the iPod, and long jobs. The packaged app's start hasn't been timed.
+The waits people notice are starting (2.3 seconds from source, with data already there), the first scan, reading the iPod, and long jobs. The packaged service took 5.1 seconds the first time and 3 after that, which includes making 200 test songs.
 
 **Some failures are never shown:**
 
@@ -81,11 +81,11 @@ Four pull requests, in this order. Each can be released by itself.
 
 ### 2. The shared state component
 
-- [ ] Build it in `components/Page.tsx`, add `type-display`, and move every page, tab, sheet and sidebar to it.
-- [ ] Keep each page's real toolbar while it loads, so nothing changes place.
-- [ ] Show waiting text only after 300 ms, as a 150 ms fade done in CSS. No skeletons.
-- [ ] Rewrite the words for each state, following the style in `CLAUDE.md`.
-- [ ] Keep the width of a button whose label changes, and of counts that arrive late.
+- [x] Build it in `components/Page.tsx`, add `type-display`, and move every page, tab, sheet and sidebar to it.
+- [x] Keep each page's real toolbar while it loads, so nothing changes place.
+- [x] Show waiting text only after 300 ms, as a 150 ms fade done in CSS. No skeletons.
+- [x] Rewrite the words for each state, following the style in `CLAUDE.md`.
+- [x] Keep the width of a button whose label changes, and of counts that arrive late.
 
 ### 3. Starting and first use
 
@@ -118,11 +118,11 @@ Put the values in `styles.css` once, and use them everywhere.
 ## Checks
 
 - [x] Browser tests for each failure in part 1. They block single requests, which is the only thing mocked. The rest still uses the real service on made-up data.
-- [ ] A test that holds a request for 200 ms and sees no waiting text, then for 1 second and sees it.
-- [ ] A test that no toolbar or button moves while a page loads, on a slowed-down connection.
+- [x] A test that holds a request for 200 ms and sees no waiting text, then for 1 second and sees it.
+- [x] A test that no toolbar or button moves while a page loads, on a slowed-down connection.
 - [ ] A test with reduced motion on: nothing moves, and the meter stays still.
 - [ ] Pictures of every state in dark and light, at 900×560 and 1360×860, for the owner to look through.
-- [ ] Time the packaged app's first and second start.
+- [x] Time the packaged app's first and second start.
 - [ ] Look at each animation at a fifth of its speed, and again the next day.
 - [ ] Cover Flow and the 5,000-song list still pass their speed tests.
 
