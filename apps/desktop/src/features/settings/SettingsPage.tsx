@@ -1,4 +1,4 @@
-import { Article, CheckCircle, FolderOpen, Globe, Info, PaintBrush, Tag, Toolbox, WarningCircle, type Icon } from '@phosphor-icons/react'
+import { Article, CheckCircle, FolderOpen, Globe, HardDrives, Info, PaintBrush, Tag, Toolbox, WarningCircle, type Icon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import appIcon from '../../assets/icon.svg'
 import { useActions, useBackupActions, useBackups, useIntake, useIntakeActions, useStatus } from '../../api/queries'
@@ -13,6 +13,7 @@ import { replayIntro } from '../../lib/intro'
 import { go, usePart } from '../../lib/route'
 import { Appearance } from './Appearance'
 import { Logs } from './Logs'
+import { Storage } from './Storage'
 import { Updates } from './Updates'
 import { OnlineServices, TagStyle } from './TagSettings'
 import { system } from '../../lib/system'
@@ -30,6 +31,7 @@ const GROUPS: { title: string; parts: { id: string; label: string; icon: Icon; s
     title: 'Redock',
     parts: [
       { id: 'appearance', label: 'Appearance', icon: PaintBrush, show: Appearance },
+      { id: 'storage', label: 'Storage', icon: HardDrives, show: Storage },
       { id: 'helpers', label: 'Helper programs', icon: Toolbox, show: Helpers },
       { id: 'logs', label: 'Logs', icon: Article, show: Logs },
       { id: 'about', label: 'About', icon: Info, show: About },

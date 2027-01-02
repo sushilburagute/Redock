@@ -5,6 +5,8 @@ What's new in each version of Redock. The release page shows the part for its ow
 ## Next
 
 - **Update from inside Redock,** on Windows. It tells you when a new version is out, and installs it when you say so. If you have 0.1.0, install this version by hand one last time.
+- **See what Redock takes up** in Settings, under Storage: where everything is kept and how large it is. You can clear the cache there.
+- **Claude and Codex can do more at once:** suggest the same tags for whole albums, list albums with similar names, search by length, date and folder, find what you're missing from a long list of songs, and take back a suggestion that no longer fits.
 
 ## 0.1.0
 

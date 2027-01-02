@@ -574,6 +574,20 @@ test('the log can be read and copied from Settings', async ({ page, context }) =
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Redock \d/)
 })
 
+test('Settings shows what Redock takes up, and clears the cache', async ({ page }) => {
+  const cover = page.waitForResponse((response) => response.url().includes('/cover/') && response.ok())
+  await open(page) // so that there is a cover to clear
+  await cover
+  await page.goto('/#settings/storage')
+  const uses = page.getByRole('region', { name: 'Redock’s own data' })
+  await expect(uses.getByRole('listitem').filter({ hasText: 'Your song list' })).toContainText('redock.db')
+  await expect(page.getByRole('region', { name: 'In your own folders' })).toContainText('.redock-trash')
+  const freed = page.waitForResponse((response) => response.url().endsWith('/storage/cache') && response.request().method() === 'DELETE')
+  await page.getByRole('button', { name: 'Clear the cache' }).click()
+  expect((await freed).ok()).toBe(true)
+  await expect(page.getByText(/^Cleared /)).toBeVisible()
+})
+
 test.describe('on a Mac', () => {
   test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)' })
 

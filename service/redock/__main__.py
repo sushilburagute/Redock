@@ -19,7 +19,7 @@ import uvicorn
 
 from redock.app import build_app
 from redock.batches.service import find_ffmpeg
-from redock.config import DEFAULT_PORT, Config, default_data_dir
+from redock.config import DEFAULT_PORT, Config, default_data_dir, window_dirs
 from redock.core import Redock
 from redock.db.database import NewerDatabaseError
 from redock.logs import start_logging
@@ -127,7 +127,12 @@ def main() -> int:
     data_dir = default_data_dir()
     if options.sample and "REDOCK_DATA_DIR" not in os.environ:
         data_dir = Path(tempfile.gettempdir()) / "redock-sample"
-    config = Config(data_dir=data_dir, port=options.port, dev=options.dev)
+    config = Config(
+        data_dir=data_dir,
+        port=options.port,
+        dev=options.dev,
+        window_dirs=() if options.sample else window_dirs(),
+    )
 
     dev_token = os.environ.get("REDOCK_DEV_TOKEN", "") if options.dev else ""
     token = dev_token or _first_line()

@@ -131,6 +131,22 @@ class Batches:
             self._require(batch_id, {"proposed"}, "This has already been decided.")
             self.store.update(batch_id, status="rejected", finished=int(time.time()))
 
+    def withdraw(self, batch_id: int) -> None:
+        """Take back an assistant's own proposal, while the owner hasn't decided on it.
+
+        It stays in the history, so the owner can see where it went.
+        """
+        with self._lock:
+            batch = self._require(batch_id, {"proposed"}, "This has already been decided.")
+            if batch.source != "claude":
+                raise NotAllowedError("The user made this change, so only they can reject it.")
+            self.store.update(
+                batch_id,
+                status="rejected",
+                message="An assistant took this proposal back. Nothing was changed.",
+                finished=int(time.time()),
+            )
+
     def delete(self, batch_id: int) -> None:
         """Take a change out of the history, with what was kept for undoing it.
 

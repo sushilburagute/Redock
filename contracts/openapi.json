@@ -1686,6 +1686,42 @@
         }
       }
     },
+    "/api/v1/storage": {
+      "get": {
+        "summary": "Get Storage",
+        "operationId": "get_storage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageUse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/cache": {
+      "delete": {
+        "summary": "Clear Cache",
+        "operationId": "clear_cache",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearedCache"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/status": {
       "get": {
         "summary": "Get Status",
@@ -2550,6 +2586,24 @@
           "batch_id"
         ],
         "title": "CleanupBatch"
+      },
+      "ClearedCache": {
+        "properties": {
+          "freed_bytes": {
+            "type": "integer",
+            "title": "Freed Bytes"
+          },
+          "left": {
+            "type": "integer",
+            "title": "Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "freed_bytes",
+          "left"
+        ],
+        "title": "ClearedCache"
       },
       "Comparison": {
         "properties": {
@@ -4370,6 +4424,93 @@
           "tools"
         ],
         "title": "Status"
+      },
+      "StoragePlace": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "database",
+              "covers",
+              "waveforms",
+              "lookups",
+              "undo",
+              "proposed_covers",
+              "converting",
+              "ipod_databases",
+              "logs",
+              "window",
+              "other",
+              "trash",
+              "backups"
+            ],
+            "title": "Kind"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "cache": {
+            "type": "boolean",
+            "title": "Cache"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "path",
+          "size_bytes",
+          "cache"
+        ],
+        "title": "StoragePlace"
+      },
+      "StorageUse": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "total_bytes": {
+            "type": "integer",
+            "title": "Total Bytes"
+          },
+          "cache_bytes": {
+            "type": "integer",
+            "title": "Cache Bytes"
+          },
+          "free_bytes": {
+            "type": "integer",
+            "title": "Free Bytes"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/StoragePlace"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "elsewhere": {
+            "items": {
+              "$ref": "#/components/schemas/StoragePlace"
+            },
+            "type": "array",
+            "title": "Elsewhere"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "total_bytes",
+          "cache_bytes",
+          "free_bytes",
+          "places",
+          "elsewhere"
+        ],
+        "title": "StorageUse"
       },
       "StyleChoice": {
         "properties": {

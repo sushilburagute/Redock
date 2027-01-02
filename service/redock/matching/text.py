@@ -28,6 +28,16 @@ _PACKAGING = frozenset(
 )
 
 
+# What an aside or the end of an album's name says when it is another edition of the album.
+_EDITIONS = frozenset(
+    "deluxe edition expanded bonus anniversary remaster remastered version reissue special "
+    "complete extended explicit clean soundtrack ost score single ep mono stereo".split()
+)
+_EDITION_ENDINGS = frozenset(
+    "deluxe edition expanded anniversary remastered reissue special soundtrack ost ep".split()
+)
+
+
 def fold(text: str) -> str:
     """Case, accents, curly quotes and spacing removed. Devanagari vowel signs are kept."""
     decomposed = unicodedata.normalize("NFKD", text.translate(_QUOTES))
@@ -53,6 +63,26 @@ def base_title(title: str) -> str:
     name, *asides = re.split(r"\s-\s", text)
     kept = " ".join([name, *(aside for aside in asides if not _is_packaging(aside))])
     return words(_FEATURING.sub("", kept)) or words(title)
+
+
+def album_root(album: str) -> str:
+    """An album's name without what names an edition: "PRISM (Deluxe)" is "prism".
+
+    "Vol. 2" and "Live" stay, because those are albums of their own.
+    """
+    text = _BRACKETS.sub(
+        lambda found: " " if _is_edition(found[1]) else found[0], album.translate(_QUOTES)
+    )
+    name, *asides = re.split(r"\s-\s", text)
+    kept = words(" ".join([name, *(aside for aside in asides if not _is_edition(aside))]))
+    left = kept.split()
+    while len(left) > 1 and left[-1] in _EDITION_ENDINGS:
+        left.pop()
+    return " ".join(left) or words(album) or fold(album)
+
+
+def _is_edition(aside: str) -> bool:
+    return not _EDITIONS.isdisjoint(words(aside).split())
 
 
 def _is_packaging(aside: str) -> bool:

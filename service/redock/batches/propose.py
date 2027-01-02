@@ -52,6 +52,7 @@ class Proposals:
         if cover:
             self._images.read(cover)
         items: list[Item] = []
+        rows, links = self._tracks(), self._links(self._songs.device_id())
         for song_id, wanted in edits.items():
             if not re.fullmatch(r"[mi][0-9]{1,18}", song_id):
                 raise ValueError(f"There is no song with the ID “{song_id[:20]}”.")
@@ -59,10 +60,13 @@ class Proposals:
             if own_cover is not None:
                 self._images.read(own_cover)
             changes = _clean({k: v for k, v in wanted.items() if k != "cover"})
+            number = int(song_id[1:])
             item = (
-                self._library_edit(int(song_id[1:]), changes, own_cover or cover)
+                self._library_edit(
+                    rows.get(number), links.get(number), changes, own_cover or cover
+                )
                 if song_id.startswith("m")
-                else self._ipod_edit(int(song_id[1:]), changes, own_cover or cover)
+                else self._ipod_edit(number, changes, own_cover or cover)
             )
             if item:
                 items.append(item)
@@ -316,9 +320,12 @@ class Proposals:
     # --- Items ------------------------------------------------------------------
 
     def _library_edit(
-        self, track_id: int, changes: dict[str, Any], cover: str | None
+        self,
+        row: dict[str, Any] | None,
+        linked: int | None,
+        changes: dict[str, Any],
+        cover: str | None,
     ) -> Item | None:
-        row = self._tracks().get(track_id)
         if row is None or not row["supported"] or row["problem"]:
             raise ValueError("One of those songs can't be edited. Scan your library again.")
         after = {name: value for name, value in changes.items() if row[name] != value}
@@ -329,11 +336,9 @@ class Proposals:
             after["cover"], before["cover"] = cover, row["artwork_hash"]
         if not after:
             return None
-        device = self._songs.device_id()
-        linked = self._links(device).get(track_id)
         return Item(
             kind="edit_song",
-            track_id=track_id,
+            track_id=row["id"],
             device_track_id=linked,
             title=row["title"],
             artist=row["artist"],
@@ -421,7 +426,10 @@ class Proposals:
         if not items:
             raise ValueError(empty)
         if len(items) > MAX_ITEMS and source == "claude":
-            raise ValueError(f"A proposal can change at most {MAX_ITEMS} songs. Split it up.")
+            raise ValueError(
+                f"A proposal can change at most {MAX_ITEMS} songs, and this is {len(items)}. "
+                "Split it up."
+            )
         name = " ".join(title.split())[:120]
         if not name:
             raise ValueError("Give the change a name.")
