@@ -1,4 +1,5 @@
 import { cn } from '../lib/cn'
+import { openSite } from '../lib/open'
 
 const SITE = 'https://sush.dev'
 
@@ -11,9 +12,8 @@ export function Signature({ className }: { className?: string }) {
       rel="noreferrer"
       aria-label="sush.dev, opens in your browser"
       onClick={(event) => {
-        if (!('__TAURI_INTERNALS__' in window)) return
         event.preventDefault()
-        void import('@tauri-apps/plugin-opener').then(({ openUrl }) => openUrl(SITE))
+        openSite(SITE)
       }}
       className={cn('rounded-[4px] type-mono text-[12px] text-fg-tertiary transition-colors ease-out hover:text-fg', className)}
     >

@@ -1,10 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod service;
+mod updates;
 
 use service::Service;
 use std::time::Duration;
 use tauri::{Manager, RunEvent};
+use updates::Updates;
 
 /// The page shows its window itself, once it has the theme's colours. If it can't, the owner
 /// still gets a window that says why.
@@ -21,9 +23,14 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             service::service_address,
-            service::restart_service
+            service::restart_service,
+            updates::can_update,
+            updates::check_for_update,
+            updates::download_update,
+            updates::install_update
         ])
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
@@ -34,6 +41,7 @@ fn main() {
                     }
                 });
             }
+            app.manage(Updates::default());
             app.manage(Service::start(app.handle()));
             Ok(())
         })

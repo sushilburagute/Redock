@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The main window may pick a folder, and its own title bar moves, resizes and closes it. The page shows the window once it's painted, in the theme's colour. Its one link opens the maker's site. Everything else goes through the service.",
+  "description": "The main window may pick a folder, and its own title bar moves, resizes and closes it. The page shows the window once it's painted, in the theme's colour. Its links open the maker's site and Redock's Releases page. Updating has its own commands, in updates.rs, so the updater's aren't allowed here. Everything else goes through the service.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -13,6 +13,6 @@
     "core:window:allow-set-background-color",
     "core:webview:allow-set-webview-background-color",
     "dialog:allow-open",
-    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://sush.dev" }, { "url": "https://sush.dev/*" }] }
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://sush.dev" }, { "url": "https://sush.dev/*" }, { "url": "https://github.com/sushilburagute/Redock/releases" }, { "url": "https://github.com/sushilburagute/Redock/releases/*" }] }
   ]
 }

@@ -84,7 +84,7 @@ export function OnlineServices() {
   )
 }
 
-function Tick({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
+export function Tick({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className="mt-2 flex w-fit items-center gap-2 type-body">
       <Checkbox checked={checked} onChange={(event) => onChange(event.target.checked)} />

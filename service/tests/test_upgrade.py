@@ -54,6 +54,14 @@ def test_an_older_database_is_brought_up_to_date(tmp_path: Path, version: int) -
     finally:
         database.close()
 
+    kept = tmp_path / "redock-before-update.db"
+    assert kept.exists() == (version < len(SCRIPTS)), "only a change is worth a copy"
+    if kept.exists():
+        with sqlite3.connect(kept) as db:
+            assert db.execute("PRAGMA user_version").fetchone()[0] == version
+            assert db.execute("SELECT value FROM setting").fetchone()[0] == "kept"
+        db.close()
+
     redock = Redock(Config(data_dir=tmp_path), FakeGateway(), drives=FakeDrives())
     try:
         assert redock.claude_token() == "kept"
