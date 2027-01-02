@@ -19,6 +19,7 @@ Start with [Plan.md](Plan.md). The other files hold the detail needed to build i
 | [phase-5-mac-release.md](phase-5-mac-release.md) | Mac support, installers, public release |
 | [phase-6-backlog.md](phase-6-backlog.md) | Everything postponed so far, and when it has to be done |
 | [phase-7-states-and-motion.md](phase-7-states-and-motion.md) | Starting, loading, empty and error states, and how things move |
+| [phase-8-website.md](phase-8-website.md) | The public website, its guide and downloads |
 
 ## Order of work
 

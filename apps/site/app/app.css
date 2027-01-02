@@ -1,0 +1,193 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+/* The app's own colors, so the two can't drift apart. */
+@import '../../desktop/src/themes.css';
+
+/* Not inter-ui's own stylesheet: it asks for the font at another address than root.tsx does, so it came twice. */
+@font-face {
+  font-family: InterVariable;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('inter-ui/variable/InterVariable.woff2') format('woff2');
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface-2);
+  --color-surface-over: var(--bg-surface-3);
+  --color-line: color-mix(in srgb, white var(--line-default), transparent);
+  --color-line-strong: color-mix(in srgb, white var(--line-strong), transparent);
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-tertiary: var(--text-tertiary);
+  --color-brand: var(--accent);
+  --color-brand-over: color-mix(in srgb, var(--accent), black 10%);
+
+  --font-sans: 'InterVariable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@utility type-hero {
+  font-size: clamp(2.625rem, 1.5rem + 4.1vw, 5.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  font-weight: 590;
+}
+@utility type-lead {
+  font-size: 1.125rem;
+  line-height: 1.5;
+  letter-spacing: -0.012em;
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent), white 38%);
+    outline-offset: 3px;
+  }
+}
+
+/* The visitor's own system gets the main button. root.tsx sets data-system before anything is drawn. */
+@layer components {
+  .download {
+    order: 1;
+    border: 1px solid var(--color-line-strong);
+  }
+  .download:hover {
+    background: var(--color-surface);
+  }
+  html:not([data-system='mac']) .download[data-for='windows'],
+  html[data-system='mac'] .download[data-for='mac'] {
+    order: 0;
+    grid-column: 1 / -1;
+    border-color: transparent;
+    background: var(--color-brand);
+    color: var(--accent-foreground);
+    & .download-verb {
+      display: inline;
+    }
+  }
+  html:not([data-system='mac']) .download[data-for='windows']:hover,
+  html[data-system='mac'] .download[data-for='mac']:hover {
+    background: var(--color-brand-over);
+  }
+  .download-verb {
+    display: none;
+  }
+}
+
+/*
+ * The hero's stage. Places are in hundredths of its width, so it scales as one picture.
+ * Covers start as the middle sleeve of the Cover Flow in the window, and fly to their places.
+ */
+@layer components {
+  .stage {
+    container-type: inline-size;
+    perspective: 1600px;
+  }
+  .stage-window {
+    position: absolute;
+    left: 6cqw;
+    top: 15cqw;
+    width: 118cqw;
+    border-radius: 0.9cqw;
+    outline: 1px solid var(--color-line-strong);
+    transform: rotate(-4deg);
+  }
+  .stage-cover {
+    position: absolute;
+    left: calc(var(--x) * 1cqw);
+    top: calc(var(--y) * 1cqw);
+    width: calc(var(--size) * 1cqw);
+    rotate: var(--turn);
+    box-shadow: 0 2cqw 5cqw rgb(0 0 0 / 0.55);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .stage-cover {
+      animation: deal 1100ms cubic-bezier(0.23, 1, 0.32, 1) calc(250ms + var(--nth) * 70ms) backwards;
+    }
+  }
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    translate: calc((62 - var(--x)) * 1cqw) calc((42 - var(--y)) * 1cqw);
+    rotate: -4deg;
+    scale: 0.7;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+
+@utility type-heading {
+  font-size: clamp(2.125rem, 1.25rem + 3.5vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  font-weight: 590;
+}
+@utility type-term {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  letter-spacing: -0.014em;
+  font-weight: 590;
+}
+
+@theme inline {
+  --color-success: var(--status-success);
+  --color-danger: var(--status-danger);
+  /* Answers something the visitor did. Nothing plays by itself below the hero. */
+  --animate-arrive: arrive 300ms var(--ease-out) backwards;
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      translate: 0 0.375rem;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-arrive {
+    animation: none;
+  }
+}
+
+/* Text written in Markdown, or like it. */
+@layer components {
+  .prose {
+    color: var(--color-fg-secondary);
+    line-height: 1.65;
+    overflow-wrap: break-word;
+
+    & > * + * { margin-top: 1rem; }
+    & h2 { margin-top: 3.25rem; color: var(--color-fg); font-size: 1.625rem; line-height: 1.25; letter-spacing: -0.03em; font-weight: 590; }
+    & h3 { margin-top: 2.25rem; color: var(--color-fg); font-size: 1.1875rem; line-height: 1.35; letter-spacing: -0.018em; font-weight: 590; }
+    & > :first-child { margin-top: 0; }
+    & :is(h2, h3) { scroll-margin-top: 5.5rem; }
+    & :is(h2, h3) a { text-decoration: none; }
+    & strong { color: var(--color-fg); font-weight: 590; }
+    & a { color: var(--color-fg); text-decoration: underline; text-decoration-color: var(--color-line-strong); text-underline-offset: 0.25em; }
+    & a:hover { text-decoration-color: currentColor; }
+    & :is(ul, ol) { padding-left: 1.375rem; }
+    & ul { list-style: disc; }
+    & ol { list-style: decimal; }
+    & li { padding-left: 0.25rem; }
+    & li + li, & li > :is(ul, ol) { margin-top: 0.5rem; }
+    & li::marker { color: var(--color-fg-tertiary); }
+    & code { border-radius: 0.25rem; background: var(--color-surface-over); padding: 0.125em 0.375em; font-family: var(--font-mono); font-size: 0.875em; }
+    & .code { position: relative; }
+    & pre { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 0.5rem; background: var(--color-surface); padding: 1rem 5.5rem 1rem 1rem; line-height: 1.6; }
+    & pre code { background: none; padding: 0; }
+    & [data-copy] { position: absolute; top: 0.5rem; right: 0.5rem; border-radius: 0.375rem; background: var(--color-surface-over); padding: 0.375rem 0.75rem; font-size: 0.8125rem; line-height: 1.25rem; font-weight: 510; color: var(--color-fg-secondary); }
+    & [data-copy]:hover { color: var(--color-fg); }
+    & .wide { overflow-x: auto; }
+    & table { width: 100%; min-width: 32rem; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; }
+    & :is(th, td) { border-bottom: 1px solid var(--color-line); padding: 0.75rem 1.5rem 0.75rem 0; text-align: left; vertical-align: top; }
+    & th { color: var(--color-fg); font-weight: 590; }
+  }
+}
