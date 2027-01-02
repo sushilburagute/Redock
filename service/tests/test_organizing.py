@@ -1,5 +1,6 @@
 """Duplicates and playlists as batches, including a stop at every step."""
 
+import os
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -311,7 +312,7 @@ def test_export_uses_relative_paths_and_replaces_only_its_own_file(
         written = world.redock.playlists.export(mix.id, folder)
         assert written.name == "Mix (2).m3u8"
     lines = written.read_text(encoding="utf-8").splitlines()
-    assert lines[3:5] == ["#EXTINF:185,Artist - Both one", "..\\Both one.mp3"]
+    assert lines[3:5] == ["#EXTINF:185,Artist - Both one", os.path.join("..", "Both one.mp3")]
     assert (folder / lines[4]).resolve() == (world.music / "Both one.mp3").resolve()
     assert (folder / "Mix.m3u8").read_text() == "#EXTM3U\nsomeone else's\n"
     with pytest.raises(ValueError, match="doesn't exist"):

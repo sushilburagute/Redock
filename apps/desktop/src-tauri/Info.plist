@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Redock needs this to read your iPod, and music on a separate drive. It changes nothing until you approve it.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Redock needs this to read music you keep on a network drive.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Redock needs this if your new music is in Downloads.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Redock needs this if your music is in Documents.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Redock needs this if your music is on the desktop.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

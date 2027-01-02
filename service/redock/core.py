@@ -19,7 +19,7 @@ from redock.library.scan import Library
 from redock.library.waveform import Waveforms
 from redock.matching.duplicates import Candidate, DuplicateGroup, find_duplicates
 from redock.metadata.service import Cleanup
-from redock.platform.drives import Drives, WindowsDrives
+from redock.platform.drives import Drives, native_drives
 from redock.platform.processes import conflicting_apps
 from redock.playlists.service import Playlists
 from redock.security import new_token
@@ -39,7 +39,7 @@ class Redock:
         drives: Drives | None = None,
         fpcalc: Path | None = None,
     ) -> None:
-        drives = drives or WindowsDrives()
+        drives = drives or native_drives()
         self.config = config
         self.db = Database(config.data_dir / "redock.db")
         self.jobs = JobRunner()

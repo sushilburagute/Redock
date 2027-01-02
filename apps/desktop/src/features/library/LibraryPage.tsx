@@ -15,6 +15,7 @@ import { filterSongs, SHOW_LABELS, type Show } from '../../lib/songs'
 import { TagEditor } from '../changes/TagEditor'
 import { AddToPlaylist } from '../playlists/AddToPlaylist'
 import { Albums, Artists, Browse, NewlyAdded, Songs } from './views'
+import { system } from '../../lib/system'
 
 const SHOWS = Object.entries(SHOW_LABELS) as [Show, string][]
 const VIEWS: { id: View; label: string; icon: Icon; show: (props: { songs: Song[]; onSelect: (songs: Song[]) => void }) => ReactNode }[] = [
@@ -83,7 +84,7 @@ export function LibraryPage() {
             aria-label="Search songs"
             className="peer w-full pr-14 pl-7"
           />
-          {!query && <span className="pointer-events-none absolute top-[6px] right-1.5 hidden peer-focus:hidden @min-[54rem]:block"><Kbd>Ctrl F</Kbd></span>}
+          {!query && <span className="pointer-events-none absolute top-[6px] right-1.5 hidden peer-focus:hidden @min-[54rem]:block"><Kbd>{system.key('F')}</Kbd></span>}
           {query && <Button variant="ghost" size="icon-xs" aria-label="Clear the search" onClick={() => { setQuery(''); search.current?.focus() }} className="absolute top-1 right-1"><X size={12} weight="bold" /></Button>}
         </div>
         <Select label="Which songs to show" value={show} options={SHOWS} onChange={setShow} className={cn(show !== 'all' && 'border-brand-border bg-brand-muted')} />

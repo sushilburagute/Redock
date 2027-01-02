@@ -16,6 +16,7 @@ import { gigabytes, length, videos as videoCount } from '../../lib/format'
 import { review } from '../../lib/review'
 import { EditVideo } from './EditVideo'
 import { KINDS, subtitleOf } from './names'
+import { system } from '../../lib/system'
 
 type View = 'send' | 'there' | 'problem'
 type Quality = 'screen' | 'tv'
@@ -45,7 +46,7 @@ export function VideosPage() {
   return (
     <Page
       title="Videos"
-      intro={folders.length ? 'Your files stay as they are. Redock makes a copy the iPod can play, and deletes that copy from this PC once it’s sent.' : undefined}
+      intro={folders.length ? `Your files stay as they are. Redock makes a copy the iPod can play, and deletes that copy from this ${system.computer} once it’s sent.` : undefined}
       actions={folders.length > 0 && !job && (
         <>
           <Button variant="ghost" onClick={() => setChoosing(true)}><FolderOpen size={14} />Folders</Button>

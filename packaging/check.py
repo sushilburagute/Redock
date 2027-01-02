@@ -101,7 +101,7 @@ def check_contents(folder: Path) -> None:
     home = str(Path.home()).encode()
     private = [
         p.name for p in folder.rglob("*")
-        if p.is_file() and p.suffix in (".py", ".pyc", ".txt", ".json", ".exe") and home.lower() in p.read_bytes().lower()
+        if p.is_file() and p.suffix in ("", ".py", ".pyc", ".txt", ".json", ".exe") and home.lower() in p.read_bytes().lower()
     ]  # fmt: skip
     assert not private, f"These name a folder on this PC: {private[:5]}"
     print(f"{len(names)} files, none that must stay out")
@@ -124,8 +124,13 @@ if __name__ == "__main__":
     )
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as made:
         check_contents(service.parent)
-        built = ROOT / "apps/desktop/src-tauri/target/release/redock.exe"
-        for app in (service.parents[1] / "redock.exe", built):
+        built = ROOT / "apps/desktop/src-tauri/target/release"
+        for app in (
+            service.parents[1] / "redock.exe",
+            service.parents[2] / "MacOS/redock",
+            built / "redock.exe",
+            built / "redock",
+        ):
             if app.is_file():
                 check_app(app)
         check_engine(service, Path(made))

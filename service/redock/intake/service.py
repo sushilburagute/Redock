@@ -15,6 +15,7 @@ from redock.jobs.runner import Job, JobContext, JobFailedError, JobRunner
 from redock.library.recognize import Recognizer
 from redock.library.scan import Library
 from redock.matching.text import fold
+from redock.platform.files import rename_new
 
 INBOX, GENRE = "inbox", "default_genre"
 USUAL_INBOX = "new downloads"
@@ -166,7 +167,7 @@ class Intake:
                 number += 1
             try:
                 target.parent.mkdir(parents=True, exist_ok=True)
-                source.rename(target)
+                rename_new(source, target)
             except OSError:
                 continue
             moved += 1

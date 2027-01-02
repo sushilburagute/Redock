@@ -43,6 +43,7 @@ from redock.jobs.runner import Report
 from redock.library.audio import UnreadableAudioError, read_audio
 from redock.library.scan import Library
 from redock.matching.linking import Song, link
+from redock.platform.files import rename_new
 from redock.playlists.store import PlaylistStore
 
 COPIED_FOLDER = "Copied from iPod"
@@ -476,7 +477,7 @@ class DeviceChanges:
         item.changed_sha = sha256(new)
         self._store.save(item, "path", "changed_sha")
         self._checkpoint("copy_recorded")
-        new.rename(path)
+        rename_new(new, path)
         self._finish_copy(item)
 
     def _finish_copy(self, item: Item) -> None:

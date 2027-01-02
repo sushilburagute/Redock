@@ -22,6 +22,7 @@ before you rely on it.
 The music in these pictures is made up.
 
 - [Install and set up Redock](docs/setup.md)
+- [Try Redock on a Mac](docs/mac-test.md), for testers
 - [Use Redock with Claude or Codex](docs/mcp.md), in T3 Code, Claude Code or Codex
 - [Plans](plans/README.md)
 - [Rules for contributors and agents](CLAUDE.md)

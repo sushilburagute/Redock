@@ -33,6 +33,7 @@ from redock.engine.contract import (
 )
 from redock.engine.edits import PlannedEdits, plan_edits
 from redock.engine.errors import RecoveryNeededError
+from redock.platform.words import COMPUTER
 
 SUPPORTED_SUFFIXES = {".mp3", ".m4a", ".flac", ".m4v", ".mp4", ".mov"}
 VIDEO_SUFFIXES = {".m4v", ".mp4", ".mov"}
@@ -314,7 +315,7 @@ class FakeGateway:
             ipod = Path(self._require_connected().device.mount_point).resolve()
             if folder.is_relative_to(ipod):
                 raise EngineError(
-                    "This folder is on the iPod itself. Choose a folder on this PC "
+                    f"This folder is on the iPod itself. Choose a folder on this {COMPUTER} "
                     "or on another drive."
                 )
         return folder

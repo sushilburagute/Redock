@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/button'
 import { Select } from '../../components/ui/select'
 import { cn } from '../../lib/cn'
 import { number } from '../../lib/format'
+import { system } from '../../lib/system'
 
 const SHOWS = [['all', 'Everything'], ['problems', 'Only problems']] as const
 const LENGTHS = [['100', 'Last 100 lines'], ['500', 'Last 500 lines'], ['all', 'All of it']] as const
@@ -44,7 +45,7 @@ export function Logs() {
   return (
     <section className="flex h-full flex-col">
       <h2 className="type-section text-fg">Logs</h2>
-      <p className="mt-0.5 max-w-[66ch] type-body text-fg-tertiary">What Redock has been doing, for working out what went wrong. It stays on this PC. Song names appear in it, so look it over before you share it. Keys and your Windows name are left out.</p>
+      <p className="mt-0.5 max-w-[66ch] type-body text-fg-tertiary">What Redock has been doing, for working out what went wrong. It stays on this {system.computer}. Song names appear in it, so look it over before you share it. Keys and your Windows name are left out.</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Select label="What to show" value={show} options={SHOWS} onChange={setShow} />
         <Select label="How much" value={most} options={LENGTHS} onChange={setMost} />

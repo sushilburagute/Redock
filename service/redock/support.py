@@ -14,8 +14,10 @@ from pathlib import Path
 
 from redock.core import Redock
 from redock.logs import read_log, redact, system_details
+from redock.platform.drives import drive_root
 from redock.platform.processes import conflicting_apps
-from redock.video.probe import NO_WINDOW
+from redock.platform.tools import NO_WINDOW
+from redock.platform.words import COMPUTER
 
 ORDINARY_NAMES = frozenset({"ipod", "ipod classic"})
 
@@ -23,8 +25,8 @@ ORDINARY_NAMES = frozenset({"ipod", "ipod classic"})
 def write_support_file(redock: Redock, folder: Path) -> Path:
     if not folder.is_absolute() or not folder.is_dir():
         raise ValueError("That folder doesn't exist. Choose another one.")
-    if (Path(folder.anchor) / "iPod_Control").is_dir():
-        raise ValueError("That folder is on an iPod. Choose one on this PC.")
+    if (drive_root(folder) / "iPod_Control").is_dir():
+        raise ValueError(f"That folder is on an iPod. Choose one on this {COMPUTER}.")
     text = describe(redock)
     name = f"Redock support {time.strftime('%Y-%m-%d %H%M%S')}"
     for number in range(1, 100):

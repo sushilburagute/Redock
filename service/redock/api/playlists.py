@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from redock.api.common import App
 from redock.batches.service import NotAllowedError
 from redock.batches.store import Batch
+from redock.platform.words import SYSTEM
 from redock.playlists.store import Playlist
 
 router = APIRouter()
@@ -217,7 +218,7 @@ def export_playlist(playlist_id: str, to: ExportTo, app: App) -> Exported:
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     except OSError as error:
-        raise HTTPException(409, "Windows couldn't write to that folder.") from error
+        raise HTTPException(409, f"{SYSTEM} couldn't write to that folder.") from error
 
 
 @router.post("/playlists/{playlist_id}/answers", status_code=202)

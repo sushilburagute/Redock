@@ -20,6 +20,8 @@ from redock.batches.store import BatchStore, Item, Target
 from redock.engine.contract import TagChanges
 from redock.library.scan import Library
 from redock.library.tags import CoverChange, TagWriteError, write_edited_copy
+from redock.platform.files import force_to_drive
+from redock.platform.words import SYSTEM
 
 CHUNK = 1 << 20
 SWAP_ATTEMPTS = 20
@@ -46,7 +48,7 @@ def copy_checked(source: Path, target: Path) -> str:
             digest.update(chunk)
             writer.write(chunk)
         writer.flush()
-        os.fsync(writer.fileno())
+        force_to_drive(writer.fileno())
     shutil.copystat(source, target)
     if sha256(target) != digest.hexdigest():
         target.unlink(missing_ok=True)
@@ -106,7 +108,7 @@ class FileChanges:
             raise ItemProblem(str(error)) from error
         except OSError as error:
             raise ItemProblem(
-                "Windows couldn't read or write this song. Check its drive, then try again."
+                f"{SYSTEM} couldn't read or write this song. Check its drive, then try again."
             ) from error
         if item.track_id is not None:
             self._library.refresh(item.track_id)
@@ -219,7 +221,7 @@ class FileChanges:
                 self._checkpoint("put_back")
         except OSError as error:
             raise ItemProblem(
-                "Windows couldn't move this song. Check its drive, then try again."
+                f"{SYSTEM} couldn't move this song. Check its drive, then try again."
             ) from error
         if item.track_id is not None:
             if target == "changed":

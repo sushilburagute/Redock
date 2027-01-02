@@ -71,6 +71,7 @@ from redock.engine.contract import (
 )
 from redock.engine.iopenpod import convert
 from redock.engine.iopenpod.guard import GuardedCoordinator
+from redock.platform.words import COMPUTER, SYSTEM
 
 logger = logging.getLogger(__name__)
 
@@ -266,11 +267,12 @@ class Backups:
         except DeviceAccessError as error:
             if isinstance(error.__cause__, HostPathOnPhysicalDeviceError):
                 raise EngineError(
-                    "This folder is on the iPod itself. Choose a folder on this PC "
+                    f"This folder is on the iPod itself. Choose a folder on this {COMPUTER} "
                     "or on another drive."
                 ) from error
             raise EngineError(
-                "Redock can't tell which drive this folder is on. Choose a folder on this PC."
+                "Redock can't tell which drive this folder is on. "
+                f"Choose a folder on this {COMPUTER}."
             ) from error
 
     def _capture(
@@ -310,7 +312,7 @@ class Backups:
             if not session.flush().complete:
                 # Without this the engine would stop partway and need recovery.
                 raise EngineError(
-                    "Windows can't confirm that changes reach this iPod. "
+                    f"{SYSTEM} can't confirm that changes reach this iPod. "
                     "Unplug it, reconnect it and try again."
                 )
             files = _list_files(session)

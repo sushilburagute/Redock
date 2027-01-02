@@ -63,6 +63,7 @@ from redock.engine.errors import RecoveryNeededError
 from redock.engine.iopenpod import adding, changes, convert
 from redock.engine.iopenpod.backup import Backups
 from redock.engine.iopenpod.guard import GuardedCoordinator, GuardedStorage
+from redock.platform.words import APPLES_APP, SYSTEM
 
 logger = logging.getLogger(__name__)
 
@@ -156,7 +157,7 @@ def _explain(error: BaseException) -> EngineError:
                 return EngineError("Another app is changing this iPod. Close it and try again.")
             case ReadOnlyFilesystemError():
                 return EngineError(
-                    "Windows won't let Redock write to this iPod. "
+                    f"{SYSTEM} won't let Redock write to this iPod. "
                     "Unplug it, reconnect it and try again."
                 )
             case DeviceEjectError():
@@ -165,7 +166,8 @@ def _explain(error: BaseException) -> EngineError:
                 )
             case DeviceLibraryLoadError():
                 return EngineError(
-                    "The iPod's library can't be read. Sync it with iTunes, then try again."
+                    "The iPod's library can't be read. "
+                    f"Sync it with {APPLES_APP}, then try again."
                 )
             case DeviceChangedError():
                 return EngineError(_CHANGED)

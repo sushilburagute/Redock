@@ -1,19 +1,21 @@
 import { CopySimple, Minus, SidebarSimple, Square, X } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
+import { cn } from '../lib/cn'
+import { system } from '../lib/system'
 import { PlayerBar } from './Player'
 import { Button } from './ui/button'
 import { Tooltip } from './ui/tooltip'
 
 const inApp = '__TAURI_INTERNALS__' in window
 
-/** Replaces the Windows title bar. Everything that isn't a button moves the window. */
+/** Replaces the title bar. On a Mac the system's own buttons sit over its left end. Everything that isn't a button moves the window. */
 export function TitleBar({ sidebar }: { sidebar?: { open: boolean; toggle: () => void } }) {
   const name = sidebar?.open ? 'Collapse sidebar' : 'Expand sidebar'
   return (
-    <header className="grid h-11 shrink-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,46rem)_minmax(8.5rem,1fr)] items-center">
+    <header className={cn('grid h-11 shrink-0 grid-cols-[minmax(9.5rem,1fr)_minmax(0,46rem)_minmax(8.5rem,1fr)] items-center', system.mac && 'grid-cols-[minmax(13rem,1fr)_minmax(0,46rem)_minmax(3rem,1fr)] pl-[72px]')}>
       <div className="flex h-full items-center">
       {sidebar && (
-        <Tooltip text={name} keys="Ctrl B">
+        <Tooltip text={name} keys={system.key('B')}>
           <Button variant="ghost" size="icon" aria-label={name} aria-expanded={sidebar.open} onClick={sidebar.toggle} className="ml-3">
             <SidebarSimple />
           </Button>
@@ -24,7 +26,7 @@ export function TitleBar({ sidebar }: { sidebar?: { open: boolean; toggle: () =>
       </span>
       </div>
       {sidebar ? <PlayerBar /> : <span data-tauri-drag-region className="h-full" />}
-      <div data-tauri-drag-region className="flex h-full justify-end">{inApp && <WindowControls />}</div>
+      <div data-tauri-drag-region className="flex h-full justify-end">{inApp && !system.mac && <WindowControls />}</div>
     </header>
   )
 }

@@ -536,3 +536,15 @@ test('the log can be read and copied from Settings', async ({ page, context }) =
   await page.getByRole('button', { name: 'Copy' }).click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Redock \d/)
 })
+
+test.describe('on a Mac', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)' })
+
+  test('the interface names the Mac’s own things, and leaves room for its window buttons', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 560 }) // the smallest the window goes
+    await open(page, 'settings/appearance')
+    await expect(page.getByText('Match macOS')).toBeVisible()
+    const sidebar = await page.getByRole('button', { name: /sidebar/ }).boundingBox()
+    expect(sidebar?.x).toBeGreaterThanOrEqual(76)
+  })
+})

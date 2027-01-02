@@ -7,6 +7,7 @@ import re
 from pathlib import Path, PurePosixPath
 
 from redock.library.scan import SKIPPED_FOLDERS
+from redock.platform.files import steady_name
 
 _NOT_ALLOWED = re.compile(r'[<>:"/\\|?*]')
 _UNSAFE = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -18,8 +19,9 @@ MAX_PATH = 259
 
 def target_for(relative: PurePosixPath, album_artist: str, album: str) -> PurePosixPath:
     """Keep an album's own folders. File a loose song under "Artist - Album"."""
+    relative = PurePosixPath(steady_name(str(relative)))
     if len(relative.parts) == 1:
-        folder = _NOT_ALLOWED.sub("_", f"{album_artist} - {album}").rstrip(". ")
+        folder = _NOT_ALLOWED.sub("_", steady_name(f"{album_artist} - {album}")).rstrip(". ")
         # Built from text, so a tag can't add folders of its own.
         relative = PurePosixPath(folder, relative.name)
     return relative.with_suffix(".mp3") if relative.suffix.lower() == ".flac" else relative

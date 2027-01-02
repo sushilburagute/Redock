@@ -18,6 +18,7 @@ from redock.db.database import Database
 from redock.engine.contract import DeviceLibrary, EngineError, EngineGateway
 from redock.jobs.runner import Job, JobCancelledError, JobContext, JobRunner
 from redock.library.scan import Library
+from redock.platform.words import COMPUTER
 from redock.playlists.store import PlaylistStore, same_content
 from redock.songs import Songs
 
@@ -213,7 +214,8 @@ class Batches:
             needed = bytes_needed(items)
             if needed + SPARE_BYTES > shutil.disk_usage(self._undo_folder).free:
                 raise NotAllowedError(
-                    "There isn't enough free space on this PC to keep the originals for undo. "
+                    f"There isn't enough free space on this {COMPUTER} "
+                    "to keep the originals for undo. "
                     "Free some space, or untick some songs."
                 )
             largest = max((item.size for item in items), default=0)

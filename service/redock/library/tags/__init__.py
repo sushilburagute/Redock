@@ -25,6 +25,7 @@ from redock.library.tags.model import (
 )
 from redock.library.tags.mp3 import plan_mp3
 from redock.library.tags.mp4 import chunk_digest, plan_mp4
+from redock.platform.files import force_to_drive
 
 __all__ = ["CoverChange", "EditedCopy", "TagWriteError", "write_edited_copy"]
 
@@ -135,7 +136,7 @@ def _write(
                 copy.write(chunk)
                 written.update(chunk)
             copy.flush()
-            os.fsync(copy.fileno())
+            force_to_drive(copy.fileno())
         if _state(source) != before_state:
             raise TagWriteError("The song changed while Redock was copying it. Try again.")
         return _verify(original, target, edits, written.hexdigest())

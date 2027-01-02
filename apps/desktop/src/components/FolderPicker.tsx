@@ -4,7 +4,7 @@ import { Input } from './ui/input'
 
 const inApp = '__TAURI_INTERNALS__' in window
 
-/** Uses the Windows folder picker in the app, and a text box in a browser. */
+/** Uses the system's folder picker in the app, and a text box in a browser. */
 export function FolderPicker({ label, name, current, busy, error, quiet = false, onChoose }: {
   label: string
   /** What the folder is for, such as "Music folder". */

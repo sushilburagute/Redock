@@ -27,3 +27,7 @@ For maintainers, on Windows. The result hasn't been signed, so Windows warns peo
    ```
 
 The installer is in `apps/desktop/src-tauri/target/release/bundle/nsis`.
+
+## For a Mac
+
+It has to be built on a Mac with Apple silicon: [Try Redock on a Mac](mac-test.md) has the steps. It's signed without an Apple account, so macOS blocks it until the owner allows it. Don't publish it until that page's checks pass.

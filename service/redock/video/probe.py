@@ -3,11 +3,12 @@
 import json
 import shutil
 import subprocess
-import sys
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
+
+from redock.platform.tools import NO_WINDOW
 
 # Naming the format stops a disguised playlist from opening other files.
 DEMUXERS = {
@@ -24,7 +25,6 @@ DEMUXERS = {
     ".m2ts": "mpegts",
     ".flv": "flv",
 }
-NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 
 # The limits of an iPod Classic 6th gen, as the engine reports them.
 WIDEST, TALLEST, FASTEST = 640, 480, 30

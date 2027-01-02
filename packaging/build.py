@@ -74,7 +74,9 @@ def app() -> None:
     subprocess.run(
         [pnpm, "--filter", "@redock/desktop", "tauri", "build", "--config", str(bundle)],
         cwd=ROOT,
-        env={**os.environ, "CARGO_ENCODED_RUSTFLAGS": flags},
+        # CI=true skips arranging the disk image's window, which needs leave to control Finder.
+        env={**os.environ, "CARGO_ENCODED_RUSTFLAGS": flags}
+        | ({"CI": "true"} if sys.platform == "darwin" else {}),
         check=True,
     )
 
